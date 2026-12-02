@@ -158,7 +158,7 @@ test('stale restoration cannot overwrite a newer authenticated session', async (
   });
 });
 
-test('terminal refresh clears credentials while a network failure preserves them signed out', async () => {
+test('terminal refresh clears credentials while a network failure preserves them and the session', async () => {
   const terminal = setup(true);
   terminal.service.refresh.mockRejectedValueOnce(
     new ApiError('http', 'safe', { code: 'refresh_session_expired' }),
@@ -170,7 +170,8 @@ test('terminal refresh clears credentials while a network failure preserves them
   recoverable.service.refresh.mockRejectedValueOnce(new ApiError('network', 'safe'));
   await expect(recoverable.workflow.refresh()).rejects.toBeInstanceOf(ApiError);
   expect(recoverable.vault.clear).not.toHaveBeenCalled();
-  expect(recoverable.workflow.getState()).toEqual({ status: 'signedOut' });
+  // Offline is never a reason to end the session: the state is left exactly as it was.
+  expect(recoverable.workflow.getState()).toEqual({ status: 'restoring' });
 });
 
 test('ambiguous refresh retry reuses the same credential and idempotency key', async () => {
@@ -228,4 +229,166 @@ test('all-session logout reports remote confirmation without restoring local sta
   unconfirmed.service.signOutAll.mockRejectedValueOnce(new ApiError('network', 'safe'));
   await expect(unconfirmed.workflow.logoutAll()).resolves.toBe(false);
   expect(unconfirmed.workflow.getState()).toEqual({ status: 'signedOut' });
+});
+
+describe('silent renewal (AUTH-M1)', () => {
+  const NOW = '2026-09-14T12:00:00Z';
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(NOW));
+  });
+  afterEach(() => jest.useRealTimers());
+  const offline = () => new ApiError('network', 'The network is unavailable.');
+  const terminal = (code: string) => new ApiError('http', 'x', { status: 401, code });
+
+  test('renews a minute before the access token expires, without any caller', async () => {
+    const { workflow, service } = setup();
+    await workflow.signIn('person@example.test', 'user-entered-value');
+    expect(service.refresh).not.toHaveBeenCalled();
+    // Token expires at 12:10; renewal is due at 12:09.
+    await jest.advanceTimersByTimeAsync(8 * 60_000 + 59_000);
+    expect(service.refresh).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(2_000);
+    expect(service.refresh).toHaveBeenCalledTimes(1);
+    expect(workflow.getState().status).toBe('signedIn');
+    workflow.clear();
+  });
+
+  test('renewIfNeeded renews only when under a minute remains', async () => {
+    const { workflow, service } = setup();
+    await workflow.signIn('person@example.test', 'user-entered-value');
+    await expect(workflow.renewIfNeeded()).resolves.toBe(false);
+    jest.setSystemTime(new Date('2026-09-14T12:09:30Z'));
+    await expect(workflow.renewIfNeeded()).resolves.toBe(true);
+    expect(service.refresh).toHaveBeenCalledTimes(1);
+    workflow.clear();
+  });
+
+  test('a device clock that is ahead of the server never causes a renewal loop', async () => {
+    const { workflow, service } = setup();
+    jest.setSystemTime(new Date('2026-09-14T13:00:00Z'));
+    await workflow.signIn('person@example.test', 'user-entered-value');
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(service.refresh.mock.calls.length).toBeLessThanOrEqual(4);
+    workflow.clear();
+  });
+
+  test('three parallel 401s produce one refresh and all receive the new credential', async () => {
+    const { workflow, service, vault } = setup();
+    await workflow.signIn('person@example.test', 'user-entered-value');
+    service.refresh.mockImplementationOnce(async () => ({
+      ...tokenResponse(),
+      access_token: 'renewed-access-value',
+    }));
+    const results = await Promise.all([
+      workflow.renewAfterUnauthorized('opaque-access-value'),
+      workflow.renewAfterUnauthorized('opaque-access-value'),
+      workflow.renewAfterUnauthorized('opaque-access-value'),
+    ]);
+    expect(results).toEqual(Array(3).fill('renewed-access-value'));
+    expect(service.refresh).toHaveBeenCalledTimes(1);
+    expect(vault.getAccessCredential()).toBe('renewed-access-value');
+    workflow.clear();
+  });
+
+  test('a late 401 that already has a newer credential does not refresh again', async () => {
+    const { workflow, service } = setup();
+    await workflow.signIn('person@example.test', 'user-entered-value');
+    await expect(workflow.renewAfterUnauthorized('some-older-value')).resolves.toBe(
+      'opaque-access-value',
+    );
+    expect(service.refresh).not.toHaveBeenCalled();
+    workflow.clear();
+  });
+
+  test.each([
+    'refresh_session_invalid',
+    'refresh_session_expired',
+    'refresh_session_replayed',
+    'account_unavailable',
+  ])('a terminal refresh failure (%s) signs out', async (code) => {
+    const { workflow, service, vault } = setup();
+    await workflow.signIn('person@example.test', 'user-entered-value');
+    service.refresh.mockRejectedValueOnce(terminal(code));
+    await expect(workflow.renewAfterUnauthorized('opaque-access-value')).resolves.toBeUndefined();
+    expect(workflow.getState().status).toBe('signedOut');
+    expect(vault.clear).toHaveBeenCalled();
+  });
+
+  test('access_token_expired during refresh is not terminal', async () => {
+    const { workflow, service } = setup();
+    await workflow.signIn('person@example.test', 'user-entered-value');
+    service.refresh.mockRejectedValueOnce(terminal('access_token_expired'));
+    await expect(workflow.renewAfterUnauthorized('opaque-access-value')).rejects.toBeInstanceOf(
+      ApiError,
+    );
+    expect(workflow.getState().status).toBe('signedIn');
+    workflow.clear();
+  });
+
+  test('an offline renewal keeps the person signed in and retries with the same idempotency key', async () => {
+    const { workflow, service } = setup();
+    await workflow.signIn('person@example.test', 'user-entered-value');
+    service.refresh.mockRejectedValueOnce(offline());
+    await expect(workflow.renewAfterUnauthorized('opaque-access-value')).rejects.toMatchObject({
+      category: 'network',
+    });
+    expect(workflow.getState().status).toBe('signedIn');
+    // The token is nearly expired; the timer retries on its own once the network is back.
+    jest.setSystemTime(new Date('2026-09-14T12:09:30Z'));
+    await jest.advanceTimersByTimeAsync(30_000);
+    expect(service.refresh).toHaveBeenCalledTimes(2);
+    const keys = (service.refresh.mock.calls as unknown as [unknown, string][]).map(
+      (call) => call[1],
+    );
+    expect(keys[1]).toBe(keys[0]);
+    expect(workflow.getState().status).toBe('signedIn');
+    workflow.clear();
+  });
+
+  test('starting offline with stored credentials opens the app as the last known account and renews later', async () => {
+    const { workflow, service, vault } = setup(true);
+    const account = { accountId: tokenResponse().account_id, onboardingRequired: false };
+    vault.readRefreshForValidation.mockImplementation(
+      async () =>
+        ({
+          ok: true,
+          status: 'available',
+          refreshCredential: 'stored-refresh-value',
+          account,
+        }) as never,
+    );
+    service.refresh.mockRejectedValueOnce(offline());
+    const renewed = jest.fn();
+    workflow.subscribeRenewed(renewed);
+    await workflow.initialize();
+    expect(workflow.getState()).toEqual({ status: 'signedIn', account });
+    expect(renewed).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(30_000);
+    expect(service.refresh).toHaveBeenCalledTimes(2);
+    expect(renewed).toHaveBeenCalledTimes(1);
+    workflow.clear();
+  });
+
+  test('starting offline without a stored account still reports a restoration failure', async () => {
+    const { workflow, service } = setup(true);
+    service.refresh.mockRejectedValueOnce(offline());
+    await workflow.initialize();
+    expect(workflow.getState()).toEqual({ status: 'restorationFailed', reason: 'offline' });
+  });
+
+  test('sign-in and rotation store the account for an offline start', async () => {
+    const { workflow, vault } = setup();
+    await workflow.signIn('person@example.test', 'user-entered-value');
+    expect(vault.commit).toHaveBeenCalledWith(expect.anything(), {
+      accountId: tokenResponse().account_id,
+      onboardingRequired: true,
+    });
+    await workflow.refresh();
+    expect(vault.rotate).toHaveBeenCalledWith(expect.anything(), {
+      accountId: tokenResponse().account_id,
+      onboardingRequired: true,
+    });
+    workflow.clear();
+  });
 });

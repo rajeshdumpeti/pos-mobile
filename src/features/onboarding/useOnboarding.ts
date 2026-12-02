@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { createHttpClient } from '@/api';
+import { createAuthorizedHttpClient } from '@/api';
 import { appConfig } from '@/config/env';
 import { useAuthenticationCapabilities } from '@/features/auth/integration';
 import { createOnboardingService } from './service';
@@ -15,7 +15,7 @@ export function versionedPatch(
 ): OnboardingPatch {
   return { ...patch, expected_version: version };
 }
-const service = createOnboardingService(createHttpClient({ baseUrl: appConfig.apiUrl }));
+const service = createOnboardingService(createAuthorizedHttpClient({ baseUrl: appConfig.apiUrl }));
 export function useOnboarding() {
   const [failure, setFailure] = useState<OnboardingFailure>();
   const [reviewRequired, setReviewRequired] = useState(false);
@@ -32,7 +32,6 @@ export function useOnboarding() {
   const recover = async (error: unknown) => {
     const recovered = await recoverOnboardingFailure(error, {
       refetch: query.refetch,
-      clearSession: auth.session.clear,
     });
     setFailure(recovered.failure);
     setReviewRequired(recovered.reviewRequired);

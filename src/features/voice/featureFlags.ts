@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createHttpClient, type HttpRequest } from '@/api/client';
+import { createAuthorizedHttpClient, type HttpRequest } from '@/api/client';
 import { appConfig } from '@/config/env';
 import { planningRoot } from '@/features/today/PlanningProvider';
 
@@ -35,7 +35,7 @@ export function createFeatureFlagService(request: Request) {
 export type FeatureFlagService = ReturnType<typeof createFeatureFlagService>;
 
 export const defaultFeatureFlagService = createFeatureFlagService(
-  createHttpClient({ baseUrl: appConfig.apiUrl }),
+  createAuthorizedHttpClient({ baseUrl: appConfig.apiUrl }),
 );
 
 /** Scoped to the account and nested under the planning root, so account changes purge it. */

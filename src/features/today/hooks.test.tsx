@@ -209,14 +209,24 @@ test('account cleanup removes only the scoped feature cache, preserving unrelate
   expect(client.getQueryData(planningKeys.item(accountA, itemId))).toBeUndefined();
   expect(client.getQueryData(['auth', 'registration-policy'])).toEqual({ safe: true });
 });
-test.each([
-  [401, 'authentication_required'],
-  [403, 'onboarding_required'],
-] as const)('read recovery %s uses existing session workflow', async (status, code) => {
+test('a 403 that needs onboarding refreshes the existing session workflow', async () => {
   const { service, wrapper } = setup();
-  service.today.mockRejectedValue(new ApiError('http', 'Unsafe server prose', { status, code }));
+  service.today.mockRejectedValue(
+    new ApiError('http', 'Unsafe server prose', { status: 403, code: 'onboarding_required' }),
+  );
   renderHook(() => useToday(), { wrapper });
-  await waitFor(() => expect(status === 401 ? mockClear : mockRefreshSession).toHaveBeenCalled());
+  await waitFor(() => expect(mockRefreshSession).toHaveBeenCalled());
+  expect(mockClear).not.toHaveBeenCalled();
+});
+test('a 401 on a read never signs the person out from this feature (the shared client owns it)', async () => {
+  const { service, wrapper } = setup();
+  service.today.mockRejectedValue(
+    new ApiError('http', 'Unsafe server prose', { status: 401, code: 'access_token_expired' }),
+  );
+  const { result } = renderHook(() => useToday(), { wrapper });
+  await waitFor(() => expect(result.current.query.error).toBeTruthy());
+  expect(mockClear).not.toHaveBeenCalled();
+  expect(mockRefreshSession).not.toHaveBeenCalled();
 });
 
 test('day and timezone boundary checks refetch reads only and keep confirmed old-zone content', async () => {

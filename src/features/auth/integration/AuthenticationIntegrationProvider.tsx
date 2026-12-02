@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState } from 'react';
 import { appConfig } from '@/config/env';
-import { createHttpClient, createAuthenticationService } from '@/api';
+import { createHttpClient, createAuthenticationService, setAuthorizationHandler } from '@/api';
 import {
   createCredentialVault,
   createSecureCredentialStorage,
@@ -27,11 +27,18 @@ function createDependencies(): AuthenticationCapabilities {
   const vault = createCredentialVault(createSecureCredentialStorage());
   const service = createAuthenticationService(createHttpClient({ baseUrl: appConfig.apiUrl }));
   const registration = createRegistrationWorkflow(service);
+  const session = createSessionWorkflow(service, vault, registration);
+  // One renewal path for every feature: a 401 renews once (shared), retries once, and ends the
+  // session only when the session itself cannot be renewed.
+  setAuthorizationHandler({
+    renew: (rejected) => session.renewAfterUnauthorized(rejected),
+    rejected: () => session.clear(),
+  });
   return {
     inspectBootstrap: () => inspectSessionBootstrap(vault),
     clearCredentials: () => vault.clear(),
     registration,
-    session: createSessionWorkflow(service, vault, registration),
+    session,
     passwordRecovery: createPasswordRecoveryWorkflow(service),
     connectivity: createConnectivityObserver(),
     getAccessCredential: () => vault.getAccessCredential(),
@@ -46,7 +53,8 @@ export function AuthenticationIntegrationProvider({
   capabilities?: AuthenticationCapabilities;
 }) {
   const [dependencies] = useState(createDependencies);
-  return <Context.Provider value={capabilities ?? dependencies}>{children}</Context.Provider>;
+  const value = capabilities ?? dependencies;
+  return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useAuthenticationCapabilities() {
   const value = useContext(Context);

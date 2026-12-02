@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,6 +11,18 @@ const root = process.cwd();
 const failures = [];
 const requireCheck = (condition, message) => {
   if (!condition) failures.push(message);
+};
+// A native folder only counts when it is part of the repository. A local dev-client build
+// generates an untracked, git-ignored ios/ folder, which is fine; committing one is not.
+const nativeProjectIsCommitted = (dir) => {
+  if (!fs.existsSync(path.join(root, dir))) return false;
+  try {
+    return (
+      execFileSync('git', ['ls-files', '--', dir], { cwd: root, encoding: 'utf8' }).trim() !== ''
+    );
+  } catch {
+    return true; // Not a git checkout: stay strict.
+  }
 };
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const readPng = (file) => {
@@ -164,12 +177,9 @@ requireCheck(
   !JSON.stringify(app).includes('welcome.png'),
   'Expo configuration must not ship the Authentication welcome illustration as native branding.',
 );
+requireCheck(!nativeProjectIsCommitted('ios'), 'A native ios directory must not be generated.');
 requireCheck(
-  !fs.existsSync(path.join(root, 'ios')),
-  'A native ios directory must not be generated.',
-);
-requireCheck(
-  !fs.existsSync(path.join(root, 'android')),
+  !nativeProjectIsCommitted('android'),
   'A native android directory must not be generated.',
 );
 requireCheck(

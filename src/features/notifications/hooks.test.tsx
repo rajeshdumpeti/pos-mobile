@@ -353,11 +353,13 @@ test('foreground rechecks timezone, deduplicates unchanged value and resets list
   expect(service.list.mock.calls.at(-1)?.[2]).toBe('Europe/London');
   expect(service.list.mock.calls.at(-1)?.[3]).toBeUndefined();
 });
-test('401 count failure delegates shared session recovery and keys never contain cursors or content', async () => {
+test('a 401 count failure leaves sign-out to the shared client, and keys never contain cursors or content', async () => {
   const { service, client, wrapper } = setup();
   service.count.mockRejectedValue(new ApiError('http', 'safe', { status: 401 }));
-  renderHook(() => useInbox('all'), { wrapper });
-  await waitFor(() => expect(mockClear).toHaveBeenCalled());
+  const { result } = renderHook(() => useInbox('all'), { wrapper });
+  await waitFor(() => expect(service.count).toHaveBeenCalled());
+  await waitFor(() => expect(result.current).toBeTruthy());
+  expect(mockClear).not.toHaveBeenCalled();
   const keys = client
     .getQueryCache()
     .getAll()

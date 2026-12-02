@@ -7,6 +7,18 @@ import pngjs from 'pngjs';
 const { PNG } = pngjs;
 const root = path.resolve(__dirname, '../..');
 const json = (file: string) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+// A native folder only counts when it is committed. A local dev-client build generates an
+// untracked, git-ignored ios/ folder, which is fine.
+const nativeProjectIsCommitted = (dir: string) => {
+  if (!fs.existsSync(path.join(root, dir))) return false;
+  try {
+    return (
+      execFileSync('git', ['ls-files', '--', dir], { cwd: root, encoding: 'utf8' }).trim() !== ''
+    );
+  } catch {
+    return true; // Not a git checkout: stay strict.
+  }
+};
 const png = (file: string) => PNG.sync.read(fs.readFileSync(path.join(root, file)));
 const alphaRange = (image: InstanceType<typeof PNG>) => {
   let minimum = 255;
@@ -92,8 +104,8 @@ test.each([256, 128, 64, 48, 32])('review export is exactly %d pixels', (size) =
 });
 
 test('branding creates no native project and retains separate source models', () => {
-  expect(fs.existsSync(path.join(root, 'ios'))).toBe(false);
-  expect(fs.existsSync(path.join(root, 'android'))).toBe(false);
+  expect(nativeProjectIsCommitted('ios')).toBe(false);
+  expect(nativeProjectIsCommitted('android')).toBe(false);
   expect(fs.existsSync(path.join(root, 'assets/brand/source/pos-app-icon-master.png'))).toBe(true);
   expect(fs.readFileSync(path.join(root, 'assets/brand/source/pos-mark.svg'), 'utf8')).toContain(
     'POS geometric word mark',

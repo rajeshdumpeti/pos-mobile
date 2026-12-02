@@ -3,11 +3,12 @@ import {
   type CredentialPair,
   type CredentialReadResult,
   type CredentialResult,
+  type StoredAccount,
 } from './credentialTypes';
 import type { RefreshCredentialStorage } from './secureCredentialStorage';
 export interface CredentialVault {
-  commit(pair: CredentialPair): Promise<CredentialResult>;
-  rotate(pair: CredentialPair): Promise<CredentialResult>;
+  commit(pair: CredentialPair, account?: StoredAccount): Promise<CredentialResult>;
+  rotate(pair: CredentialPair, account?: StoredAccount): Promise<CredentialResult>;
   getAccessCredential(): string | undefined;
   readRefreshForValidation(): Promise<CredentialReadResult>;
   hasRefreshCredential(): Promise<boolean>;
@@ -16,12 +17,12 @@ export interface CredentialVault {
 }
 export function createCredentialVault(storage: RefreshCredentialStorage): CredentialVault {
   let access: string | undefined;
-  const commit = async (pair: CredentialPair) => {
+  const commit = async (pair: CredentialPair, account?: StoredAccount) => {
     if (!isOpaqueCredential(pair.accessCredential) || !isOpaqueCredential(pair.refreshCredential)) {
       access = undefined;
       return { ok: false, reason: 'malformed' } as const;
     }
-    const result = await storage.write(pair.refreshCredential);
+    const result = await storage.write(pair.refreshCredential, account);
     if (!result.ok) {
       access = undefined;
       return result;
