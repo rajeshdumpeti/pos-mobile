@@ -25,6 +25,7 @@ import {
 } from './availability';
 import { savedToast } from './copy';
 import { defaultFeatureFlagService, type FeatureFlagService } from './featureFlags';
+import type { FeatureFlagCacheStorage } from './featureFlagCache';
 import { setVoicePrefill } from './prefill';
 import { voiceExplainerStorage, type VoiceExplainerStorage } from './explainerStorage';
 import { createVoiceSessionController, type VoiceSessionController } from './session/controller';
@@ -92,14 +93,20 @@ export function VoiceEntryProvider({
   native = defaultVoiceNative,
   featureService = defaultFeatureFlagService,
   explainerStorage = voiceExplainerStorage,
+  flagCache,
 }: {
   children: ReactNode;
   native?: VoiceNative;
   featureService?: FeatureFlagService;
   explainerStorage?: VoiceExplainerStorage;
+  flagCache?: FeatureFlagCacheStorage;
 }) {
   return (
-    <VoiceAvailabilityProvider featureService={featureService} native={native}>
+    <VoiceAvailabilityProvider
+      featureService={featureService}
+      native={native}
+      flagCache={flagCache}
+    >
       <VoiceEntryRuntime native={native} explainerStorage={explainerStorage}>
         {children}
       </VoiceEntryRuntime>

@@ -8,6 +8,8 @@ import {
   type VoiceNative,
 } from './availability';
 import type { FeatureFlagService } from './featureFlags';
+import type { FeatureFlagCacheStorage, FeatureFlagRecord } from './featureFlagCache';
+import { ApiError } from '@/api';
 
 const clients: QueryClient[] = [];
 afterEach(() => {
@@ -101,7 +103,6 @@ describe('decideVoiceAvailability (VX-21)', () => {
       'unsupported_os',
       'unsupported_locale',
       'model_not_installed',
-      'permission_denied',
       'restricted',
     ] as const)
       expect(decideVoiceAvailability({ ...on, nativeStatus: status })).toEqual({
@@ -233,4 +234,164 @@ describe('VoiceAvailabilityProvider', () => {
     const view = render(<Probe />);
     expect(text(view)).toBe('off:checking');
   });
+});
+
+describe('last known answer while offline (VOICE-QA-07)', () => {
+  const HOUR = 3600_000;
+  const record = (overrides: Partial<FeatureFlagRecord> = {}): FeatureFlagRecord => ({
+    accountId: mockAccount,
+    enabled: true,
+    fetchedAt: Date.now() - HOUR,
+    ...overrides,
+  });
+
+  function setupCached({
+    server,
+    stored = null,
+    nativeStatus = 'available',
+  }: {
+    server: () => Promise<{ voiceEntryEnabled: boolean }>;
+    stored?: FeatureFlagRecord | null;
+    nativeStatus?: string;
+  }) {
+    const flagCache = {
+      read: jest.fn().mockResolvedValue(stored),
+      write: jest.fn().mockResolvedValue(undefined),
+      clear: jest.fn().mockResolvedValue(undefined),
+    } as unknown as FeatureFlagCacheStorage & { write: jest.Mock; clear: jest.Mock };
+    const featureService = { get: jest.fn(server) } as unknown as FeatureFlagService;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    clients.push(client);
+    const view = render(
+      <QueryClientProvider client={client}>
+        <VoiceAvailabilityProvider
+          featureService={featureService}
+          native={fakeNative(nativeStatus)}
+          flagCache={flagCache}
+        >
+          <Probe />
+        </VoiceAvailabilityProvider>
+      </QueryClientProvider>,
+    );
+    return { view, flagCache, featureService };
+  }
+  const down = async (): Promise<{ voiceEntryEnabled: boolean }> => {
+    throw new ApiError('network', 'down');
+  };
+
+  it('remembers each server answer without any content', async () => {
+    const { view, flagCache } = setupCached({ server: async () => ({ voiceEntryEnabled: true }) });
+    await waitFor(() => expect(text(view)).toBe('on'));
+    await waitFor(() => expect(flagCache.write).toHaveBeenCalled());
+    expect(flagCache.write.mock.calls.at(-1)?.[0]).toEqual({
+      accountId: mockAccount,
+      enabled: true,
+      fetchedAt: expect.any(Number),
+    });
+  });
+
+  it('offline with a recent answer keeps the mic', async () => {
+    const view = setupCached({ server: down, stored: record() }).view;
+    await waitFor(() => expect(text(view)).toBe('on'));
+  });
+
+  it('offline with a recent "off" answer stays off', async () => {
+    const view = setupCached({ server: down, stored: record({ enabled: false }) }).view;
+    await waitFor(() => expect(text(view)).toBe('off:server_flag_off'));
+  });
+
+  it('offline with nothing remembered fails closed', async () => {
+    const view = setupCached({ server: down, stored: null }).view;
+    await waitFor(() => expect(text(view)).toBe('off:server_flag_off'));
+  });
+
+  it('offline with an answer older than 24 hours fails closed', async () => {
+    const view = setupCached({
+      server: down,
+      stored: record({ fetchedAt: Date.now() - 25 * HOUR }),
+    }).view;
+    await waitFor(() => expect(text(view)).toBe('off:server_flag_off'));
+  });
+
+  it('offline with an answer for another account fails closed', async () => {
+    const view = setupCached({ server: down, stored: record({ accountId: 'someone-else' }) }).view;
+    await waitFor(() => expect(text(view)).toBe('off:server_flag_off'));
+  });
+
+  it('a timeout uses the remembered answer too', async () => {
+    const view = setupCached({
+      server: async () => {
+        throw new ApiError('timeout', 'slow');
+      },
+      stored: record(),
+    }).view;
+    await waitFor(() => expect(text(view)).toBe('on'));
+  });
+
+  it.each([401, 403, 500, 503])('a %s fails closed even with a recent answer', async (status) => {
+    const view = setupCached({
+      server: async () => {
+        throw new ApiError('http', 'no', { status });
+      },
+      stored: record(),
+    }).view;
+    await waitFor(() => expect(text(view)).toBe('off:server_flag_off'));
+  });
+
+  it('an invalid response fails closed even with a recent answer', async () => {
+    const view = setupCached({
+      server: async () => {
+        throw new ApiError('invalidResponse', 'bad');
+      },
+      stored: record(),
+    }).view;
+    await waitFor(() => expect(text(view)).toBe('off:server_flag_off'));
+  });
+
+  it('the kill switch wins the moment the phone is online and overwrites the record', async () => {
+    const { view, flagCache } = setupCached({
+      server: async () => ({ voiceEntryEnabled: false }),
+      stored: record({ enabled: true }),
+    });
+    await waitFor(() => expect(text(view)).toBe('off:server_flag_off'));
+    await waitFor(() => expect(flagCache.write).toHaveBeenCalled());
+    expect(flagCache.write.mock.calls.at(-1)?.[0]).toMatchObject({ enabled: false });
+  });
+
+  it('forgets the answer on sign-out or account change', async () => {
+    const { view, flagCache } = setupCached({ server: async () => ({ voiceEntryEnabled: true }) });
+    await waitFor(() => expect(text(view)).toBe('on'));
+    expect(flagCache.clear).not.toHaveBeenCalled();
+    view.unmount();
+    expect(flagCache.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not use the remembered answer when the build flag is off', async () => {
+    process.env.EXPO_PUBLIC_VOICE_ENABLED = 'false';
+    const { view, featureService } = setupCached({ server: down, stored: record() });
+    await act(async () => undefined);
+    expect(text(view)).toBe('off:build_flag_off');
+    expect(featureService.get).not.toHaveBeenCalled();
+  });
+});
+
+describe('permission states (VOICE-QA-08)', () => {
+  it('keeps the mic when permission was denied, so it can explain how to turn it back on', async () => {
+    const view = setup({
+      server: async () => ({ voiceEntryEnabled: true }),
+      native: 'permission_denied',
+    }).view;
+    await waitFor(() => expect(text(view)).toBe('on'));
+  });
+
+  it.each(['restricted', 'unsupported_os', 'unsupported_locale', 'model_not_installed'])(
+    'still hides the mic for %s',
+    async (status) => {
+      const view = setup({
+        server: async () => ({ voiceEntryEnabled: true }),
+        native: status,
+      }).view;
+      await waitFor(() => expect(text(view)).toBe(`off:native_${status}`));
+    },
+  );
 });

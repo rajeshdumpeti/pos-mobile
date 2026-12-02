@@ -14,6 +14,12 @@ import { isVoiceBuildEnabled } from '@/config/env';
 import { usePlanning, planningKeys } from '@/features/today/PlanningProvider';
 import { planningQueryPolicy } from '@/features/today/useToday';
 import {
+  featureFlagCacheStorage,
+  resolveServerFlag,
+  type FeatureFlagCacheStorage,
+  type FeatureFlagRecord,
+} from './featureFlagCache';
+import {
   defaultFeatureFlagService,
   featureFlagKeys,
   type FeatureFlagService,
@@ -45,7 +51,11 @@ export type VoiceUnavailableReason =
 
 export type VoiceAvailabilityDecision = { enabled: boolean; reason?: VoiceUnavailableReason };
 
-/** Pure gate: ALL four keys must be on. `permission_undetermined` counts as available. */
+/**
+ * Pure gate: ALL four keys must be on. `permission_undetermined` counts as available, and so
+ * does `permission_denied`: the mic stays visible and tapping it explains how to turn access
+ * back on (AC-02). Restricted, unsupported and model states still hide it.
+ */
 export function decideVoiceAvailability(input: {
   buildFlag: boolean;
   serverFlag: boolean | undefined;
@@ -57,7 +67,11 @@ export function decideVoiceAvailability(input: {
   if (input.serverFlag === undefined) return { enabled: false, reason: 'checking' };
   if (!input.serverFlag) return { enabled: false, reason: 'server_flag_off' };
   if (input.nativeStatus === undefined) return { enabled: false, reason: 'checking' };
-  if (input.nativeStatus !== 'available' && input.nativeStatus !== 'permission_undetermined')
+  if (
+    input.nativeStatus !== 'available' &&
+    input.nativeStatus !== 'permission_undetermined' &&
+    input.nativeStatus !== 'permission_denied'
+  )
     return { enabled: false, reason: `native_${input.nativeStatus}` };
   return { enabled: true };
 }
@@ -87,10 +101,12 @@ export function VoiceAvailabilityProvider({
   children,
   featureService = defaultFeatureFlagService,
   native = defaultVoiceNative,
+  flagCache = featureFlagCacheStorage,
 }: {
   children: ReactNode;
   featureService?: FeatureFlagService;
   native?: VoiceNative;
+  flagCache?: FeatureFlagCacheStorage;
 }) {
   const planning = usePlanning();
   const client = useQueryClient();
@@ -106,6 +122,39 @@ export function VoiceAvailabilityProvider({
   });
   const refetch = useRef(query.refetch);
   refetch.current = query.refetch;
+
+  // The last server answer, kept in memory and in a small content-free record (VOICE-QA-07).
+  const [lastKnown, setLastKnown] = useState<FeatureFlagRecord | null>(null);
+  useEffect(() => {
+    if (!eligible) return;
+    let active = true;
+    flagCache
+      .read()
+      .then((record) => {
+        if (active) setLastKnown((current) => current ?? record);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [eligible, flagCache]);
+  useEffect(() => {
+    if (!query.isSuccess || !query.data) return;
+    const record: FeatureFlagRecord = {
+      accountId: planning.account,
+      enabled: query.data.voiceEntryEnabled,
+      fetchedAt: query.dataUpdatedAt,
+    };
+    setLastKnown(record);
+    void flagCache.write(record).catch(() => undefined);
+  }, [flagCache, planning.account, query.data, query.dataUpdatedAt, query.isSuccess]);
+  // Sign-out, session expiry and account change unmount this provider: forget the record.
+  useEffect(
+    () => () => {
+      void flagCache.clear().catch(() => undefined);
+    },
+    [flagCache],
+  );
 
   // Refetch when the app returns to the foreground and whenever Today is refetched.
   useEffect(() => {
@@ -146,22 +195,27 @@ export function VoiceAvailabilityProvider({
     return () => subscription.remove();
   }, [eligible, refreshNative]);
 
-  // Fail closed: any error, or the last fetch having failed, means voice is off.
+  // Fail closed, except that a network or timeout failure may use the last known answer
+  // (same account, under 24 hours). Any other error, or no record, means voice is off.
   const serverFlag = !eligible
     ? undefined
-    : query.isError
-      ? false
-      : (query.data?.voiceEntryEnabled ?? undefined);
+    : resolveServerFlag({
+        fresh: query.isError ? undefined : query.data?.voiceEntryEnabled,
+        error: query.isError ? query.error : null,
+        record: lastKnown,
+        account: planning.account,
+        now: Date.now(),
+      });
 
   const decision = useMemo(
     () =>
       decideVoiceAvailability({
         buildFlag,
-        serverFlag: query.isError ? false : serverFlag,
+        serverFlag,
         platform: Platform.OS,
         nativeStatus,
       }),
-    [buildFlag, serverFlag, query.isError, nativeStatus],
+    [buildFlag, serverFlag, nativeStatus],
   );
   const value = useMemo(
     () => ({ decision, refresh: () => void refreshNative() }),

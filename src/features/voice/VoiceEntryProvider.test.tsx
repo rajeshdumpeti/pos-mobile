@@ -11,6 +11,7 @@ import { takeVoicePrefill } from './prefill';
 import { fakeNative } from './testSupport';
 import { VoiceEntryButton } from './VoiceEntryButton';
 import { VoiceEntryProvider } from './VoiceEntryProvider';
+import type { FeatureFlagCacheStorage, FeatureFlagRecord } from './featureFlagCache';
 import type { VoiceExplainerStorage } from './explainerStorage';
 
 const mockNavigate = jest.fn();
@@ -24,8 +25,9 @@ jest.mock('expo-haptics', () => ({
 jest.mock('@/navigation', () => ({
   routes: { app: { index: '/', planItemNew: '/plan-item-new', planItem: '/plan-item' } },
 }));
+let mockConnectivity = 'online';
 jest.mock('@/features/auth/integration/useConnectivity', () => ({
-  useAuthenticationConnectivity: () => 'online',
+  useAuthenticationConnectivity: () => mockConnectivity,
 }));
 jest.mock('@/features/today/NativePicker', () => ({ NativePicker: () => null }));
 
@@ -57,10 +59,12 @@ function setup({
   server = async () => ({ voiceEntryEnabled: true }),
   nativeStatus = 'available',
   seen = true,
+  stored = null,
 }: {
   server?: () => Promise<{ voiceEntryEnabled: boolean }>;
   nativeStatus?: string;
   seen?: boolean;
+  stored?: FeatureFlagRecord | null;
 } = {}) {
   const fake = fakeNative();
   fake.native.getAvailability.mockResolvedValue({ status: nativeStatus });
@@ -68,6 +72,11 @@ function setup({
   const explainer: VoiceExplainerStorage & { write: jest.Mock } = {
     read: jest.fn().mockResolvedValue(seen),
     write: jest.fn().mockResolvedValue(undefined),
+  };
+  const flagCache: FeatureFlagCacheStorage = {
+    read: jest.fn().mockResolvedValue(stored),
+    write: jest.fn().mockResolvedValue(undefined),
+    clear: jest.fn().mockResolvedValue(undefined),
   };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   clients.push(client);
@@ -85,6 +94,7 @@ function setup({
             native={fake.native}
             featureService={featureService}
             explainerStorage={explainer}
+            flagCache={flagCache}
           >
             <VoiceEntryButton entry="today" />
             <VoiceEntryButton entry="plan" contextDate="2026-12-05" kind="labeled" />
@@ -103,13 +113,23 @@ async function flush() {
   });
 }
 
+// The provider reads the device time zone. Pin it so the expected dates do not depend on the
+// time zone of the machine running the tests.
+let zoneSpy: jest.SpyInstance;
 beforeEach(() => {
+  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
+  zoneSpy = jest
+    .spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+    .mockImplementation(function (this: Intl.DateTimeFormat) {
+      return { ...resolved.call(this), timeZone: 'America/New_York' };
+    });
   jest.useFakeTimers({ now: NY_NOW });
   (AppState.addEventListener as jest.Mock).mockImplementation(() => ({ remove: jest.fn() }));
   process.env.EXPO_PUBLIC_VOICE_ENABLED = 'true';
   Platform.OS = 'ios';
   mockAccount = ACCOUNT;
   mockCurrent = true;
+  mockConnectivity = 'online';
   mockNavigate.mockReset();
   mockCreate.mockReset();
   mockCreate.mockImplementation(async (_c: string, body: { title: string }): Promise<PlanItem> =>
@@ -117,6 +137,7 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  zoneSpy.mockRestore();
   for (const client of clients.splice(0)) client.clear();
   jest.useRealTimers();
   takeVoicePrefill();
@@ -407,5 +428,82 @@ describe('no words in the logs or in storage (VX-18, D11, D15)', () => {
     expect(JSON.stringify(setItem.mock.calls)).not.toMatch(/zebra|yoga/i);
     for (const spy of spies) spy.mockRestore();
     setItem.mockRestore();
+  });
+});
+
+describe('offline and permission behavior (VOICE-QA-07, VOICE-QA-08)', () => {
+  const recent = (): FeatureFlagRecord => ({
+    accountId: ACCOUNT,
+    enabled: true,
+    fetchedAt: Date.now() - 3600_000,
+  });
+  const offline = async (): Promise<{ voiceEntryEnabled: boolean }> => {
+    throw new ApiError('network', 'down');
+  };
+
+  it('with the phone offline and a recent answer the mic stays, listening works and only Add is blocked', async () => {
+    mockConnectivity = 'offline';
+    const t = setup({ server: offline, stored: recent() });
+    await flush();
+    expect(screen.getAllByLabelText('Add by voice')).toHaveLength(2);
+    fireEvent.press(screen.getAllByLabelText('Add by voice')[0]!);
+    await flush();
+    expect(t.native.start).toHaveBeenCalledTimes(1);
+    act(() => {
+      t.emit.listening();
+      t.emit.final('Call mom tomorrow');
+      t.emit.end('silence');
+    });
+    await flush();
+    expect(screen.getByDisplayValue('Call mom')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Add'));
+    await flush();
+    expect(mockCreate).not.toHaveBeenCalled();
+    expect(screen.getByText(/offline/i)).toBeTruthy();
+    expect(screen.getByDisplayValue('Call mom')).toBeTruthy();
+    mockConnectivity = 'online';
+  });
+
+  it('with the phone offline and nothing remembered there is no mic', async () => {
+    mockConnectivity = 'offline';
+    setup({ server: offline, stored: null });
+    await flush();
+    expect(screen.queryByLabelText('Add by voice')).toBeNull();
+  });
+
+  it('with the phone offline and an answer older than a day there is no mic', async () => {
+    mockConnectivity = 'offline';
+    setup({ server: offline, stored: { ...recent(), fetchedAt: Date.now() - 25 * 3600_000 } });
+    await flush();
+    expect(screen.queryByLabelText('Add by voice')).toBeNull();
+  });
+
+  it('when online the server answer wins over a remembered "on"', async () => {
+    setup({ server: async () => ({ voiceEntryEnabled: false }), stored: recent() });
+    await flush();
+    expect(screen.queryByLabelText('Add by voice')).toBeNull();
+  });
+
+  it('keeps the mic when microphone access is off and explains how to turn it on', async () => {
+    const t = setup({ nativeStatus: 'permission_denied' });
+    t.native.requestPermissions.mockResolvedValue({ microphone: 'denied', speech: 'granted' });
+    const spy = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    await flush();
+    expect(screen.getAllByLabelText('Add by voice')).toHaveLength(2);
+    fireEvent.press(screen.getAllByLabelText('Add by voice')[0]!);
+    await flush();
+    expect(screen.getByText(/needs microphone and speech access/)).toBeTruthy();
+    expect(screen.getByLabelText('Type it instead')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Open Settings'));
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(t.native.start).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it('hides the mic when voice is restricted on the device', async () => {
+    setup({ nativeStatus: 'restricted' });
+    await flush();
+    expect(screen.queryByLabelText('Add by voice')).toBeNull();
   });
 });
