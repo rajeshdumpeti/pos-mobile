@@ -1,7 +1,20 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(__dirname, '../..');
+// A native folder only counts when it is committed. A local dev-client build generates an
+// untracked, git-ignored ios/ folder, which is fine.
+const nativeProjectIsCommitted = (dir: string) => {
+  if (!fs.existsSync(path.join(root, dir))) return false;
+  try {
+    return (
+      execFileSync('git', ['ls-files', '--', dir], { cwd: root, encoding: 'utf8' }).trim() !== ''
+    );
+  } catch {
+    return true; // Not a git checkout: stay strict.
+  }
+};
 const json = (file: string) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 
 test('Expo and EAS own the required development-build foundation', () => {
@@ -31,8 +44,8 @@ test('readiness remains environment-driven and creates no native projects', () =
   const apiConfig = fs.readFileSync(path.join(root, 'src/api/client/apiConfig.ts'), 'utf8');
   expect(apiConfig).toContain('EXPO_PUBLIC_API_BASE_URL');
   expect(apiConfig).not.toMatch(/(?:api[_-]?key|password|secret)=/i);
-  expect(fs.existsSync(path.join(root, 'ios'))).toBe(false);
-  expect(fs.existsSync(path.join(root, 'android'))).toBe(false);
+  expect(nativeProjectIsCommitted('ios')).toBe(false);
+  expect(nativeProjectIsCommitted('android')).toBe(false);
 });
 
 test('acceptance runbook contains every gate and sanitized ownership fields', () => {
