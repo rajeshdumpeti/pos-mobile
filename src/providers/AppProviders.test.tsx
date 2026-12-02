@@ -19,6 +19,14 @@ jest.mock('react-native-safe-area-context', () => {
   return { ...actual, SafeAreaProvider: View };
 });
 
+jest.mock('@react-native-community/netinfo', () => ({
+  __esModule: true,
+  default: {
+    addEventListener: jest.fn(() => jest.fn()),
+    fetch: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
+  },
+}));
+
 function QueryConsumer() {
   const queryClient = useQueryClient();
   const theme = useTheme();

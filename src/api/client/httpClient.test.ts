@@ -236,3 +236,83 @@ describe('VOICE-M4 entry source and features path', () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 });
+
+describe('authorizer (AUTH-M1)', () => {
+  const unauthorized = () =>
+    json({ code: 'access_token_expired', message: 'x', request_id: 'r', details: [] }, 401);
+  const build = (
+    responses: Response[],
+    authorizer: Parameters<typeof createHttpClient>[0]['authorizer'],
+  ) => {
+    const fetcher = jest.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      responses.shift()!,
+    );
+    const request = createHttpClient({
+      baseUrl: 'https://api.example.test',
+      fetchImpl: fetcher,
+      authorizer,
+    });
+    return { fetcher, request };
+  };
+  const post = {
+    path: '/api/v1/plan/items',
+    method: 'POST' as const,
+    body: { title: 'x' },
+    expectedStatuses: [201],
+    credential: 'old',
+    idempotencyKey: 'key-1',
+  };
+
+  test('401 renews once and repeats the identical request with the new credential', async () => {
+    const authorizer = { renew: jest.fn(async () => 'new'), rejected: jest.fn() };
+    const { fetcher, request } = build([unauthorized(), json({ ok: true }, 201)], authorizer);
+    await expect(request(post)).resolves.toEqual({ ok: true });
+    expect(authorizer.renew).toHaveBeenCalledWith('old');
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    const [first, second] = fetcher.mock.calls.map((call) => call[1]!);
+    expect(second!.body).toBe(first!.body);
+    expect((second!.headers as Record<string, string>)['Idempotency-Key']).toBe('key-1');
+    expect((second!.headers as Record<string, string>).Authorization).toBe('Bearer new');
+    expect(authorizer.rejected).not.toHaveBeenCalled();
+  });
+
+  test('a retry that is rejected again reports the session as rejected and does not loop', async () => {
+    const authorizer = { renew: jest.fn(async () => 'new'), rejected: jest.fn() };
+    const { fetcher, request } = build([unauthorized(), unauthorized()], authorizer);
+    await expect(request(post)).rejects.toBeInstanceOf(ApiError);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(authorizer.rejected).toHaveBeenCalledTimes(1);
+  });
+
+  test('no renewed credential means the original 401 and no retry', async () => {
+    const authorizer = { renew: jest.fn(async () => undefined), rejected: jest.fn() };
+    const { fetcher, request } = build([unauthorized()], authorizer);
+    await expect(request(post)).rejects.toMatchObject({ metadata: { status: 401 } });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  test('a renewal network failure propagates and does not retry', async () => {
+    const authorizer = {
+      renew: jest.fn(async () => {
+        throw new ApiError('network', 'The network is unavailable.');
+      }),
+      rejected: jest.fn(),
+    };
+    const { fetcher, request } = build([unauthorized()], authorizer);
+    await expect(request(post)).rejects.toMatchObject({ category: 'network' });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(authorizer.rejected).not.toHaveBeenCalled();
+  });
+
+  test('does nothing without a credential or for non-401 errors', async () => {
+    const authorizer = { renew: jest.fn(async () => 'new'), rejected: jest.fn() };
+    const a = build([unauthorized()], authorizer);
+    await expect(a.request({ ...post, credential: undefined })).rejects.toBeInstanceOf(ApiError);
+    const b = build(
+      [json({ code: 'forbidden', message: 'x', request_id: 'r', details: [] }, 403)],
+      authorizer,
+    );
+    await expect(b.request(post)).rejects.toBeInstanceOf(ApiError);
+    expect(authorizer.renew).not.toHaveBeenCalled();
+  });
+});

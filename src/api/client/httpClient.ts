@@ -74,18 +74,36 @@ function safeEnvelope(value: unknown) {
     : undefined;
   return { requestId, code, retryAfterSeconds: retry, retryAt, actions, fields };
 }
+/**
+ * How an authenticated request recovers from a 401 (AUTH-M1). One shared implementation, so
+ * no feature signs the person out on its own.
+ */
+export type AuthorizationHandler = {
+  /**
+   * Called once with the credential a 401 just rejected. Resolves a usable credential (a
+   * renewal shared by all callers), or undefined when the session has ended. Rejects with the
+   * renewal's own network or timeout error, which never ends the session.
+   */
+  renew(rejectedCredential: string): Promise<string | undefined>;
+  /** The renewed credential was rejected as well: the session is not usable. */
+  rejected(): Promise<void> | void;
+};
+
+const isUnauthorized = (error: unknown) =>
+  error instanceof ApiError && error.category === 'http' && error.metadata.status === 401;
+
 export function createHttpClient({
   baseUrl,
   fetchImpl = fetch,
   requestIdFactory = () => `mobile-${Date.now().toString(36)}`,
+  authorizer,
 }: {
   baseUrl: string;
   fetchImpl?: FetchLike;
   requestIdFactory?: () => string;
+  authorizer?: AuthorizationHandler;
 }) {
-  return async function request<TResponse, TBody = never>(
-    input: HttpRequest<TBody>,
-  ): Promise<TResponse> {
+  async function send<TResponse, TBody = never>(input: HttpRequest<TBody>): Promise<TResponse> {
     if (!allowedPath.test(input.path) || input.path.includes('?') || input.path.includes('://'))
       throw new ApiError('configuration', 'The API path is not allowed.');
     const requestId =
@@ -225,6 +243,25 @@ export function createHttpClient({
     } finally {
       clearTimeout(timer);
       input.signal?.removeEventListener('abort', onAbort);
+    }
+  }
+  return async function request<TResponse, TBody = never>(
+    input: HttpRequest<TBody>,
+  ): Promise<TResponse> {
+    try {
+      return await send<TResponse, TBody>(input);
+    } catch (error) {
+      if (!authorizer || input.credential === undefined || !isUnauthorized(error)) throw error;
+      // A 401 on an authenticated request: renew once (shared), then repeat the same request,
+      // with the same Idempotency-Key and body, exactly once.
+      const renewed = await authorizer.renew(input.credential);
+      if (renewed === undefined) throw error;
+      try {
+        return await send<TResponse, TBody>({ ...input, credential: renewed });
+      } catch (retryError) {
+        if (isUnauthorized(retryError)) await authorizer.rejected();
+        throw retryError;
+      }
     }
   };
 }

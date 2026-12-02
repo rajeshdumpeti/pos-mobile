@@ -2,8 +2,10 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import {
   isOpaqueCredential,
+  parseStoredAccount,
   type CredentialReadResult,
   type CredentialResult,
+  type StoredAccount,
 } from './credentialTypes';
 export const REFRESH_CREDENTIAL_KEY = 'com.pos.auth.refresh.v1';
 export const SECURE_STORE_OPTIONS = {
@@ -25,7 +27,7 @@ type Driver = Pick<
 >;
 export interface RefreshCredentialStorage {
   read(): Promise<CredentialReadResult>;
-  write(value: string): Promise<CredentialResult>;
+  write(value: string, account?: StoredAccount): Promise<CredentialResult>;
   delete(): Promise<CredentialResult>;
 }
 export function createSecureCredentialStorage(
@@ -59,14 +61,31 @@ export function createSecureCredentialStorage(
         const envelope = value as Record<string, unknown>;
         if (envelope.version !== 1 || !isOpaqueCredential(envelope.refreshCredential))
           return { ok: false, reason: 'malformed' };
-        return { ok: true, status: 'available', refreshCredential: envelope.refreshCredential };
+        const account = parseStoredAccount(envelope.account);
+        return {
+          ok: true,
+          status: 'available',
+          refreshCredential: envelope.refreshCredential,
+          ...(account ? { account } : {}),
+        };
       } catch {
         return { ok: false, reason: 'malformed' };
       }
     },
-    async write(value) {
+    async write(value, account) {
       if (!isOpaqueCredential(value)) return { ok: false, reason: 'malformed' };
-      const serialized = JSON.stringify({ version: 1, refreshCredential: value });
+      const serialized = JSON.stringify({
+        version: 1,
+        refreshCredential: value,
+        ...(account
+          ? {
+              account: {
+                accountId: account.accountId,
+                onboardingRequired: account.onboardingRequired,
+              },
+            }
+          : {}),
+      });
       if (utf8ByteLength(serialized) > SECURE_STORE_VALUE_MAX_BYTES)
         return { ok: false, reason: 'malformed' };
       if (!(await available())) return { ok: false, reason: 'unsupported' };

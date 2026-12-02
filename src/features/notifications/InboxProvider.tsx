@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, createHttpClient } from '@/api';
+import { ApiError, createAuthorizedHttpClient } from '@/api';
 import { appConfig } from '@/config/env';
 import { useSession } from '@/features/auth/session';
 import { useAuthenticationCapabilities } from '@/features/auth/integration';
@@ -25,7 +25,9 @@ export const inboxQueryPolicy = {
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
 } as const;
-const defaultService = createInboxService(createHttpClient({ baseUrl: appConfig.apiUrl }));
+const defaultService = createInboxService(
+  createAuthorizedHttpClient({ baseUrl: appConfig.apiUrl }),
+);
 export type InboxContextValue = {
   account: string;
   service: InboxService;
@@ -85,10 +87,8 @@ export function InboxProvider({
     };
     const recover = async (error: unknown) => {
       if (!current() || !(error instanceof ApiError)) return;
-      if (
-        error.metadata.status === 401 ||
-        (error.metadata.status === 403 && error.metadata.code !== 'onboarding_required')
-      )
+      // A 401 is handled by the shared authorized client; only a 403 ends the session here.
+      if (error.metadata.status === 403 && error.metadata.code !== 'onboarding_required')
         await auth.session.clear();
       else if (error.metadata.code === 'onboarding_required') {
         try {

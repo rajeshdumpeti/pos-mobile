@@ -115,3 +115,49 @@ test('failed commit or rotation leaves no usable access credential', async () =>
   ).toEqual({ ok: false, reason: 'writeFailed' });
   expect(vault.getAccessCredential()).toBeUndefined();
 });
+describe('last known account (AUTH-M1)', () => {
+  const account = { accountId: '00000000-0000-4000-8000-000000000001', onboardingRequired: false };
+  test('is stored beside the refresh credential and read back for an offline start', async () => {
+    const d = driver();
+    const storage = createSecureCredentialStorage(d as never, 'ios');
+    await storage.write('refresh-token', account);
+    expect(d.setItemAsync).toHaveBeenCalledWith(
+      REFRESH_CREDENTIAL_KEY,
+      JSON.stringify({ version: 1, refreshCredential: 'refresh-token', account }),
+      SECURE_STORE_OPTIONS,
+    );
+    expect(await storage.read()).toEqual({
+      ok: true,
+      status: 'available',
+      refreshCredential: 'refresh-token',
+      account,
+    });
+  });
+  test('a malformed stored account is ignored without failing the credential read', async () => {
+    const storage = createSecureCredentialStorage(
+      driver(
+        JSON.stringify({
+          version: 1,
+          refreshCredential: 'refresh-token',
+          account: { accountId: 'not-a-uuid', onboardingRequired: 'yes' },
+        }),
+      ) as never,
+      'ios',
+    );
+    expect(await storage.read()).toEqual({
+      ok: true,
+      status: 'available',
+      refreshCredential: 'refresh-token',
+    });
+  });
+  test('the vault passes the account through on commit and rotate', async () => {
+    const d = driver();
+    const vault = createCredentialVault(createSecureCredentialStorage(d as never, 'ios'));
+    await vault.commit({ accessCredential: 'a1', refreshCredential: 'r1' }, account);
+    await vault.rotate({ accessCredential: 'a2', refreshCredential: 'r2' }, account);
+    expect(await vault.readRefreshForValidation()).toMatchObject({
+      refreshCredential: 'r2',
+      account,
+    });
+  });
+});

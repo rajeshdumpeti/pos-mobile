@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ApiError, createHttpClient } from '@/api';
+import { ApiError, createAuthorizedHttpClient } from '@/api';
 import { appConfig } from '@/config/env';
 import { useAuthenticationCapabilities } from '@/features/auth/integration';
 import { useSession } from '@/features/auth/session';
@@ -30,7 +30,9 @@ export async function clearPlanningAccount(
   }
   await cancelled;
 }
-const defaultService = createPlanningService(createHttpClient({ baseUrl: appConfig.apiUrl }));
+const defaultService = createPlanningService(
+  createAuthorizedHttpClient({ baseUrl: appConfig.apiUrl }),
+);
 type PlanningContext = {
   account: string;
   service: PlanningService;
@@ -85,8 +87,9 @@ export function PlanningProvider({
         const state = auth.session.getState();
         if (state.status !== 'signedIn' || state.account.accountId !== account) return;
         const failure = mapPlanningFailure(error);
-        if (failure.kind === 'unauthorized' || failure.kind === 'forbidden')
-          await auth.session.clear();
+        // A 401 is handled once, for every feature, by the shared authorized client (it renews
+        // the token and retries, and ends the session only when that is not possible).
+        if (failure.kind === 'forbidden') await auth.session.clear();
         else if (failure.kind === 'onboarding') {
           try {
             await auth.session.refresh();

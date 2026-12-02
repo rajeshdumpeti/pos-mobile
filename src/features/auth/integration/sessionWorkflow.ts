@@ -37,6 +37,10 @@ function credentials(value: Schemas['SessionTokenResponse']) {
   return { accessCredential: value.access_token, refreshCredential: value.refresh_token };
 }
 
+function accessExpiry(value: Schemas['SessionTokenResponse']): number {
+  return Date.parse(value.access_expires_at);
+}
+
 const terminalCodes = new Set([
   'refresh_session_invalid',
   'refresh_session_expired',
@@ -44,9 +48,17 @@ const terminalCodes = new Set([
   'refresh_idempotency_conflict',
   'authentication_required',
   'access_token_invalid',
-  'access_token_expired',
   'account_unavailable',
 ]);
+
+/** Renew the access token this long before it expires, and retry a failed renewal after this. */
+export const RENEW_BEFORE_EXPIRY_MS = 60_000;
+export const RENEWAL_RETRY_MS = 30_000;
+/** Never schedule renewals closer together than this, even if the device clock is wrong. */
+const MIN_RENEWAL_DELAY_MS = 15_000;
+
+const isOffline = (error: unknown) =>
+  error instanceof ApiError && (error.category === 'network' || error.category === 'timeout');
 
 export function createSessionWorkflow(
   service: AuthenticationService,
@@ -59,7 +71,16 @@ export function createSessionWorkflow(
   let retryableRefresh: { credential: string; idempotencyKey: string } | undefined;
   let sequence = 0;
   let revision = 0;
+  let accessExpiresAt: number | undefined;
+  let renewalTimer: ReturnType<typeof setTimeout> | undefined;
+  // Signed in from the last known account while offline: there is no access credential yet.
+  let awaitingFirstRenewal = false;
   const listeners = new Set<() => void>();
+  const renewalListeners = new Set<() => void>();
+  const stopRenewalTimer = () => {
+    if (renewalTimer !== undefined) clearTimeout(renewalTimer);
+    renewalTimer = undefined;
+  };
   const publish = (next: SessionState) => {
     state = next;
     listeners.forEach((listener) => listener());
@@ -67,6 +88,9 @@ export function createSessionWorkflow(
   const clear = async () => {
     revision += 1;
     retryableRefresh = undefined;
+    stopRenewalTimer();
+    accessExpiresAt = undefined;
+    awaitingFirstRenewal = false;
     const secureDeletion = vault.clear();
     registration.clear();
     publish({ status: 'signedOut' });
@@ -74,13 +98,21 @@ export function createSessionWorkflow(
   };
   const establish = async (value: Schemas['SessionTokenResponse']) => {
     const account = summary(value);
-    const committed = await vault.commit(credentials(value));
+    const committed = await vault.commit(credentials(value), {
+      accountId: account.accountId,
+      onboardingRequired: account.onboardingRequired,
+    });
     if (!committed.ok) {
       await clear();
       throw new Error('Secure session storage is unavailable.');
     }
+    accessExpiresAt = accessExpiry(value);
+    awaitingFirstRenewal = false;
     publish({ status: 'signedIn', account });
+    scheduleRenewal();
   };
+  // Defined below `refresh`; renewal and refresh call each other through these bindings.
+  let scheduleRenewal: (delay?: number) => void = () => undefined;
   const refresh = (expectedRevision = revision) => {
     if (refreshing) return refreshing;
     refreshing = (async () => {
@@ -103,12 +135,21 @@ export function createSessionWorkflow(
           attempt.idempotencyKey,
         );
         if (expectedRevision !== revision) return false;
-        const rotated = await vault.rotate(credentials(value));
+        const issued = summary(value);
+        const rotated = await vault.rotate(credentials(value), {
+          accountId: issued.accountId,
+          onboardingRequired: issued.onboardingRequired,
+        });
         if (!rotated.ok) throw new Error('Secure session storage is unavailable.');
         const current = await service.getCurrentSession(value.access_token);
         if (expectedRevision !== revision) return false;
+        accessExpiresAt = accessExpiry(value);
+        const wasAwaiting = awaitingFirstRenewal;
+        awaitingFirstRenewal = false;
         publish({ status: 'signedIn', account: summary(current) });
         retryableRefresh = undefined;
+        scheduleRenewal();
+        if (wasAwaiting) renewalListeners.forEach((listener) => listener());
         return true;
       } catch (error) {
         if (expectedRevision !== revision) return false;
@@ -121,8 +162,10 @@ export function createSessionWorkflow(
           retryableRefresh = undefined;
           await clear();
         } else {
+          // Offline, a timeout or a server problem is not a reason to sign out: keep the
+          // session, keep the same attempt for a retry, and try again soon.
           retryableRefresh = attempt;
-          publish({ status: 'signedOut' });
+          scheduleRenewal(RENEWAL_RETRY_MS);
         }
         throw error;
       } finally {
@@ -142,6 +185,20 @@ export function createSessionWorkflow(
           await refresh(expectedRevision);
         } catch (error) {
           if (expectedRevision !== revision || !(error instanceof ApiError)) return;
+          if (isOffline(error) && stored.account) {
+            // Valid stored credentials but no network: open the app as the last known account and
+            // renew the token when the network returns.
+            awaitingFirstRenewal = true;
+            publish({
+              status: 'signedIn',
+              account: {
+                accountId: stored.account.accountId,
+                onboardingRequired: stored.account.onboardingRequired,
+              },
+            });
+            scheduleRenewal(RENEWAL_RETRY_MS);
+            return;
+          }
           const reason =
             error.category === 'network'
               ? 'offline'
@@ -152,6 +209,42 @@ export function createSessionWorkflow(
         }
       })();
     return bootstrap;
+  };
+  /** Renews when the access token is missing or has under a minute left. Rejects on failure. */
+  const renewIfNeeded = async (): Promise<boolean> => {
+    if (state.status !== 'signedIn') return false;
+    const remaining = (accessExpiresAt ?? 0) - Date.now();
+    if (vault.getAccessCredential() && remaining > RENEW_BEFORE_EXPIRY_MS) return false;
+    return refresh();
+  };
+  scheduleRenewal = (delay) => {
+    stopRenewalTimer();
+    if (state.status !== 'signedIn') return;
+    const wait = Math.max(
+      MIN_RENEWAL_DELAY_MS,
+      delay ?? (accessExpiresAt ?? 0) - Date.now() - RENEW_BEFORE_EXPIRY_MS,
+    );
+    renewalTimer = setTimeout(() => {
+      renewalTimer = undefined;
+      renewIfNeeded().catch(() => undefined);
+    }, wait);
+  };
+  /**
+   * The shared answer to a 401 for every feature: one renewal for all callers. Resolves the
+   * credential to retry with, or undefined when the session ended. A network or timeout failure
+   * rejects and leaves the person signed in.
+   */
+  const renewAfterUnauthorized = async (rejected: string): Promise<string | undefined> => {
+    if (state.status !== 'signedIn') return undefined;
+    const current = vault.getAccessCredential();
+    if (current && current !== rejected) return current;
+    try {
+      await refresh();
+    } catch (error) {
+      if (isOffline(error) || state.status === 'signedIn') throw error;
+      return undefined;
+    }
+    return state.status === 'signedIn' ? vault.getAccessCredential() : undefined;
   };
   return {
     getState: () => state,
@@ -181,6 +274,15 @@ export function createSessionWorkflow(
       return { kind: 'authenticated' };
     },
     refresh,
+    renewIfNeeded,
+    renewAfterUnauthorized,
+    /** Called after the first renewal that follows an offline start. */
+    subscribeRenewed: (listener: () => void) => {
+      renewalListeners.add(listener);
+      return () => {
+        renewalListeners.delete(listener);
+      };
+    },
     logout: async () => {
       const access = vault.getAccessCredential();
       await clear();

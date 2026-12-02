@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SessionRenewal } from '@/providers/SessionRenewal';
 import { AppErrorBoundary } from '@/components/feedback/AppErrorBoundary';
 import { ThemeProvider, ThemePreference } from '@/design-system/theme';
 import { createQueryClient } from '@/lib/query/queryClient';
@@ -27,6 +28,7 @@ export function AppProviders({
           <AppErrorBoundary>
             <QueryClientProvider client={queryClient}>
               <AuthenticationIntegrationProvider>
+                <SessionRenewal />
                 <SessionProvider state={sessionState}>
                   <InboxSessionScope>
                     <SessionNavigationAccess>{children}</SessionNavigationAccess>
