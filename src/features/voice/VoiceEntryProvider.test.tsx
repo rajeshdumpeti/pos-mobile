@@ -113,7 +113,16 @@ async function flush() {
   });
 }
 
+// The provider reads the device time zone. Pin it so the expected dates do not depend on the
+// time zone of the machine running the tests.
+let zoneSpy: jest.SpyInstance;
 beforeEach(() => {
+  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
+  zoneSpy = jest
+    .spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+    .mockImplementation(function (this: Intl.DateTimeFormat) {
+      return { ...resolved.call(this), timeZone: 'America/New_York' };
+    });
   jest.useFakeTimers({ now: NY_NOW });
   (AppState.addEventListener as jest.Mock).mockImplementation(() => ({ remove: jest.fn() }));
   process.env.EXPO_PUBLIC_VOICE_ENABLED = 'true';
@@ -128,6 +137,7 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  zoneSpy.mockRestore();
   for (const client of clients.splice(0)) client.clear();
   jest.useRealTimers();
   takeVoicePrefill();
