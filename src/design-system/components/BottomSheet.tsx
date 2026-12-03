@@ -7,6 +7,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -38,6 +39,9 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  // A percentage has nothing to resolve against inside the keyboard-avoiding wrapper, so the
+  // sheet could grow past the screen and clip its last button. Use the window height instead.
+  const { height: windowHeight } = useWindowDimensions();
   const [reduceMotion, setReduceMotion] = useState(true);
   useEffect(() => {
     let active = true;
@@ -75,7 +79,7 @@ export function BottomSheet({
             accessibilityViewIsModal
             accessibilityLabel={accessibilityLabel}
             style={{
-              maxHeight: '92%',
+              maxHeight: Math.round(windowHeight * 0.92),
               backgroundColor: theme.colors.surfacePrimary,
               borderTopLeftRadius: theme.radii.large,
               borderTopRightRadius: theme.radii.large,

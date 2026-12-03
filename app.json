@@ -14,7 +14,7 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSMicrophoneUsageDescription": "POS uses the microphone only while you're adding a task by voice.",
-        "NSSpeechRecognitionUsageDescription": "Your speech is turned into text on this iPhone to create the task you ask for. It isn't sent to POS or anyone else."
+        "NSSpeechRecognitionUsageDescription": "POS turns what you say into text on this iPhone to create the task you ask for. POS doesn't record or keep your audio."
       }
     },
     "android": {

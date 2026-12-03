@@ -102,7 +102,7 @@ describe('consent and permission', () => {
     expect(screen.getByText('Add a task by voice')).toBeTruthy();
     expect(
       screen.getByText(
-        'Speak one task. It’s turned into text on your iPhone. Audio and words never leave your device.',
+        'Speak one task. Your iPhone turns it into text on the device, and POS never records or keeps your audio. Only the task you check and Add is saved to your plan. The next screen shows Apple’s standard notice for speech access.',
       ),
     ).toBeTruthy();
     expect(t.native.requestPermissions).not.toHaveBeenCalled();
