@@ -178,6 +178,9 @@ export function createHttpClient({
     if (auth) headers.Authorization = auth;
     if (input.idempotencyKey) headers['Idempotency-Key'] = input.idempotencyKey;
     if (input.entrySource) headers['X-POS-Entry-Source'] = input.entrySource;
+    // Until fetch has produced a response, any failure that is not an abort means the server could
+    // not be reached. React Native does not always reject with a TypeError (VOICE-M6 device test).
+    let reachedServer = false;
     try {
       if (input.signal?.aborted) throw new ApiError('cancelled', 'The API request was cancelled.');
       const response = await fetchImpl(`${baseUrl}${input.path}${query}`, {
@@ -188,6 +191,7 @@ export function createHttpClient({
         redirect: 'error',
         credentials: 'omit',
       });
+      reachedServer = true;
       const responseRequestId = response.headers.get('x-request-id');
       const validHeaderId =
         responseRequestId && requestIdPattern.test(responseRequestId)
@@ -238,7 +242,8 @@ export function createHttpClient({
           timedOut ? 'timeout' : 'cancelled',
           timedOut ? 'The API request timed out.' : 'The API request was cancelled.',
         );
-      if (error instanceof TypeError) throw new ApiError('network', 'The network is unavailable.');
+      if (error instanceof TypeError || !reachedServer)
+        throw new ApiError('network', 'The network is unavailable.');
       throw new ApiError('unexpected', 'The API request failed.');
     } finally {
       clearTimeout(timer);
