@@ -316,3 +316,36 @@ describe('authorizer (AUTH-M1)', () => {
     expect(authorizer.renew).not.toHaveBeenCalled();
   });
 });
+
+describe('unreachable server (VOICE-M6)', () => {
+  test.each([
+    ['a plain Error', () => new Error('Network request failed')],
+    ['a non-Error value', () => 'connection refused'],
+    ['a TypeError', () => new TypeError('Network request failed')],
+  ])('a fetch that rejects with %s is a network failure', async (_name, make) => {
+    const request = createHttpClient({
+      baseUrl: 'https://api.example.test',
+      fetchImpl: jest.fn(async () => {
+        throw make();
+      }) as never,
+    });
+    await expect(
+      request({ path: '/health', method: 'GET', expectedStatuses: [200] }),
+    ).rejects.toMatchObject({ category: 'network' });
+  });
+  test('a failure after the server answered is still unexpected, not network', async () => {
+    const broken = {
+      status: 200,
+      get headers(): Headers {
+        throw new Error('boom');
+      },
+    } as unknown as Response;
+    const request = createHttpClient({
+      baseUrl: 'https://api.example.test',
+      fetchImpl: jest.fn(async () => broken) as never,
+    });
+    await expect(
+      request({ path: '/health', method: 'GET', expectedStatuses: [200] }),
+    ).rejects.toMatchObject({ category: 'unexpected' });
+  });
+});

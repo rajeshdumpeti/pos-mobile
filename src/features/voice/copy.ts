@@ -7,7 +7,7 @@ export const voiceCopy = {
   sheetLabel: 'Add a task by voice',
   consent: {
     heading: 'Add a task by voice',
-    body: 'Speak one task. It’s turned into text on your iPhone. Audio and words never leave your device.',
+    body: 'Speak one task. Your iPhone turns it into text on the device, and POS never records or keeps your audio. Only the task you check and Add is saved to your plan. The next screen shows Apple’s standard notice for speech access.',
     continue: 'Continue',
     notNow: 'Not now',
   },

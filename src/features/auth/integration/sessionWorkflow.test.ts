@@ -12,6 +12,12 @@ const tokenResponse = () => ({
   onboarding_required: true,
 });
 
+// Every workflow a test creates is cleared afterwards, so no renewal timer outlives its test.
+const created: Array<{ clear: () => Promise<void> }> = [];
+afterEach(async () => {
+  await Promise.all(created.splice(0).map((workflow) => workflow.clear()));
+});
+
 function setup(stored = false) {
   let refresh = stored ? 'stored-refresh-value' : undefined;
   let access: string | undefined;
@@ -54,8 +60,10 @@ function setup(stored = false) {
     replaceVerificationContinuation: jest.fn(),
     clear: jest.fn(),
   };
+  const workflow = createSessionWorkflow(service as never, vault as never, registration as never);
+  created.push(workflow);
   return {
-    workflow: createSessionWorkflow(service as never, vault as never, registration as never),
+    workflow,
     service,
     vault,
     registration,
