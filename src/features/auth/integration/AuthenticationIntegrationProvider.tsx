@@ -7,6 +7,8 @@ import {
   type CredentialVault,
 } from './credentials';
 import { inspectSessionBootstrap, type SessionBootstrapResult } from './sessionBootstrap';
+import { installMarkerStore } from '@/services/installMarker';
+import { createInstallGuard } from './installGuard';
 import { createRegistrationWorkflow, type RegistrationWorkflow } from './registrationWorkflow';
 import { createSessionWorkflow, type SessionWorkflow } from './sessionWorkflow';
 import {
@@ -27,7 +29,12 @@ function createDependencies(): AuthenticationCapabilities {
   const vault = createCredentialVault(createSecureCredentialStorage());
   const service = createAuthenticationService(createHttpClient({ baseUrl: appConfig.apiUrl }));
   const registration = createRegistrationWorkflow(service);
-  const session = createSessionWorkflow(service, vault, registration);
+  const session = createSessionWorkflow(
+    service,
+    vault,
+    registration,
+    createInstallGuard(vault, service, installMarkerStore),
+  );
   // One renewal path for every feature: a 401 renews once (shared), retries once, and ends the
   // session only when the session itself cannot be renewed.
   setAuthorizationHandler({

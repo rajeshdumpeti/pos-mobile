@@ -3,6 +3,7 @@ import type { components } from '@/api/generated/schema';
 import type { AuthenticationService } from '@/api/services/authenticationService';
 import type { SessionState, SessionSummary } from '../session';
 import type { CredentialVault } from './credentials';
+import type { InstallGuard } from './installGuard';
 import type { RegistrationWorkflow } from './registrationWorkflow';
 
 type Schemas = components['schemas'];
@@ -64,6 +65,7 @@ export function createSessionWorkflow(
   service: AuthenticationService,
   vault: CredentialVault,
   registration: RegistrationWorkflow,
+  installGuard?: InstallGuard,
 ) {
   let state: SessionState = { status: 'restoring' };
   let bootstrap: Promise<void> | undefined;
@@ -178,6 +180,8 @@ export function createSessionWorkflow(
     if (!bootstrap)
       bootstrap = (async () => {
         const expectedRevision = revision;
+        // A fresh install must not inherit a Keychain credential from an earlier install.
+        await installGuard?.();
         const stored = await vault.readRefreshForValidation();
         if (expectedRevision !== revision) return;
         if (!stored.ok || stored.status === 'missing') return clear();
