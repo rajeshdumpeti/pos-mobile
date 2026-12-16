@@ -1,0 +1,11 @@
+appId: com.personaloperatingsystem.mobile
+tags: [app]
+---
+- launchApp:
+    clearState: false
+- tapOn: "Focus"
+- takeScreenshot: focus--placeholder--${MODE}
+- tapOn: "Review"
+- takeScreenshot: review--placeholder--${MODE}
+- tapOn: "Today"
+- assertVisible: "Add plan item"

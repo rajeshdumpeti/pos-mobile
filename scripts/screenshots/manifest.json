@@ -1,0 +1,447 @@
+{
+  "naming": "<screen>--<state>--<light|dark|xl>.png",
+  "modes": {
+    "light": "appearance light, text size large (the default)",
+    "dark": "appearance dark, text size large",
+    "xl": "appearance light, text size accessibility-extra-extra-extra-large"
+  },
+  "how": {
+    "maestro": "drivable by the flows in .maestro/",
+    "manual": "drive by hand, then name the file as above",
+    "needs-hook": "cannot be reached honestly without a code hook or a different device; not captured in RD-M0"
+  },
+  "shots": [
+    {
+      "screen": "welcome",
+      "state": "default",
+      "how": "maestro",
+      "setup": "signed out"
+    },
+    {
+      "screen": "sign-in",
+      "state": "empty",
+      "how": "maestro",
+      "setup": ""
+    },
+    {
+      "screen": "sign-in",
+      "state": "validation",
+      "how": "maestro",
+      "setup": "bad email, short password"
+    },
+    {
+      "screen": "sign-in",
+      "state": "wrong-password",
+      "how": "manual",
+      "setup": "submit a wrong password"
+    },
+    {
+      "screen": "sign-in",
+      "state": "verified-banner",
+      "how": "manual",
+      "setup": "arrive from a successful verification"
+    },
+    {
+      "screen": "create-account",
+      "state": "default",
+      "how": "maestro",
+      "setup": "policy deferred (local) shows no consent boxes"
+    },
+    {
+      "screen": "create-account",
+      "state": "consent",
+      "how": "manual",
+      "setup": "needs a server with the legal policy active"
+    },
+    {
+      "screen": "verify-email",
+      "state": "default",
+      "how": "manual",
+      "setup": "needs a registration in progress"
+    },
+    {
+      "screen": "verify-email",
+      "state": "resend-countdown",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "forgot-password",
+      "state": "default",
+      "how": "maestro",
+      "setup": ""
+    },
+    {
+      "screen": "reset-link-sent",
+      "state": "default",
+      "how": "manual",
+      "setup": "after requesting a reset"
+    },
+    {
+      "screen": "reset-password",
+      "state": "default",
+      "how": "manual",
+      "setup": "open the emailed link (local_email inspect-latest)"
+    },
+    {
+      "screen": "reset-password",
+      "state": "link-unavailable",
+      "how": "manual",
+      "setup": "open the screen with no link"
+    },
+    {
+      "screen": "password-updated",
+      "state": "default",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "auth-offline",
+      "state": "default",
+      "how": "needs-hook",
+      "setup": "unreachable route; open by URL pos://offline"
+    },
+    {
+      "screen": "auth-too-many-attempts",
+      "state": "default",
+      "how": "needs-hook",
+      "setup": "unreachable route; open by URL"
+    },
+    {
+      "screen": "auth-security",
+      "state": "default",
+      "how": "needs-hook",
+      "setup": "unreachable route; open by URL"
+    },
+    {
+      "screen": "onboarding",
+      "state": "step1-promise",
+      "how": "manual",
+      "setup": "needs an account that has not onboarded"
+    },
+    {
+      "screen": "onboarding",
+      "state": "step2-how",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "onboarding",
+      "state": "step3-areas",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "onboarding",
+      "state": "step4-connect",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "onboarding",
+      "state": "step5-goals",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "onboarding",
+      "state": "step6-notifications",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "onboarding",
+      "state": "step7-intelligence",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "onboarding",
+      "state": "step8-ready",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "onboarding",
+      "state": "failure",
+      "how": "manual",
+      "setup": "stop the backend before Continue"
+    },
+    {
+      "screen": "today",
+      "state": "default",
+      "how": "maestro",
+      "setup": "seeded day"
+    },
+    {
+      "screen": "today",
+      "state": "scrolled",
+      "how": "maestro",
+      "setup": ""
+    },
+    {
+      "screen": "today",
+      "state": "empty",
+      "how": "manual",
+      "setup": "an account with no items today"
+    },
+    {
+      "screen": "today",
+      "state": "loading",
+      "how": "needs-hook",
+      "setup": "needs a slowed backend or a debug hook"
+    },
+    {
+      "screen": "today",
+      "state": "error",
+      "how": "manual",
+      "setup": "stop the backend, then pull to refresh with no cached data (fresh launch)"
+    },
+    {
+      "screen": "today",
+      "state": "stale-refresh-failed",
+      "how": "manual",
+      "setup": "load, stop the backend, pull to refresh"
+    },
+    {
+      "screen": "today",
+      "state": "offline",
+      "how": "needs-hook",
+      "setup": "true offline banner needs the device offline (physical iPhone) or a hook"
+    },
+    {
+      "screen": "score-breakdown",
+      "state": "default",
+      "how": "maestro",
+      "setup": ""
+    },
+    {
+      "screen": "tab-bar",
+      "state": "default",
+      "how": "maestro",
+      "setup": "visible on every tab shot"
+    },
+    {
+      "screen": "plan",
+      "state": "default",
+      "how": "maestro",
+      "setup": ""
+    },
+    {
+      "screen": "plan",
+      "state": "other-day",
+      "how": "maestro",
+      "setup": ""
+    },
+    {
+      "screen": "plan",
+      "state": "empty-day",
+      "how": "manual",
+      "setup": "pick a day with no items"
+    },
+    {
+      "screen": "plan",
+      "state": "date-picker",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "plan",
+      "state": "loading",
+      "how": "needs-hook",
+      "setup": ""
+    },
+    {
+      "screen": "plan",
+      "state": "error",
+      "how": "manual",
+      "setup": "backend stopped"
+    },
+    {
+      "screen": "item-form",
+      "state": "create-empty",
+      "how": "maestro",
+      "setup": ""
+    },
+    {
+      "screen": "item-form",
+      "state": "create-validation",
+      "how": "maestro",
+      "setup": ""
+    },
+    {
+      "screen": "item-form",
+      "state": "create-scheduled",
+      "how": "maestro",
+      "setup": ""
+    },
+    {
+      "screen": "item-form",
+      "state": "time-picker",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "item-form",
+      "state": "edit",
+      "how": "maestro",
+      "setup": ""
+    },
+    {
+      "screen": "item-form",
+      "state": "offline-draft",
+      "how": "needs-hook",
+      "setup": "needs device offline"
+    },
+    {
+      "screen": "item-detail",
+      "state": "planned",
+      "how": "maestro",
+      "setup": ""
+    },
+    {
+      "screen": "item-detail",
+      "state": "completed",
+      "how": "manual",
+      "setup": "complete an item first"
+    },
+    {
+      "screen": "item-detail",
+      "state": "error",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "quick-log",
+      "state": "default",
+      "how": "maestro",
+      "setup": "voice shown only when the build and server flags are on"
+    },
+    {
+      "screen": "voice-explainer",
+      "state": "default",
+      "how": "maestro",
+      "setup": "voice build flag and server flag on"
+    },
+    {
+      "screen": "voice-listening",
+      "state": "default",
+      "how": "manual",
+      "setup": "needs a speech-capable simulator or device"
+    },
+    {
+      "screen": "voice-review",
+      "state": "clarify",
+      "how": "manual",
+      "setup": "say: meeting tomorrow at 3"
+    },
+    {
+      "screen": "voice-review",
+      "state": "ready",
+      "how": "manual",
+      "setup": "say: call mom tomorrow"
+    },
+    {
+      "screen": "voice-saving",
+      "state": "default",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "voice-added",
+      "state": "toast",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "voice-failure",
+      "state": "cant-do",
+      "how": "manual",
+      "setup": "say: gym at 7 and dentist at 3"
+    },
+    {
+      "screen": "voice-failure",
+      "state": "permission-off",
+      "how": "manual",
+      "setup": "deny permissions in Settings"
+    },
+    {
+      "screen": "voice-failure",
+      "state": "unknown-outcome",
+      "how": "needs-hook",
+      "setup": "needs a hook to force a save timeout"
+    },
+    {
+      "screen": "voice-offline",
+      "state": "add-blocked",
+      "how": "needs-hook",
+      "setup": "needs the device offline"
+    },
+    {
+      "screen": "notifications",
+      "state": "default",
+      "how": "maestro",
+      "setup": "has items only after the worker creates them"
+    },
+    {
+      "screen": "notifications",
+      "state": "empty",
+      "how": "manual",
+      "setup": "a fresh account"
+    },
+    {
+      "screen": "notifications",
+      "state": "filters",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "notifications",
+      "state": "error",
+      "how": "manual",
+      "setup": ""
+    },
+    {
+      "screen": "notification-permission",
+      "state": "default",
+      "how": "needs-hook",
+      "setup": "no entry point; open by URL pos://notification-permission"
+    },
+    {
+      "screen": "notification-permission",
+      "state": "denied",
+      "how": "needs-hook",
+      "setup": "same, after denying in Settings"
+    },
+    {
+      "screen": "profile",
+      "state": "default",
+      "how": "maestro",
+      "setup": ""
+    },
+    {
+      "screen": "focus",
+      "state": "placeholder",
+      "how": "maestro",
+      "setup": ""
+    },
+    {
+      "screen": "review",
+      "state": "placeholder",
+      "how": "maestro",
+      "setup": ""
+    },
+    {
+      "screen": "not-found",
+      "state": "default",
+      "how": "needs-hook",
+      "setup": "open an unknown URL"
+    },
+    {
+      "screen": "app-error",
+      "state": "default",
+      "how": "needs-hook",
+      "setup": "needs a hook to force a render error"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+appId: com.personaloperatingsystem.mobile
+tags: [app]
+---
+- launchApp:
+    clearState: false
+- tapOn:
+    text: "View Draft the weekly plan.*"
+    index: 0
+- assertVisible: "Complete plan item"
+- takeScreenshot: item-detail--planned--${MODE}
+- tapOn: "Edit"
+- assertVisible: "Save changes"
+- takeScreenshot: item-form--edit--${MODE}
+- tapOn: "Back from Edit plan item"
+- tapOn: "Back from Plan item"
+- assertVisible: "Add plan item"

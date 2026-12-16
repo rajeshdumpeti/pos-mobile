@@ -1,0 +1,13 @@
+# RD-M0 screenshot flows for the SIGNED-IN screens. They assume a signed-in session (sign in by
+# hand once) and share one app session, so they run in this order. The signed-out screens are
+# in signed-out/ and run separately, before signing in.
+flows:
+  - "[0-9]*.yaml"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - 20-today
+    - 30-plan-and-forms
+    - 40-item-detail
+    - 50-voice-explainer
+    - 60-tabs
