@@ -1,0 +1,27 @@
+appId: com.personaloperatingsystem.mobile
+tags: [app]
+---
+- launchApp:
+    clearState: false
+- tapOn: "Plan"
+- assertVisible: "Plan Insight"
+- takeScreenshot: plan--default--${MODE}
+- tapOn: "Next calendar day"
+- takeScreenshot: plan--other-day--${MODE}
+- tapOn: "Add plan item"
+- assertVisible: "Create plan item"
+- takeScreenshot: item-form--create-empty--${MODE}
+- tapOn:
+    text: "Create plan item"
+    index: 1
+- takeScreenshot: item-form--create-validation--${MODE}
+- tapOn: "Schedule a time"
+- takeScreenshot: item-form--create-scheduled--${MODE}
+- tapOn: "Back from Create plan item"
+- tapOn: "Today"
+- tapOn: "Open Quick Log"
+- assertVisible: "Quick Log"
+- takeScreenshot: quick-log--default--${MODE}
+- tapOn: "Back from Quick Log"
+- tapOn: "Today"
+- assertVisible: "Add plan item"

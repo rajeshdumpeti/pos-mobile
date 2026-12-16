@@ -1,0 +1,25 @@
+# Starts on Welcome (signed out). Ends on Welcome. Screenshots are relative: --test-output-dir.
+appId: com.personaloperatingsystem.mobile
+tags: [auth]
+---
+# If a previous run left the app on Sign In, step back to Welcome first.
+- runFlow:
+    when:
+      visible: "Forgot Password?"
+    commands:
+      - tapOn: "Back"
+- assertVisible: "Welcome Back"
+- takeScreenshot: welcome--default--${MODE}
+- tapOn: "Continue with Email"
+- assertVisible: "Sign In"
+- takeScreenshot: sign-in--empty--${MODE}
+- tapOn: "Forgot Password?"
+- assertVisible: "Request Reset Instructions"
+- takeScreenshot: forgot-password--default--${MODE}
+- tapOn: "Close"
+- tapOn: "Back"
+- tapOn: "Create Account"
+- assertVisible: "Full name"
+- takeScreenshot: create-account--default--${MODE}
+- tapOn: "Back"
+- assertVisible: "Welcome Back"

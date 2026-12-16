@@ -1,0 +1,11 @@
+# Only the explainer: Maestro cannot speak to the recognizer. Other voice states are manual.
+appId: com.personaloperatingsystem.mobile
+tags: [app, voice]
+---
+- launchApp:
+    clearState: false
+- tapOn: "Add by voice"
+- assertVisible: "Add a task by voice"
+- takeScreenshot: voice-explainer--default--${MODE}
+- tapOn: "Not now"
+- assertVisible: "Add plan item"

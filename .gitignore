@@ -32,3 +32,6 @@ expo-env.d.ts
 # Generated native projects (Expo prebuild / run:ios). Regenerate with: npx expo run:ios
 /ios
 /android
+
+# RD-M0 redesign screenshots (zipped for the founder; never committed)
+/qa-output/redesign/
