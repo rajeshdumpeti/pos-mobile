@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>POS prototype</title>
+
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A4500F}a:hover{color:#7A3B0B}
+.lt{--bg:#F4F6F8;--sf:#FFFFFF;--mu:#ECEFF2;--bd:#E1E6EB;--t1:#1D2430;--t2:#55606E;--t3:#606B78;--ink:#1D2430;--on:#FFFFFF;--co:#1D2430;--cob:#1D2430;--ac:#F2994A;--as:#A4500F;--aso:#FCEBDD;--du:#3B3F8F;--dus:#ECECF7;--su:#2F7A4F;--sus:#E7F2EC;--da:#B42318;--das:#FDECEA;--gl:rgba(255,255,255,.78);--glb:rgba(255,255,255,.9);--ring:#AAB3BD;--trk:#E3E8ED;--dim:rgba(18,22,29,.42);--board:#E9EDF1;--sh:0 10px 30px -14px rgba(20,30,45,.35);--phb:#DCE1E6}
+.dk{--bg:#12161D;--sf:#1B212B;--mu:#262E3A;--bd:#2A323E;--t1:#F1F3F6;--t2:#9AA5B1;--t3:#8A95A2;--ink:#F1F3F6;--on:#12161D;--co:#1F2733;--cob:#3A3226;--ac:#F2994A;--as:#F5B27A;--aso:#2A2219;--du:#6E73C9;--dus:#22243A;--su:#5FC28A;--sus:#1C2D24;--da:#F97066;--das:#3A1F1E;--gl:rgba(32,39,50,.72);--glb:rgba(255,255,255,.08);--ring:#5C6775;--trk:#2A323E;--dim:rgba(0,0,0,.55);--board:#0B0E13;--sh:0 10px 30px -14px rgba(0,0,0,.8);--phb:#2A323E}
+.ph{width:360px;height:760px;border-radius:46px;overflow:hidden;background:var(--bg);color:var(--t1);border:1px solid var(--phb);box-shadow:0 30px 60px -30px rgba(20,30,45,.35);position:relative;display:flex;flex-direction:column;font-family:Inter,sans-serif}
+.h{font-family:Manrope,sans-serif}
+button{font-family:Inter,sans-serif;cursor:pointer}
+@keyframes pfill{0%{stroke-dashoffset:245}100%{stroke-dashoffset:93}}
+@keyframes psun{0%{offset-distance:0%;opacity:0}30%{opacity:1}100%{offset-distance:62%;opacity:1}}
+@keyframes pin{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+@keyframes ppop{0%{transform:scale(0)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes pring{0%{transform:scale(1);opacity:.45}100%{transform:scale(2);opacity:0}}
+@keyframes pglow{0%{background:var(--aso)}100%{background:transparent}}
+.ptap{transition:transform .15s}.ptap:active{transform:scale(.94)}
+.pfade{animation:pin .24s cubic-bezier(.2,0,0,1) both}
+</style>
+</helmet>
+<div class="{{themeCls}}" style="width:390px;height:844px;position:relative;overflow:hidden;background:var(--bg);color:var(--t1);font-family:Inter,sans-serif;display:flex;flex-direction:column">
+<sc-if value="{{isToday}}" hint-placeholder-val="{{true}}"><div class="pfade" style="flex:1;overflow:auto;padding:58px 20px 170px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:13px;color:var(--t2);font-weight:600">Wednesday, Dec 16</div><div class="h" style="font-size:26px;font-weight:800;letter-spacing:-.02em">Good afternoon, Razz</div></div><button aria-label="Profile" style="width:44px;height:44px;border-radius:22px;border:0;background:var(--du);color:#fff;font:800 16px Manrope,sans-serif;padding:0">R</button></div>
+<div style="background:var(--sf);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:8px;border:1px solid var(--bd)">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--t2)">TODAY</span><span class="h" style="font-size:30px;font-weight:800">{{score}}</span></div>
+<svg width="100%" height="58" viewBox="0 0 300 58" preserveAspectRatio="none"><path d="M10 54 A140 140 0 0 1 290 54" fill="none" stroke="var(--trk)" stroke-width="8" stroke-linecap="round"/><path d="M10 54 A140 140 0 0 1 290 54" fill="none" stroke="#F2994A" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="{{arcOffset}}" style="transition:stroke-dashoffset .4s cubic-bezier(.2,0,0,1)"/></svg>
+<div style="font-size:12px;color:var(--su);font-weight:600">{{countText}}</div></div>
+<div style="background:var(--co);border:1px solid var(--cob);border-radius:22px;padding:16px;color:#F6EFE6;display:flex;flex-direction:column;gap:6px"><span style="font-size:11px;font-weight:800;letter-spacing:.12em;color:#F2994A">{{coachLabel}}</span><span class="h" style="font-size:19px;font-weight:800">{{coachHead}}</span><span style="font-size:13px;opacity:.75">{{coachWhy}}</span></div>
+<div style="background:var(--sf);border-radius:22px;padding:4px 16px;border:1px solid var(--bd)"><sc-for list="{{tasks}}" as="t" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin:0 -8px;border-radius:16px;border-bottom:1px solid var(--bd);{{t.glow}}">
+<button aria-label="{{t.aria}}" onClick="{{t.toggle}}" class="ptap" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;margin-left:-9px;padding:0">
+<sc-if value="{{t.done}}" hint-placeholder-val="{{false}}"><span style="width:26px;height:26px;border-radius:13px;background:var(--su);display:flex;align-items:center;justify-content:center;animation:ppop .3s cubic-bezier(.3,1.4,.5,1) both"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></sc-if>
+<sc-if value="{{t.open}}" hint-placeholder-val="{{true}}"><span style="width:26px;height:26px;border-radius:13px;border:2px solid {{t.ring}};box-sizing:border-box"></span></sc-if></button>
+<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;transition:color .24s;{{t.titleStyle}}">{{t.title}}</div><div style="font-size:12px;font-weight:600;color:{{t.metaColor}}">{{t.meta}}</div></div>
+<div style="font-size:10px;font-weight:800;letter-spacing:.08em;color:{{t.tagColor}}">{{t.tag}}</div></div></sc-for></div></div></sc-if><sc-if value="{{isPlan}}" hint-placeholder-val="{{false}}"><div class="pfade" style="flex:1;padding:58px 20px 0;display:flex;flex-direction:column;gap:14px"><div class="h" style="font-size:26px;font-weight:800">Plan</div>
+<div style="display:flex;gap:6px"><span style="flex:1;height:62px;border-radius:18px;background:var(--sf);color:var(--t1);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:700">WED<span class="h" style="font-size:18px">16</span></span><span style="flex:1;height:62px;border-radius:18px;background:var(--ink);color:var(--on);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:700">THU<span class="h" style="font-size:18px">17</span></span><span style="flex:1;height:62px;border-radius:18px;background:var(--sf);color:var(--t1);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:700">FRI<span class="h" style="font-size:18px">18</span></span><span style="flex:1;height:62px;border-radius:18px;background:var(--sf);color:var(--t1);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:700">SAT<span class="h" style="font-size:18px">19</span></span><span style="flex:1;height:62px;border-radius:18px;background:var(--sf);color:var(--t1);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:700">SUN<span class="h" style="font-size:18px">20</span></span></div>
+<div style="background:var(--sf);border-radius:22px;padding:4px 16px;border:1px solid var(--bd)"><div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--bd);"><button aria-label="Complete Dentist" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;margin-left:-9px;padding:0"><span style="width:26px;height:26px;border-radius:13px;border:2px solid var(--ring);box-sizing:border-box"></span></button><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;">Dentist</div><div style="font-size:12px;color:var(--t2);font-weight:600">9:00 AM · 45 min</div></div><div style="font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--t2)">NEXT</div></div><div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--bd);"><button aria-label="Complete Team review" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;margin-left:-9px;padding:0"><span style="width:26px;height:26px;border-radius:13px;border:2px solid var(--ring);box-sizing:border-box"></span></button><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;">Team review</div><div style="font-size:12px;color:var(--t2);font-weight:600">11:30 AM</div></div><div style="font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--t3)">LATER</div></div><div style="display:flex;align-items:center;gap:6px;padding:4px 0;"><button aria-label="Complete Grocery run" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;margin-left:-9px;padding:0"><span style="width:26px;height:26px;border-radius:13px;border:2px solid var(--ring);box-sizing:border-box"></span></button><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600;">Grocery run</div><div style="font-size:12px;color:var(--t2);font-weight:600">6:00 PM</div></div><div style="font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--t3)">LATER</div></div></div></div></sc-if><sc-if value="{{isFocus}}" hint-placeholder-val="{{false}}"><div class="pfade" style="flex:1;padding:58px 20px 0;display:flex;flex-direction:column;gap:10px"><div class="h" style="font-size:26px;font-weight:800">Focus</div><p style="margin:0;color:var(--t2);font-size:15px">Focus sessions will live here. For now, plan your deep work on Today.</p></div></sc-if><sc-if value="{{isReview}}" hint-placeholder-val="{{false}}"><div class="pfade" style="flex:1;padding:58px 20px 0;display:flex;flex-direction:column;gap:10px"><div class="h" style="font-size:26px;font-weight:800">Review</div><p style="margin:0;color:var(--t2);font-size:15px">Your evening review will live here. Today already shows what you finished.</p></div></sc-if><nav aria-label="Main tabs" style="position:absolute;left:16px;right:16px;bottom:22px;height:62px;border-radius:31px;background:var(--gl);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);border:1px solid var(--glb);display:flex;align-items:center;justify-content:space-around;box-shadow:var(--sh)">
+<sc-for list="{{tabs}}" as="tb" hint-placeholder-count="4"><button onClick="{{tb.go}}" aria-current="{{tb.current}}" class="ptap" style="border:0;font:700 12px Inter,sans-serif;padding:10px 16px;border-radius:999px;transition:background .24s,color .24s;{{tb.style}}">{{tb.name}}</button></sc-for></nav><sc-if value="{{showFab}}" hint-placeholder-val="{{true}}"><div style="position:absolute;right:20px;bottom:100px;display:flex;gap:10px"><button aria-label="Speak a task" onClick="{{openVoice}}" class="ptap" style="width:56px;height:56px;border-radius:28px;border:0;background:#F2994A;display:flex;align-items:center;justify-content:center;box-shadow:var(--sh)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1D2430" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button aria-label="Add a task" class="ptap" style="width:56px;height:56px;border-radius:28px;border:0;background:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:var(--sh)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--on)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div></sc-if><sc-if value="{{showToast}}" hint-placeholder-val="{{false}}"><div class="pfade" style="position:absolute;left:16px;right:16px;bottom:100px"><div role="status" style="position:absolute;left:16px;right:16px;bottom:92px;height:52px;border-radius:26px;background:var(--ink);color:var(--on);display:flex;align-items:center;gap:10px;padding:0 8px 0 10px;box-shadow:var(--sh)"><span style="width:30px;height:30px;border-radius:15px;background:var(--ac);display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1D2430" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span style="font:600 14px Inter,sans-serif;flex:1">Added to Today</span><button style="height:40px;padding:0 14px;border:0;background:transparent;color:var(--ac);font:700 14px Inter,sans-serif">View</button></div></div></sc-if><sc-if value="{{isListening}}" hint-placeholder-val="{{false}}"><div class="pfade" style="position:absolute;inset:0;background:#12161D;color:#F1F3F6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:0 32px;text-align:center">
+<div style="position:relative;width:120px;height:120px;display:flex;align-items:center;justify-content:center"><span style="position:absolute;inset:0;border-radius:60px;background:#F2994A;animation:pring 1.6s infinite"></span><span style="position:relative;width:96px;height:96px;border-radius:48px;background:#F2994A;display:flex;align-items:center;justify-content:center"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#1D2430" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span></div>
+<div class="h" style="font-size:24px;font-weight:800">Listening…</div><div style="color:#9AA5B1">Say one task.</div><div style="font-size:18px;min-height:26px">“Pick up dry cleaning at 4”</div>
+<div style="display:flex;gap:10px;margin-top:20px"><button onClick="{{closeVoice}}" class="ptap" style="height:52px;padding:0 22px;border-radius:26px;border:1px solid #2A323E;background:transparent;color:#F1F3F6;font:700 15px Inter">Cancel</button><button onClick="{{toReview}}" class="ptap" style="height:52px;padding:0 26px;border-radius:26px;border:0;background:#F1F3F6;color:#12161D;font:700 15px Inter">Done</button></div></div></sc-if>
+<sc-if value="{{isReviewSheet}}" hint-placeholder-val="{{false}}"><div style="position:absolute;inset:0;background:var(--dim)"></div><div class="pfade" style="position:absolute;left:0;right:0;bottom:0;background:var(--sf);border-radius:28px 28px 0 0;padding:20px 22px 34px;display:flex;flex-direction:column;gap:14px">
+<span style="align-self:center;width:40px;height:5px;border-radius:3px;background:var(--trk)"></span><div class="h" style="font-size:22px;font-weight:800">Check before adding</div>
+<div style="background:var(--mu);border-radius:16px;padding:14px"><div style="font-size:12px;color:var(--t2);font-weight:700">TITLE</div><div style="font-size:16px;font-weight:600">Pick up dry cleaning</div></div>
+<div style="display:flex;gap:8px"><button style="height:44px;padding:0 16px;border-radius:22px;background:var(--ink);color:var(--on);border:1px solid var(--ink);font:600 14px Inter,sans-serif">Today</button><button style="height:44px;padding:0 16px;border-radius:22px;background:var(--ink);color:var(--on);border:1px solid var(--ink);font:600 14px Inter,sans-serif">4:00 PM</button></div>
+<button onClick="{{addVoice}}" class="ptap" style="height:54px;border-radius:27px;border:0;background:var(--ink);color:var(--on);font:700 16px Inter">Add to Today</button><button onClick="{{closeVoice}}" style="height:44px;border:0;background:transparent;color:var(--t2);font:700 15px Inter">Cancel</button></div></sc-if><sc-if value="{{isLaunch}}" hint-placeholder-val="{{false}}">
+<button aria-label="Skip launch" onClick="{{skipLaunch}}" style="position:absolute;inset:0;border:0;padding:0;background:#1D2430;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px">
+<div style="position:relative;width:320px;height:220px">
+<svg width="320" height="220" viewBox="0 0 320 220" style="position:absolute;inset:0"><path d="M40 200 A120 120 0 0 1 280 200" fill="none" stroke="rgba(246,239,230,.16)" stroke-width="14" stroke-linecap="round"/><path d="M40 200 A120 120 0 0 1 280 200" fill="none" stroke="#F6EFE6" stroke-width="14" stroke-linecap="round" stroke-dasharray="377" stroke-dashoffset="245" style="animation:pfill .9s cubic-bezier(.65,0,.35,1) .2s both"/></svg>
+<span style="position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px;border-radius:22px;background:#F2994A;box-shadow:0 0 40px 10px rgba(242,153,74,.5);offset-path:path('M40 200 A120 120 0 0 1 280 200');animation:psun .9s cubic-bezier(.65,0,.35,1) .2s both"></span></div>
+<div class="h" style="font-size:34px;font-weight:800;letter-spacing:.2em;color:#F6EFE6;animation:pin .3s ease-out 1s both">POS</div>
+<div style="font-size:12px;color:rgba(246,239,230,.55);animation:pin .3s ease-out 1.3s both">Tap to skip</div></button></sc-if></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}, "dark": {"editor": "boolean", "default": false}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { screen: 'launch', tab: 'Today', voice: null, toast: false, done: { 1: true }, added: false, glow: false }; }
+  componentDidMount() { this.t = setTimeout(() => this.setState({ screen: 'app' }), 2200); }
+  componentWillUnmount() { clearTimeout(this.t); clearTimeout(this.t2); }
+  renderVals() {
+    const s = this.state;
+    const base = [
+      { id: 1, title: 'Morning run', meta: 'Done · 7:00 AM', tag: '' },
+      { id: 2, title: 'Deep work block', meta: '2:00 PM · 90 min', tag: 'NOW', pri: true },
+      { id: 3, title: 'Call Mom', meta: '5:30 PM', tag: 'NEXT' },
+      { id: 4, title: 'Read 20 pages', meta: '9:00 PM', tag: 'LATER' },
+    ];
+    if (s.added) base.splice(3, 0, { id: 5, title: 'Pick up dry cleaning', meta: '4:00 PM', tag: 'NEXT', isNew: true });
+    const doneCount = base.filter((x) => s.done[x.id]).length;
+    const tasks = base.map((x) => {
+      const d = !!s.done[x.id];
+      return { ...x, done: d, open: !d, aria: d ? 'Completed, ' + x.title : 'Complete ' + x.title,
+        ring: x.pri ? 'var(--as)' : 'var(--ring)',
+        titleStyle: d ? 'text-decoration:line-through;color:var(--t2)' : '',
+        metaColor: x.pri && !d ? 'var(--as)' : 'var(--t2)',
+        tagColor: x.tag === 'NOW' ? 'var(--as)' : 'var(--t3)', tag: d ? '' : x.tag,
+        glow: x.isNew && s.glow ? 'animation:pglow 1.2s ease-out both' : '',
+        toggle: () => this.setState({ done: { ...s.done, [x.id]: !d } }) };
+    });
+    const next = tasks.find((x) => !x.done);
+    const pct = doneCount / base.length;
+    const go = (patch) => () => this.setState(patch);
+    const app = s.screen === 'app';
+    return {
+      themeCls: this.props.dark ? 'dk' : 'lt',
+      isLaunch: s.screen === 'launch', skipLaunch: go({ screen: 'app' }),
+      isToday: app && s.tab === 'Today', isPlan: app && s.tab === 'Plan', isFocus: app && s.tab === 'Focus', isReview: app && s.tab === 'Review',
+      tabs: ['Today', 'Plan', 'Focus', 'Review'].map((n) => ({ name: n, current: n === s.tab ? 'page' : 'false',
+        style: n === s.tab ? 'background:var(--mu);color:var(--as)' : 'background:transparent;color:var(--t2)', go: go({ tab: n }) })),
+      tasks, score: String(Math.round(pct * 100)), arcOffset: String(Math.round(100 - 100 * pct)),
+      countText: doneCount + ' of ' + base.length + ' done',
+      coachLabel: next ? (next.tag || 'NEXT') : 'DONE', coachHead: next ? 'Start ' + next.title.toLowerCase() : 'All done for today',
+      coachWhy: next ? 'It’s the next thing on your plan.' : 'Enjoy your evening.',
+      showFab: app && (s.tab === 'Today' || s.tab === 'Plan') && !s.voice,
+      openVoice: go({ voice: 'listen', toast: false }), closeVoice: go({ voice: null }), toReview: go({ voice: 'review' }),
+      isListening: s.voice === 'listen', isReviewSheet: s.voice === 'review',
+      addVoice: () => { this.setState({ voice: null, added: true, glow: true, toast: true, tab: 'Today' }); clearTimeout(this.t2); this.t2 = setTimeout(() => this.setState({ toast: false }), 4000); },
+      showToast: s.toast,
+    };
+  }
+}
+</script>
+</body>
+</html>

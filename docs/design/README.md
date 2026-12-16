@@ -4,6 +4,7 @@ Everything Claude Code needs to rebuild POS in the approved Daylight design, wit
 
 | File                      | What it is                                                                                                                         |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `pro/` | **Daylight Pro, the design to build** (Dec 15, 2026): `png/` light and dark pictures, `INDEX.md` with designer notes, `source/` HTML. Replaces `screens/` where both exist. |
 | `daylight-spec.md`        | Tokens, components, motion, Coach rules, milestones. Read the "Repo notes" first.                                                  |
 | `screen-map.md`           | Each screen → design picture → current route and code → what must keep working. Open founder decisions at the end.                 |
 | `screens/png/`            | Every approved screen at 2×. `*--board.png` is a whole batch; `batchN-area--NN-name.png` is one phone. `manifest.json` lists them. |

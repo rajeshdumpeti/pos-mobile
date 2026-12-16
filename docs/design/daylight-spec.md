@@ -2,7 +2,34 @@
 
 Approved by the founder on Nov 26, 2026 (batches 1–4). Source doc: https://claude.ai/artifact/FKcCMHzwKS9NVWzYufDvHj
 
-## Repo notes (added Dec 4, 2026 — read first)
+## Daylight Pro (approved Dec 15, 2026 — read first)
+
+**Daylight Pro is the design to build.** It keeps the approved Daylight tokens, type, Coach and layouts, and adds craft: the Daybreak app icon, a launch animation, a glass tab bar, a motion board, and every screen in every state, light and dark. Pictures: `pro/png/` (index with designer notes: `pro/INDEX.md`). Exact values: `pro/source/`. Where a Pro picture exists, it replaces the older `screens/png/` picture; the older set stays for history only.
+
+Pro already applies the founder decisions RD-D1…RD-D5 (onboarding asks no iOS permission; units and currency kept; connections display-only; Profile shows only working rows; Focus and Review "coming soon"). Behavior rules from the inventory, the screen map and the notes below still win over any picture.
+
+**Token additions in Pro** (the original tokens are unchanged):
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| textTertiary | #606B78 | #8A95A2 | Third-level text (passes 4.5:1) |
+| onInk | #FFFFFF | #12161D | Text on ink buttons |
+| coachBorder | #1D2430 | #3A3226 | Coach card edge |
+| duskSoft | #ECECF7 | #22243A | Dusk notices, Review tint |
+| dangerSoft | #FDECEA | #3A1F1E | Error panels |
+| circleRing | #AAB3BD | #5C6775 | Empty completion circle |
+| track | #E3E8ED | #2A323E | Arc and progress tracks |
+| glass | rgba(255,255,255,.78) | rgba(32,39,50,.72) | Glass tab bar fill (with blur) |
+| glassBorder | rgba(255,255,255,.9) | rgba(255,255,255,.08) | Glass edge |
+| scrim | rgba(18,22,29,.42) | rgba(0,0,0,.55) | Sheet backdrop |
+
+**Glass tab bar:** use the native iOS glass/blur material; fall back to solid `surface` when Reduce Transparency is on or the effect is unavailable. Labels keep 4.5:1 on both.
+
+**App icon:** Daybreak (sun arc on dawn ink), with dark and tinted variants (`pro/png/pro-00-direction-icon--board.jpg`).
+
+**Launch animation (decision pending, see `pro/png/pro-01-launch--*`):** recommended — the full 1.25 s sequence only on the first cold start of each day; other cold starts use a short hand-off of 300 ms or less; never hold Today back once its data is ready; tap skips; Reduce Motion = one 150 ms crossfade.
+
+## Repo notes (added Dec 4, 2026)
 
 These notes record what changed after approval. Where a note conflicts with the text below, the note wins.
 

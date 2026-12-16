@@ -1,0 +1,107 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-16T01:20:00Z"
+ },
+ "title": "POS redesign: Daylight Pro",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2240,
+   "h": 1980,
+   "title": "Direction and app icon"
+  },
+  "Prototype.dc.html": {
+   "x": 2440,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Clickable prototype",
+   "is_interactive": true
+  },
+  "Launch.dc.html": {
+   "x": 3030,
+   "y": 0,
+   "w": 2960,
+   "h": 2720,
+   "title": "Launch animation"
+  },
+  "System.dc.html": {
+   "x": 0,
+   "y": 2920,
+   "w": 2400,
+   "h": 1900,
+   "title": "Design system"
+  },
+  "Motion.dc.html": {
+   "x": 2600,
+   "y": 2920,
+   "w": 2400,
+   "h": 1460,
+   "title": "Motion and micro-interactions"
+  },
+  "Today.dc.html": {
+   "x": 0,
+   "y": 5020,
+   "w": 3292,
+   "h": 2200,
+   "title": "Today"
+  },
+  "Plan.dc.html": {
+   "x": 3492,
+   "y": 5020,
+   "w": 4084,
+   "h": 2200,
+   "title": "Plan and items"
+  },
+  "Voice.dc.html": {
+   "x": 0,
+   "y": 7420,
+   "w": 4480,
+   "h": 2200,
+   "title": "Voice"
+  },
+  "Everyday.dc.html": {
+   "x": 4680,
+   "y": 7420,
+   "w": 3688,
+   "h": 2200,
+   "title": "Quick Log, notifications, profile"
+  },
+  "Account.dc.html": {
+   "x": 0,
+   "y": 9820,
+   "w": 4876,
+   "h": 2200,
+   "title": "Account"
+  },
+  "Onboarding.dc.html": {
+   "x": 5076,
+   "y": 9820,
+   "w": 4876,
+   "h": 2200,
+   "title": "Onboarding"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Prototype.dc.html",
+  "Launch.dc.html",
+  "System.dc.html",
+  "Motion.dc.html",
+  "Today.dc.html",
+  "Plan.dc.html",
+  "Voice.dc.html",
+  "Everyday.dc.html",
+  "Account.dc.html",
+  "Onboarding.dc.html"
+ ],
+ "notes": {},
+ "designSystems": []
+}

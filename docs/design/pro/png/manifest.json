@@ -1,0 +1,830 @@
+[
+ {
+  "board": "Launch",
+  "file": "pro-01-launch--01-0-ms-native-splash-expo-splash-screen-sh--light.png",
+  "caption": "0 ms \u00b7 NATIVE SPLASH expo-splash-screen shows the mark at the horizon on the theme ground. The JS overlay\u2019s first frame is identical, so the hand-off is invisible.",
+  "theme": "light"
+ },
+ {
+  "board": "Launch",
+  "file": "pro-01-launch--02-280-ms-arc-draws-the-day-s-fill-draws-fr--light.png",
+  "caption": "280 ms \u00b7 ARC DRAWS The day\u2019s fill draws from the left in sunrise orange while the sun rises with it. 640 ms, ease in-out (0.65, 0, 0.35, 1).",
+  "theme": "light"
+ },
+ {
+  "board": "Launch",
+  "file": "pro-01-launch--03-640-ms-sun-arrives-the-sun-stops-where-t--light.png",
+  "caption": "640 ms \u00b7 SUN ARRIVES The sun stops where the day is now (2 PM here; 6 AM sits low left, 9 PM low right in dusk indigo). A soft halo pulses once, 1 \u2192 1.15 \u2192 1.",
+  "theme": "light"
+ },
+ {
+  "board": "Launch",
+  "file": "pro-01-launch--04-820-ms-wordmark-pos-fades-in-and-rises-6--light.png",
+  "caption": "820 ms \u00b7 WORDMARK POS fades in and rises 6 px, 180 ms ease-out. Light haptic (selection) when it settles. This is the only beat that plays on every cold start.",
+  "theme": "light"
+ },
+ {
+  "board": "Launch",
+  "file": "pro-01-launch--05-1040-ms-hand-off-the-mark-shrinks-and-tr--light.png",
+  "caption": "1040 ms \u00b7 HAND-OFF The mark shrinks and travels up toward the score card\u2019s arc while Today fades in beneath it. 220 ms, spring (damping 22, stiffness 160).",
+  "theme": "light"
+ },
+ {
+  "board": "Launch",
+  "file": "pro-01-launch--06-1250-ms-today-content-settles-in-order-h--light.png",
+  "caption": "1250 ms \u00b7 TODAY Content settles in order: header, Coach (+60 ms), score (+120 ms), rows (+180 ms), each a 240 ms fade with a 4 px rise. Input is live from here.",
+  "theme": "light"
+ },
+ {
+  "board": "Launch",
+  "file": "pro-01-launch--07-live-looping--light.png",
+  "caption": "LIVE \u00b7 LOOPING",
+  "theme": "light"
+ },
+ {
+  "board": "Launch",
+  "file": "pro-01-launch--08-0-ms-native-splash-expo-splash-screen-sh--dark.png",
+  "caption": "0 ms \u00b7 NATIVE SPLASH expo-splash-screen shows the mark at the horizon on the theme ground. The JS overlay\u2019s first frame is identical, so the hand-off is invisible.",
+  "theme": "dark"
+ },
+ {
+  "board": "Launch",
+  "file": "pro-01-launch--09-280-ms-arc-draws-the-day-s-fill-draws-fr--dark.png",
+  "caption": "280 ms \u00b7 ARC DRAWS The day\u2019s fill draws from the left in sunrise orange while the sun rises with it. 640 ms, ease in-out (0.65, 0, 0.35, 1).",
+  "theme": "dark"
+ },
+ {
+  "board": "Launch",
+  "file": "pro-01-launch--10-640-ms-sun-arrives-the-sun-stops-where-t--dark.png",
+  "caption": "640 ms \u00b7 SUN ARRIVES The sun stops where the day is now (2 PM here; 6 AM sits low left, 9 PM low right in dusk indigo). A soft halo pulses once, 1 \u2192 1.15 \u2192 1.",
+  "theme": "dark"
+ },
+ {
+  "board": "Launch",
+  "file": "pro-01-launch--11-820-ms-wordmark-pos-fades-in-and-rises-6--dark.png",
+  "caption": "820 ms \u00b7 WORDMARK POS fades in and rises 6 px, 180 ms ease-out. Light haptic (selection) when it settles. This is the only beat that plays on every cold start.",
+  "theme": "dark"
+ },
+ {
+  "board": "Launch",
+  "file": "pro-01-launch--12-1040-ms-hand-off-the-mark-shrinks-and-tr--dark.png",
+  "caption": "1040 ms \u00b7 HAND-OFF The mark shrinks and travels up toward the score card\u2019s arc while Today fades in beneath it. 220 ms, spring (damping 22, stiffness 160).",
+  "theme": "dark"
+ },
+ {
+  "board": "Launch",
+  "file": "pro-01-launch--13-1250-ms-today-content-settles-in-order-h--dark.png",
+  "caption": "1250 ms \u00b7 TODAY Content settles in order: header, Coach (+60 ms), score (+120 ms), rows (+180 ms), each a 240 ms fade with a 4 px rise. Input is live from here.",
+  "theme": "dark"
+ },
+ {
+  "board": "Launch",
+  "file": "pro-01-launch--14-live-looping--dark.png",
+  "caption": "LIVE \u00b7 LOOPING",
+  "theme": "dark"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--01-today-priority-now-row-44-pt-completion---light.png",
+  "caption": "TODAY Priority NOW row, 44 pt completion circles, glass tab bar. Voice button shows only when Voice is available.",
+  "theme": "light"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--02-today-evening-all-done-after-5-pm-the-ar--light.png",
+  "caption": "TODAY \u00b7 EVENING, ALL DONE After 5 PM the arc turns dusk indigo. Coach rule 5. Finished rows stay visible, struck through.",
+  "theme": "light"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--03-today-empty-coach-rule-6-as-the-whole-sc--light.png",
+  "caption": "TODAY \u00b7 EMPTY Coach rule 6 as the whole screen. Say it opens Voice; Type it opens the item form.",
+  "theme": "light"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--04-today-loading-skeletons-match-the-real-l--light.png",
+  "caption": "TODAY \u00b7 LOADING Skeletons match the real layout; shimmer 1.2 s, static under Reduce Motion.",
+  "theme": "light"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--05-today-offline-last-known-plan-coach-acti--light.png",
+  "caption": "TODAY \u00b7 OFFLINE Last-known plan. Coach action dims (it would save). Voice still listens; Add waits.",
+  "theme": "light"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--06-today-error-data-safe-copy-one-action-re--light.png",
+  "caption": "TODAY \u00b7 ERROR Data-safe copy, one action, reference id for support.",
+  "theme": "light"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--07-today-timezone-unavailable-existing-stat--light.png",
+  "caption": "TODAY \u00b7 TIMEZONE UNAVAILABLE Existing state, restyled. Copy keeps your message; the Settings path is a suggested addition.",
+  "theme": "light"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--08-score-breakdown-opens-from-the-score-car--light.png",
+  "caption": "SCORE BREAKDOWN Opens from the score card. Every item that counts, completed or not.",
+  "theme": "light"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--09-today-priority-now-row-44-pt-completion---dark.png",
+  "caption": "TODAY Priority NOW row, 44 pt completion circles, glass tab bar. Voice button shows only when Voice is available.",
+  "theme": "dark"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--10-today-evening-all-done-after-5-pm-the-ar--dark.png",
+  "caption": "TODAY \u00b7 EVENING, ALL DONE After 5 PM the arc turns dusk indigo. Coach rule 5. Finished rows stay visible, struck through.",
+  "theme": "dark"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--11-today-empty-coach-rule-6-as-the-whole-sc--dark.png",
+  "caption": "TODAY \u00b7 EMPTY Coach rule 6 as the whole screen. Say it opens Voice; Type it opens the item form.",
+  "theme": "dark"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--12-today-loading-skeletons-match-the-real-l--dark.png",
+  "caption": "TODAY \u00b7 LOADING Skeletons match the real layout; shimmer 1.2 s, static under Reduce Motion.",
+  "theme": "dark"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--13-today-offline-last-known-plan-coach-acti--dark.png",
+  "caption": "TODAY \u00b7 OFFLINE Last-known plan. Coach action dims (it would save). Voice still listens; Add waits.",
+  "theme": "dark"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--14-today-error-data-safe-copy-one-action-re--dark.png",
+  "caption": "TODAY \u00b7 ERROR Data-safe copy, one action, reference id for support.",
+  "theme": "dark"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--15-today-timezone-unavailable-existing-stat--dark.png",
+  "caption": "TODAY \u00b7 TIMEZONE UNAVAILABLE Existing state, restyled. Copy keeps your message; the Settings path is a suggested addition.",
+  "theme": "dark"
+ },
+ {
+  "board": "Today",
+  "file": "pro-10-today--16-score-breakdown-opens-from-the-score-car--dark.png",
+  "caption": "SCORE BREAKDOWN Opens from the score card. Every item that counts, completed or not.",
+  "theme": "dark"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--01-plan-date-strip-with-previous-next-day-m--light.png",
+  "caption": "PLAN Date strip with previous/next day, month picker and Today. Coach for the selected date (rules 2, 4\u20137).",
+  "theme": "light"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--02-plan-empty-date-the-add-button-names-the--light.png",
+  "caption": "PLAN \u00b7 EMPTY DATE The add button names the date it adds to.",
+  "theme": "light"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--03-plan-choose-date-restyled-container-arou--light.png",
+  "caption": "PLAN \u00b7 CHOOSE DATE Restyled container around the native date picker the app uses today.",
+  "theme": "light"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--04-new-item-focused-field-gets-a-2-pt-sunri--light.png",
+  "caption": "NEW ITEM Focused field gets a 2 pt sunrise ring. Save is idempotent, as today.",
+  "theme": "light"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--05-new-item-validation-messages-sit-under-t--light.png",
+  "caption": "NEW ITEM \u00b7 VALIDATION Messages sit under the field they belong to; the save button waits until they\u2019re fixed.",
+  "theme": "light"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--06-edit-item-same-form-prefilled--light.png",
+  "caption": "EDIT ITEM Same form, prefilled.",
+  "theme": "light"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--07-item-detail-complete-edit-and-the-time-z--light.png",
+  "caption": "ITEM DETAIL Complete, Edit and the time zone details row, as in code. No delete or undo yet.",
+  "theme": "light"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--08-item-detail-completed-completed-state-wi--light.png",
+  "caption": "ITEM DETAIL \u00b7 COMPLETED Completed state with the time it was done.",
+  "theme": "light"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--09-item-unavailable-existing-copy-daylight---light.png",
+  "caption": "ITEM UNAVAILABLE Existing copy, Daylight empty-state pattern.",
+  "theme": "light"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--10-item-changed-elsewhere-existing-review-l--light.png",
+  "caption": "ITEM CHANGED ELSEWHERE Existing review-latest flow, shown as a notice banner.",
+  "theme": "light"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--11-plan-date-strip-with-previous-next-day-m--dark.png",
+  "caption": "PLAN Date strip with previous/next day, month picker and Today. Coach for the selected date (rules 2, 4\u20137).",
+  "theme": "dark"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--12-plan-empty-date-the-add-button-names-the--dark.png",
+  "caption": "PLAN \u00b7 EMPTY DATE The add button names the date it adds to.",
+  "theme": "dark"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--13-plan-choose-date-restyled-container-arou--dark.png",
+  "caption": "PLAN \u00b7 CHOOSE DATE Restyled container around the native date picker the app uses today.",
+  "theme": "dark"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--14-new-item-focused-field-gets-a-2-pt-sunri--dark.png",
+  "caption": "NEW ITEM Focused field gets a 2 pt sunrise ring. Save is idempotent, as today.",
+  "theme": "dark"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--15-new-item-validation-messages-sit-under-t--dark.png",
+  "caption": "NEW ITEM \u00b7 VALIDATION Messages sit under the field they belong to; the save button waits until they\u2019re fixed.",
+  "theme": "dark"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--16-edit-item-same-form-prefilled--dark.png",
+  "caption": "EDIT ITEM Same form, prefilled.",
+  "theme": "dark"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--17-item-detail-complete-edit-and-the-time-z--dark.png",
+  "caption": "ITEM DETAIL Complete, Edit and the time zone details row, as in code. No delete or undo yet.",
+  "theme": "dark"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--18-item-detail-completed-completed-state-wi--dark.png",
+  "caption": "ITEM DETAIL \u00b7 COMPLETED Completed state with the time it was done.",
+  "theme": "dark"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--19-item-unavailable-existing-copy-daylight---dark.png",
+  "caption": "ITEM UNAVAILABLE Existing copy, Daylight empty-state pattern.",
+  "theme": "dark"
+ },
+ {
+  "board": "Plan",
+  "file": "pro-11-plan--20-item-changed-elsewhere-existing-review-l--dark.png",
+  "caption": "ITEM CHANGED ELSEWHERE Existing review-latest flow, shown as a notice banner.",
+  "theme": "dark"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--01-1-first-use-copy-from-copy-ts-voice-m6-w--light.png",
+  "caption": "1 \u00b7 FIRST USE Copy from copy.ts (VOICE-M6), word for word. Then Apple\u2019s prompts.",
+  "theme": "light"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--02-2-listening-mic-core-breathes-with-input--light.png",
+  "caption": "2 \u00b7 LISTENING Mic core breathes with input level (1 \u2192 1.08); rings ripple every 1.6 s; words fade in as heard. Same in light and dark.",
+  "theme": "light"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--03-3-working-it-out-the-sun-mark-pulses-gen--light.png",
+  "caption": "3 \u00b7 WORKING IT OUT The sun mark pulses gently while the parser runs on device.",
+  "theme": "light"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--04-4-review-question-every-field-editable-a--light.png",
+  "caption": "4 \u00b7 REVIEW + QUESTION Every field editable. Add stays disabled until the time is answered (shown answered here).",
+  "theme": "light"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--05-4b-review-with-a-note-parser-hints-appea--light.png",
+  "caption": "4b \u00b7 REVIEW WITH A NOTE Parser hints appear as a quiet dusk note, never an error.",
+  "theme": "light"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--06-5-adding-card-locked-one-request-retries--light.png",
+  "caption": "5 \u00b7 ADDING Card locked, one request, retries; \u2018Still trying\u2019 appears after a delay.",
+  "theme": "light"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--07-6-added-sheet-closes-new-row-glows-sunri--light.png",
+  "caption": "6 \u00b7 ADDED Sheet closes, new row glows sunrise-soft and fades over 1.2 s, toast with View. Success haptic.",
+  "theme": "light"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--08-can-t-do-rejection-copy-from-code-one-ta--light.png",
+  "caption": "CAN\u2019T DO Rejection copy from code: one task, past date, edit or complete requests, didn\u2019t catch that.",
+  "theme": "light"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--09-unknown-outcome-honest-when-the-save-can--light.png",
+  "caption": "UNKNOWN OUTCOME Honest when the save can\u2019t be confirmed.",
+  "theme": "light"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--10-permission-off-open-settings-or-type-ins--light.png",
+  "caption": "PERMISSION OFF Open Settings or type instead.",
+  "theme": "light"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--11-offline-voice-still-listens-offline-add---light.png",
+  "caption": "OFFLINE Voice still listens offline; Add waits.",
+  "theme": "light"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--12-1-first-use-copy-from-copy-ts-voice-m6-w--dark.png",
+  "caption": "1 \u00b7 FIRST USE Copy from copy.ts (VOICE-M6), word for word. Then Apple\u2019s prompts.",
+  "theme": "dark"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--13-2-listening-mic-core-breathes-with-input--dark.png",
+  "caption": "2 \u00b7 LISTENING Mic core breathes with input level (1 \u2192 1.08); rings ripple every 1.6 s; words fade in as heard. Same in light and dark.",
+  "theme": "dark"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--14-3-working-it-out-the-sun-mark-pulses-gen--dark.png",
+  "caption": "3 \u00b7 WORKING IT OUT The sun mark pulses gently while the parser runs on device.",
+  "theme": "dark"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--15-4-review-question-every-field-editable-a--dark.png",
+  "caption": "4 \u00b7 REVIEW + QUESTION Every field editable. Add stays disabled until the time is answered (shown answered here).",
+  "theme": "dark"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--16-4b-review-with-a-note-parser-hints-appea--dark.png",
+  "caption": "4b \u00b7 REVIEW WITH A NOTE Parser hints appear as a quiet dusk note, never an error.",
+  "theme": "dark"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--17-5-adding-card-locked-one-request-retries--dark.png",
+  "caption": "5 \u00b7 ADDING Card locked, one request, retries; \u2018Still trying\u2019 appears after a delay.",
+  "theme": "dark"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--18-6-added-sheet-closes-new-row-glows-sunri--dark.png",
+  "caption": "6 \u00b7 ADDED Sheet closes, new row glows sunrise-soft and fades over 1.2 s, toast with View. Success haptic.",
+  "theme": "dark"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--19-can-t-do-rejection-copy-from-code-one-ta--dark.png",
+  "caption": "CAN\u2019T DO Rejection copy from code: one task, past date, edit or complete requests, didn\u2019t catch that.",
+  "theme": "dark"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--20-unknown-outcome-honest-when-the-save-can--dark.png",
+  "caption": "UNKNOWN OUTCOME Honest when the save can\u2019t be confirmed.",
+  "theme": "dark"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--21-permission-off-open-settings-or-type-ins--dark.png",
+  "caption": "PERMISSION OFF Open Settings or type instead.",
+  "theme": "dark"
+ },
+ {
+  "board": "Voice",
+  "file": "pro-12-voice--22-offline-voice-still-listens-offline-add---dark.png",
+  "caption": "OFFLINE Voice still listens offline; Add waits.",
+  "theme": "dark"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--01-quick-log-say-it-and-type-it-work-today---light.png",
+  "caption": "QUICK LOG Say it and Type it work today. \u2018Coming later\u2019 chips are display only.",
+  "theme": "light"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--02-notifications-filters-all-today-plan-unr--light.png",
+  "caption": "NOTIFICATIONS Filters All / Today / Plan, unread dots, mark all as read, load more. Tapping marks read and opens the item.",
+  "theme": "light"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--03-notifications-empty-sun-set-low-on-the-r--light.png",
+  "caption": "NOTIFICATIONS \u00b7 EMPTY Sun set low on the right: the day is done.",
+  "theme": "light"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--04-notification-permission-copy-from-code-r--light.png",
+  "caption": "NOTIFICATION PERMISSION Copy from code. Reached only from a contextual entry (Notifications v1).",
+  "theme": "light"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--05-profile-only-rows-that-work-legal-links---light.png",
+  "caption": "PROFILE Only rows that work: legal links and Log out. Name shown if the session has it.",
+  "theme": "light"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--06-profile-sign-out-failed-existing-error-a--light.png",
+  "caption": "PROFILE \u00b7 SIGN-OUT FAILED Existing error, as a banner.",
+  "theme": "light"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--07-privacy-data-needs-a-route-rd-d4-approve--light.png",
+  "caption": "PRIVACY & DATA Needs a route (RD-D4). Approved privacy copy from the spec\u2019s repo notes.",
+  "theme": "light"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--08-focus-placeholder-rd-d5-tab-stays-short---light.png",
+  "caption": "FOCUS \u00b7 PLACEHOLDER RD-D5: tab stays, short coming-soon screen.",
+  "theme": "light"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--09-review-placeholder-same-pattern-dusk-tin--light.png",
+  "caption": "REVIEW \u00b7 PLACEHOLDER Same pattern, dusk tint for the evening tab.",
+  "theme": "light"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--10-quick-log-say-it-and-type-it-work-today---dark.png",
+  "caption": "QUICK LOG Say it and Type it work today. \u2018Coming later\u2019 chips are display only.",
+  "theme": "dark"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--11-notifications-filters-all-today-plan-unr--dark.png",
+  "caption": "NOTIFICATIONS Filters All / Today / Plan, unread dots, mark all as read, load more. Tapping marks read and opens the item.",
+  "theme": "dark"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--12-notifications-empty-sun-set-low-on-the-r--dark.png",
+  "caption": "NOTIFICATIONS \u00b7 EMPTY Sun set low on the right: the day is done.",
+  "theme": "dark"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--13-notification-permission-copy-from-code-r--dark.png",
+  "caption": "NOTIFICATION PERMISSION Copy from code. Reached only from a contextual entry (Notifications v1).",
+  "theme": "dark"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--14-profile-only-rows-that-work-legal-links---dark.png",
+  "caption": "PROFILE Only rows that work: legal links and Log out. Name shown if the session has it.",
+  "theme": "dark"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--15-profile-sign-out-failed-existing-error-a--dark.png",
+  "caption": "PROFILE \u00b7 SIGN-OUT FAILED Existing error, as a banner.",
+  "theme": "dark"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--16-privacy-data-needs-a-route-rd-d4-approve--dark.png",
+  "caption": "PRIVACY & DATA Needs a route (RD-D4). Approved privacy copy from the spec\u2019s repo notes.",
+  "theme": "dark"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--17-focus-placeholder-rd-d5-tab-stays-short---dark.png",
+  "caption": "FOCUS \u00b7 PLACEHOLDER RD-D5: tab stays, short coming-soon screen.",
+  "theme": "dark"
+ },
+ {
+  "board": "Everyday",
+  "file": "pro-13-everyday--18-review-placeholder-same-pattern-dusk-tin--dark.png",
+  "caption": "REVIEW \u00b7 PLACEHOLDER Same pattern, dusk tint for the evening tab.",
+  "theme": "dark"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--01-welcome-the-launch-sunrise-continues-int--light.png",
+  "caption": "WELCOME The launch sunrise continues into the welcome hero for signed-out users.",
+  "theme": "light"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--02-sign-in-show-hide-password-forgot-passwo--light.png",
+  "caption": "SIGN IN Show/hide password, Forgot Password, Create Account link.",
+  "theme": "light"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--03-sign-in-error-field-and-form-errors-anno--light.png",
+  "caption": "SIGN IN \u00b7 ERROR Field and form errors, announced to VoiceOver.",
+  "theme": "light"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--04-create-account-existing-fields-the-15-ch--light.png",
+  "caption": "CREATE ACCOUNT Existing fields, the 15-character rule and the two unchecked consent boxes. No 18+ box or strength meter (not in redesign).",
+  "theme": "light"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--05-verify-email-six-digit-code-resend-timer--light.png",
+  "caption": "VERIFY EMAIL Six-digit code, resend timer, change email.",
+  "theme": "light"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--06-forgot-password-non-revealing-copy-kept--light.png",
+  "caption": "FORGOT PASSWORD Non-revealing copy kept.",
+  "theme": "light"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--07-reset-link-sent-same-wording-whether-or---light.png",
+  "caption": "RESET LINK SENT Same wording whether or not the address exists.",
+  "theme": "light"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--08-reset-password-new-and-confirm-password---light.png",
+  "caption": "RESET PASSWORD New and confirm password with the existing 15-character rule.",
+  "theme": "light"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--09-password-updated-back-to-sign-in--light.png",
+  "caption": "PASSWORD UPDATED Back to sign in.",
+  "theme": "light"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--10-offline-auth-offline-state--light.png",
+  "caption": "OFFLINE Auth offline state.",
+  "theme": "light"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--11-security-state-generic-safe-copy--light.png",
+  "caption": "SECURITY STATE Generic, safe copy.",
+  "theme": "light"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--12-too-many-attempts-retry-period-countdown--light.png",
+  "caption": "TOO MANY ATTEMPTS Retry period countdown; Try Again unlocks at 0:00.",
+  "theme": "light"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--13-welcome-the-launch-sunrise-continues-int--dark.png",
+  "caption": "WELCOME The launch sunrise continues into the welcome hero for signed-out users.",
+  "theme": "dark"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--14-sign-in-show-hide-password-forgot-passwo--dark.png",
+  "caption": "SIGN IN Show/hide password, Forgot Password, Create Account link.",
+  "theme": "dark"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--15-sign-in-error-field-and-form-errors-anno--dark.png",
+  "caption": "SIGN IN \u00b7 ERROR Field and form errors, announced to VoiceOver.",
+  "theme": "dark"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--16-create-account-existing-fields-the-15-ch--dark.png",
+  "caption": "CREATE ACCOUNT Existing fields, the 15-character rule and the two unchecked consent boxes. No 18+ box or strength meter (not in redesign).",
+  "theme": "dark"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--17-verify-email-six-digit-code-resend-timer--dark.png",
+  "caption": "VERIFY EMAIL Six-digit code, resend timer, change email.",
+  "theme": "dark"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--18-forgot-password-non-revealing-copy-kept--dark.png",
+  "caption": "FORGOT PASSWORD Non-revealing copy kept.",
+  "theme": "dark"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--19-reset-link-sent-same-wording-whether-or---dark.png",
+  "caption": "RESET LINK SENT Same wording whether or not the address exists.",
+  "theme": "dark"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--20-reset-password-new-and-confirm-password---dark.png",
+  "caption": "RESET PASSWORD New and confirm password with the existing 15-character rule.",
+  "theme": "dark"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--21-password-updated-back-to-sign-in--dark.png",
+  "caption": "PASSWORD UPDATED Back to sign in.",
+  "theme": "dark"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--22-offline-auth-offline-state--dark.png",
+  "caption": "OFFLINE Auth offline state.",
+  "theme": "dark"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--23-security-state-generic-safe-copy--dark.png",
+  "caption": "SECURITY STATE Generic, safe copy.",
+  "theme": "dark"
+ },
+ {
+  "board": "Account",
+  "file": "pro-14-account--24-too-many-attempts-retry-period-countdown--dark.png",
+  "caption": "TOO MANY ATTEMPTS Retry period countdown; Try Again unlocks at 0:00.",
+  "theme": "dark"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--01-1-promise-arc-and-sun-carry-over-from-la--light.png",
+  "caption": "1 \u00b7 PROMISE Arc and sun carry over from launch.",
+  "theme": "light"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--02-2-how-pos-works-the-daily-loop-one-pictu--light.png",
+  "caption": "2 \u00b7 HOW POS WORKS The daily loop, one picture.",
+  "theme": "light"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--03-3-improve-seven-areas-from-the-api-at-le--light.png",
+  "caption": "3 \u00b7 IMPROVE Seven areas from the API; at least one required.",
+  "theme": "light"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--04-4-connect-preferences-only-nothing-conne--light.png",
+  "caption": "4 \u00b7 CONNECT Preferences only. Nothing connects here (RD-D3).",
+  "theme": "light"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--05-5-goals-units-and-currency-confirmed-her--light.png",
+  "caption": "5 \u00b7 GOALS Units and currency confirmed here (RD-D2).",
+  "theme": "light"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--06-5-goals-error-field-error-from-the-exist--light.png",
+  "caption": "5 \u00b7 GOALS ERROR Field error from the existing rules.",
+  "theme": "light"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--07-6-notifications-preferences-only-no-ios---light.png",
+  "caption": "6 \u00b7 NOTIFICATIONS Preferences only. No iOS prompt here (RD-D1).",
+  "theme": "light"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--08-6-offline-drafts-stay-nothing-marked-sav--light.png",
+  "caption": "6 \u00b7 OFFLINE Drafts stay; nothing marked saved.",
+  "theme": "light"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--09-7-pos-intelligence-preview-of-the-coach---light.png",
+  "caption": "7 \u00b7 POS INTELLIGENCE Preview of the Coach card, labeled Learning.",
+  "theme": "light"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--10-8-you-re-ready-sun-rises-enter-pos-runs---light.png",
+  "caption": "8 \u00b7 YOU\u2019RE READY Sun rises; Enter POS runs the hand-off into Today.",
+  "theme": "light"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--11-restoring-resume-on-the-saved-step--light.png",
+  "caption": "RESTORING Resume on the saved step.",
+  "theme": "light"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--12-setup-unavailable-safe-recovery--light.png",
+  "caption": "SETUP UNAVAILABLE Safe recovery.",
+  "theme": "light"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--13-1-promise-arc-and-sun-carry-over-from-la--dark.png",
+  "caption": "1 \u00b7 PROMISE Arc and sun carry over from launch.",
+  "theme": "dark"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--14-2-how-pos-works-the-daily-loop-one-pictu--dark.png",
+  "caption": "2 \u00b7 HOW POS WORKS The daily loop, one picture.",
+  "theme": "dark"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--15-3-improve-seven-areas-from-the-api-at-le--dark.png",
+  "caption": "3 \u00b7 IMPROVE Seven areas from the API; at least one required.",
+  "theme": "dark"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--16-4-connect-preferences-only-nothing-conne--dark.png",
+  "caption": "4 \u00b7 CONNECT Preferences only. Nothing connects here (RD-D3).",
+  "theme": "dark"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--17-5-goals-units-and-currency-confirmed-her--dark.png",
+  "caption": "5 \u00b7 GOALS Units and currency confirmed here (RD-D2).",
+  "theme": "dark"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--18-5-goals-error-field-error-from-the-exist--dark.png",
+  "caption": "5 \u00b7 GOALS ERROR Field error from the existing rules.",
+  "theme": "dark"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--19-6-notifications-preferences-only-no-ios---dark.png",
+  "caption": "6 \u00b7 NOTIFICATIONS Preferences only. No iOS prompt here (RD-D1).",
+  "theme": "dark"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--20-6-offline-drafts-stay-nothing-marked-sav--dark.png",
+  "caption": "6 \u00b7 OFFLINE Drafts stay; nothing marked saved.",
+  "theme": "dark"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--21-7-pos-intelligence-preview-of-the-coach---dark.png",
+  "caption": "7 \u00b7 POS INTELLIGENCE Preview of the Coach card, labeled Learning.",
+  "theme": "dark"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--22-8-you-re-ready-sun-rises-enter-pos-runs---dark.png",
+  "caption": "8 \u00b7 YOU\u2019RE READY Sun rises; Enter POS runs the hand-off into Today.",
+  "theme": "dark"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--23-restoring-resume-on-the-saved-step--dark.png",
+  "caption": "RESTORING Resume on the saved step.",
+  "theme": "dark"
+ },
+ {
+  "board": "Onboarding",
+  "file": "pro-15-onboarding--24-setup-unavailable-safe-recovery--dark.png",
+  "caption": "SETUP UNAVAILABLE Safe recovery.",
+  "theme": "dark"
+ }
+]

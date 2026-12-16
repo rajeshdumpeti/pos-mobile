@@ -6,6 +6,8 @@ One row per screen: the approved design, the current code, and what must keep wo
 
 Generated Dec 4, 2026 against `pos-mobile` develop `db4c1a5`. RD-M0 turned the "Must keep" column into a full, verified inventory (`docs/design/function-inventory.md`) and removed claims the code does not support. Each of those is classed there as BUILD IN REDESIGN (presentation only, existing actions) or NOT IN REDESIGN (new behavior or legal); see `FI-GAP-01…16`. Undo and Delete are PLAN-M1 (after redesign, before beta).
 
+**Pictures: use Daylight Pro.** For every screen below, the design to match is in `pro/png/` (see `pro/INDEX.md`, grouped by board: Today, Plan and items, Voice, Everyday, Account, Onboarding, plus Launch, System and Motion). The `screens/png/` names in the table are the older Daylight pictures, kept for history. Pro also draws states the older set lacked (error, timezone unavailable, item unavailable, changed elsewhere, sign-out failed); match them.
+
 ## App screens
 
 | Screen                                                       | Design (screens/png)                                                                  | Route → code                                                                        | Must keep (starting list)                                                                                                                                                                                                                                                                                                                                                                                                                                             | Milestone |
