@@ -1,0 +1,57 @@
+/** Pro icon set (pro-02 system board): 24 pt grid, drawn with round caps and joins. */
+export type IconShape =
+  | { path: string }
+  | { circle: [cx: number, cy: number, r: number] }
+  | { rect: [x: number, y: number, width: number, height: number, rx: number] };
+
+const p = (path: string): IconShape => ({ path });
+const c = (cx: number, cy: number, r: number): IconShape => ({ circle: [cx, cy, r] });
+const r = (x: number, y: number, w: number, h: number, rx: number): IconShape => ({
+  rect: [x, y, w, h, rx],
+});
+
+export const iconShapes = {
+  bell: [p('M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z'), p('M10 20a2 2 0 0 0 4 0')],
+  mic: [r(9, 3, 6, 11, 3), p('M5 11a7 7 0 0 0 14 0M12 18v3')],
+  plus: [p('M12 5v14M5 12h14')],
+  sun: [
+    c(12, 12, 4),
+    p('M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5'),
+  ],
+  moon: [p('M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z')],
+  check: [p('M5 12.5l4.5 4.5L19 7.5')],
+  chev: [p('M9 6l6 6-6 6')],
+  /** Not in the 26-icon board; used by "Done today (n)" in the Today frames. */
+  chevDown: [p('M6 9l6 6 6-6')],
+  back: [p('M15 6l-6 6 6 6')],
+  close: [p('M6 6l12 12M18 6 6 18')],
+  cal: [r(3.5, 5, 17, 15, 3), p('M3.5 10h17M8 3v4M16 3v4')],
+  clock: [c(12, 12, 8.5), p('M12 7.5V12l3 2')],
+  flag: [p('M5.5 21V4M5.5 4h11l-2 4 2 4h-11')],
+  edit: [p('M4 20h4L19 9l-4-4L4 16z'), p('M13.5 6.5l4 4')],
+  eye: [p('M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z'), c(12, 12, 3)],
+  lock: [r(5, 10.5, 14, 10, 2.5), p('M8 10.5V7.5a4 4 0 0 1 8 0v3')],
+  mail: [r(3, 5.5, 18, 13, 2.5), p('M3.5 7l8.5 6 8.5-6')],
+  user: [c(12, 8.5, 3.8), p('M4.5 20a7.5 7.5 0 0 1 15 0')],
+  shield: [
+    p('M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z'),
+    p('M9 12l2.2 2.2L15.5 10'),
+  ],
+  wifi: [
+    p('M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0'),
+    c(12, 19, 1),
+    p('M3 3l18 18'),
+  ],
+  alert: [c(12, 12, 9), p('M12 7.5v5.5M12 16.5v.5')],
+  refresh: [p('M20 11a8 8 0 0 0-14.5-4.5M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5M20 20v-4h-4')],
+  doc: [p('M6 3h8l4 4v14H6z'), p('M14 3v4h4M9 12h6M9 16h6')],
+  out: [p('M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M10 16l4-4-4-4M14 12H4')],
+  target: [c(12, 12, 8.5), c(12, 12, 4.5), c(12, 12, 0.8)],
+  grid: [r(4, 4, 7, 7, 2), r(13, 4, 7, 7, 2), r(4, 13, 7, 7, 2), r(13, 13, 7, 7, 2)],
+  heart: [
+    p('M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z'),
+  ],
+} as const satisfies Record<string, readonly IconShape[]>;
+
+export type DaylightIconName = keyof typeof iconShapes;
+export const daylightIconNames = Object.keys(iconShapes) as DaylightIconName[];

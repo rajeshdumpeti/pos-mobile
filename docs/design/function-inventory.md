@@ -25,32 +25,33 @@ Built from the code on `develop` at `777e6a2` (routes in `app/`, screens in `src
 
 ## Routes (all of `app/`)
 
-`app/` holds 31 route files: 24 screens, 5 layouts, the entry redirect and the not-found screen. Each screen is listed with its inventory area.
+`app/` holds 32 route files: 25 screens, 5 layouts, the entry redirect and the not-found screen. Each screen is listed with its inventory area.
 
-| Route file                                              | Screen                     | Inventory area     |
-| ------------------------------------------------------- | -------------------------- | ------------------ |
-| `index.tsx`                                             | Entry redirect             | FI-ROOT            |
-| `+not-found.tsx`                                        | Unknown route              | FI-ROOT            |
-| `(auth)/welcome`                                        | Welcome                    | FI-WELC            |
-| `(auth)/sign-in`                                        | Sign in                    | FI-SIGNIN          |
-| `(auth)/create-account`                                 | Create account             | FI-CREATE          |
-| `(auth)/verify-email`                                   | Verify email               | FI-VERIFY          |
-| `(auth)/forgot-password` (modal)                        | Forgot password            | FI-FORGOT          |
-| `(auth)/reset-link-sent`                                | Check your email           | FI-RESET           |
-| `(auth)/reset-password`                                 | Reset password (from link) | FI-RESET           |
-| `(auth)/password-updated`                               | Password updated           | FI-RESET           |
-| `(auth)/offline`, `security-state`, `too-many-attempts` | Auth state screens         | FI-AUTHSTATE       |
-| `(onboarding)/index`                                    | Onboarding (8 steps)       | FI-ONB             |
-| `(app)/(tabs)/index`                                    | Today                      | FI-TODAY, FI-SCORE |
-| `(app)/(tabs)/plan`                                     | Plan                       | FI-PLAN            |
-| `(app)/(tabs)/focus`, `review`                          | Placeholders               | FI-TAB             |
-| `(app)/quick-log`                                       | Quick Log                  | FI-QLOG            |
-| `(app)/plan-item-new`, `plan-item-edit` (modals)        | Create / edit form         | FI-FORM            |
-| `(app)/plan-item`                                       | Item detail                | FI-DETAIL          |
-| `(app)/notifications` (side panel)                      | Inbox                      | FI-NOTIF           |
-| `(app)/notification-permission` (modal)                 | Notification permission    | FI-NPERM           |
-| `(app)/profile` (side panel)                            | Profile                    | FI-PROFILE         |
-| `(app)/dev/voice-debug`                                 | Voice debug (dev only)     | FI-DEBUG           |
+| Route file                                              | Screen                       | Inventory area     |
+| ------------------------------------------------------- | ---------------------------- | ------------------ |
+| `index.tsx`                                             | Entry redirect               | FI-ROOT            |
+| `+not-found.tsx`                                        | Unknown route                | FI-ROOT            |
+| `(auth)/welcome`                                        | Welcome                      | FI-WELC            |
+| `(auth)/sign-in`                                        | Sign in                      | FI-SIGNIN          |
+| `(auth)/create-account`                                 | Create account               | FI-CREATE          |
+| `(auth)/verify-email`                                   | Verify email                 | FI-VERIFY          |
+| `(auth)/forgot-password` (modal)                        | Forgot password              | FI-FORGOT          |
+| `(auth)/reset-link-sent`                                | Check your email             | FI-RESET           |
+| `(auth)/reset-password`                                 | Reset password (from link)   | FI-RESET           |
+| `(auth)/password-updated`                               | Password updated             | FI-RESET           |
+| `(auth)/offline`, `security-state`, `too-many-attempts` | Auth state screens           | FI-AUTHSTATE       |
+| `(onboarding)/index`                                    | Onboarding (8 steps)         | FI-ONB             |
+| `(app)/(tabs)/index`                                    | Today                        | FI-TODAY, FI-SCORE |
+| `(app)/(tabs)/plan`                                     | Plan                         | FI-PLAN            |
+| `(app)/(tabs)/focus`, `review`                          | Placeholders                 | FI-TAB             |
+| `(app)/quick-log`                                       | Quick Log                    | FI-QLOG            |
+| `(app)/plan-item-new`, `plan-item-edit` (modals)        | Create / edit form           | FI-FORM            |
+| `(app)/plan-item`                                       | Item detail                  | FI-DETAIL          |
+| `(app)/notifications` (side panel)                      | Inbox                        | FI-NOTIF           |
+| `(app)/notification-permission` (modal)                 | Notification permission      | FI-NPERM           |
+| `(app)/profile` (side panel)                            | Profile                      | FI-PROFILE         |
+| `(app)/dev/voice-debug`                                 | Voice debug (dev only)       | FI-DEBUG           |
+| `(app)/dev/component-gallery`                           | Component gallery (dev only) | FI-DEBUG           |
 
 Not routes but on screen: the Voice sheet and toast (FI-VOICE), the score breakdown sheet (FI-SCORE), the date and time pickers (FI-FORM).
 
@@ -418,9 +419,10 @@ Existing tests: `onboarding/*.test.ts(x)`, `OnboardingScreen.test.tsx`.
 
 ## Dev only (`FI-DEBUG`)
 
-| ID          | Control or state   | Label / copy                                                                                                                                                                                                   | When                                                                            | Goes to / effect | Journey |
-| ----------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------- | ------- |
-| FI-DEBUG-01 | Voice debug screen | "Voice debug (dev only)": rows for availability, permissions, model install, state, timings; buttons "Refresh availability", "Request permissions", "Install model (investigation)", "Start", "Stop", "Cancel" | `__DEV__` builds only; release builds redirect to Today. Reachable only by URL. | none             | —       |
+| ID          | Control or state                | Label / copy                                                                                                                                                                                                                                            | When                                                                            | Goes to / effect | Journey |
+| ----------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------- | ------- |
+| FI-DEBUG-01 | Voice debug screen              | "Voice debug (dev only)": rows for availability, permissions, model install, state, timings; buttons "Refresh availability", "Request permissions", "Install model (investigation)", "Start", "Stop", "Cancel"                                          | `__DEV__` builds only; release builds redirect to Today. Reachable only by URL. | none             | —       |
+| FI-DEBUG-02 | Component gallery (added RD-M1) | "Component gallery": every Daylight Pro component in light and dark; chips choose Light / Dark / Both and a section (Tokens, Buttons, Coach, Rows, Navigation, Feedback, Sheet, Icons). Open with `pos://dev/component-gallery?mode=dark&section=coach` | `__DEV__` builds only; release builds redirect to Today. Reachable only by URL. | none             | —       |
 
 Leave unstyled (screen-map).
 

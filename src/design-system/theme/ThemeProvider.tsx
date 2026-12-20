@@ -15,6 +15,7 @@ import {
   spacing,
   typography,
 } from '@/design-system/tokens';
+import { getDaylightTokens, type DaylightTokens } from '@/design-system/daylight/tokens';
 import {
   createNativeWindThemeVariables,
   syncNativeWindColorScheme,
@@ -34,6 +35,8 @@ import {
 export type POSTheme = POSThemeTokens & {
   mode: ResolvedAppearance;
   isDark: boolean;
+  /** Daylight Pro tokens (RD-M1). Used by `@/design-system/daylight`; current screens ignore it. */
+  daylight: DaylightTokens;
 };
 
 export type ThemeContextValue = POSTheme & {
@@ -65,6 +68,7 @@ export function createTheme(mode: ResolvedAppearance): POSTheme {
     motionDuration,
     accessibility,
     controlSizes,
+    daylight: getDaylightTokens(mode),
   };
 }
 
@@ -171,6 +175,22 @@ export function useTheme(): ThemeContextValue {
   const theme = useContext(ThemeContext);
   if (!theme) throw new Error('useTheme must be used inside ThemeProvider');
   return theme;
+}
+
+/**
+ * Renders children in a fixed light or dark theme without touching the stored preference or the
+ * NativeWind color scheme. Used by the dev component gallery to show both modes on one screen.
+ */
+export function ThemeModeOverride({
+  mode,
+  children,
+}: React.PropsWithChildren<{ mode: ResolvedAppearance }>) {
+  const parent = useTheme();
+  const value = useMemo<ThemeContextValue>(
+    () => ({ ...parent, ...createTheme(mode), resolvedAppearance: mode }),
+    [parent, mode],
+  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useThemePreference() {
