@@ -8,13 +8,17 @@ import { gallerySections } from './sections';
 
 let mockParams: { mode?: string; section?: string } = {};
 const mockSetParams = jest.fn();
+const mockRedirect = jest.fn();
 let mockFontsReady = true;
 
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   useRouter: () => ({ setParams: mockSetParams }),
-  Redirect: () => null,
+  Redirect: (props: { href: string }) => {
+    mockRedirect(props.href);
+    return null;
+  },
 }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -43,7 +47,14 @@ async function renderGallery() {
   return view;
 }
 
+const globalWithDev = globalThis as unknown as { __DEV__: boolean };
+const originalDev = globalWithDev.__DEV__;
+afterEach(() => {
+  globalWithDev.__DEV__ = originalDev;
+});
+
 beforeEach(() => {
+  mockRedirect.mockClear();
   mockParams = {};
   mockFontsReady = true;
   mockSetParams.mockClear();
@@ -139,4 +150,30 @@ test('the sheet demo opens and closes', async () => {
   expect(view.getByText('Add a task by voice', { hidden: true })).toBeTruthy();
   fireEvent.press(view.getByRole('button', { name: 'Not now', hidden: true }));
   expect(view.queryByText('Add a task by voice', { hidden: true })).toBeNull();
+});
+
+describe('outside __DEV__', () => {
+  test('redirects to Today and draws no gallery', async () => {
+    globalWithDev.__DEV__ = false;
+    const view = await renderGallery();
+    expect(mockRedirect).toHaveBeenCalledWith('/(app)/(tabs)');
+    expect(view.queryByTestId('component-gallery')).toBeNull();
+    expect(view.queryByTestId('gallery-panel-light')).toBeNull();
+    expect(view.queryByTestId('gallery-panel-dark')).toBeNull();
+  });
+
+  test('redirects even when the URL names a mode and section', async () => {
+    globalWithDev.__DEV__ = false;
+    mockParams = { mode: 'dark', section: 'coach' };
+    const view = await renderGallery();
+    expect(mockRedirect).toHaveBeenCalledWith('/(app)/(tabs)');
+    expect(view.queryByText('Coach')).toBeNull();
+  });
+
+  test('does not redirect in __DEV__', async () => {
+    globalWithDev.__DEV__ = true;
+    const view = await renderGallery();
+    expect(mockRedirect).not.toHaveBeenCalled();
+    expect(view.getByTestId('component-gallery')).toBeTruthy();
+  });
 });

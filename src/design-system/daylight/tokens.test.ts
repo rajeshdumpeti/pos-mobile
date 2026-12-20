@@ -112,9 +112,10 @@ test('the Pro token additions match the spec table', () => {
     '#FDECEA',
     '#3A1F1E',
   ]);
+  // Founder decision: ring is #808B97 / #6C7785 (Pro source #AAB3BD / #5C6775 was under 3:1).
   expect([daylightLightColors.circleRing, daylightDarkColors.circleRing]).toEqual([
-    '#AAB3BD',
-    '#5C6775',
+    '#808B97',
+    '#6C7785',
   ]);
   expect([daylightLightColors.track, daylightDarkColors.track]).toEqual(['#E3E8ED', '#2A323E']);
   expect([daylightLightColors.glass, daylightDarkColors.glass]).toEqual([
@@ -163,28 +164,25 @@ test('the original Daylight tokens are unchanged', () => {
   });
 });
 
-/**
- * Known, documented non-text contrast in the Pro pictures (reported to the founder in RD-M1).
- * These are measured values pinned so a later change shows up here. They are below the 3:1 that
- * WCAG 1.4.11 asks of a control's boundary.
- */
-test('records the Pro non-text contrast that is below 3:1', () => {
-  expect(contrast(daylightLightColors.circleRing, daylightLightColors.surface)).toBeCloseTo(
-    2.12,
-    1,
-  );
-  expect(contrast(daylightLightColors.circleRing, daylightLightColors.background)).toBeCloseTo(
-    1.96,
-    1,
-  );
-  expect(contrast(daylightDarkColors.circleRing, daylightDarkColors.surface)).toBeCloseTo(2.81, 1);
-  expect(
-    contrast(daylightDarkColors.circleRing, daylightDarkColors.background),
-  ).toBeGreaterThanOrEqual(3);
-  expect(contrast(daylightDarkColors.onSuccess, daylightDarkColors.success)).toBeCloseTo(2.2, 1);
-  expect(
-    contrast(daylightLightColors.onSuccess, daylightLightColors.success),
-  ).toBeGreaterThanOrEqual(4.5);
+describe.each(['light', 'dark'] as const)('non-text contrast, %s', (mode) => {
+  const c = palettes[mode];
+
+  test('the empty completion ring is at least 3:1 on surface, background and surfaceMuted', () => {
+    for (const ground of ['surface', 'background', 'surfaceMuted'] as const) {
+      expect({ ground, ok: contrast(c.circleRing, c[ground]) >= 3 }).toEqual({ ground, ok: true });
+    }
+  });
+
+  test('the check on a success fill is at least 4.5:1', () => {
+    expect(contrast(c.onSuccess, c.success)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+test('the founder-approved ring and check colors', () => {
+  expect(daylightLightColors.circleRing).toBe('#808B97');
+  expect(daylightDarkColors.circleRing).toBe('#6C7785');
+  expect(daylightLightColors.onSuccess).toBe('#FFFFFF');
+  expect(daylightDarkColors.onSuccess).toBe('#12161D');
 });
 
 test('shape tokens follow the Pro board, with 22 for screen side padding', () => {

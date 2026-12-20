@@ -13,3 +13,7 @@ metro.config.js
 
 # Archived QA run outputs; preserve recorded evidence.
 /qa-output/today-acceptance-2026-10-06/
+
+# Design pack HTML sources: rendered from the design tool, exact markup is the record.
+/docs/design/pro/source/
+/docs/design/screens/source/

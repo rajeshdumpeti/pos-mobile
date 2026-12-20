@@ -3,26 +3,26 @@ tags: [app]
 ---
 - launchApp:
     clearState: false
-- assertVisible: "Add plan item"
+- assertVisible: 'Add plan item'
 - takeScreenshot: today--default--${MODE}
 - scrollUntilVisible:
-    element: "Today’s Wins"
+    element: 'Today’s Wins'
 - takeScreenshot: today--scrolled--${MODE}
 - scroll
 - scroll
 - scroll
 - tapOn:
-    text: "View score breakdown.*"
-- assertVisible: "Score breakdown"
+    text: 'View score breakdown.*'
+- assertVisible: 'Score breakdown'
 - takeScreenshot: score-breakdown--default--${MODE}
-- tapOn: "Close score breakdown"
-- tapOn: "Open Profile"
-- assertVisible: "Log Out"
+- tapOn: 'Close score breakdown'
+- tapOn: 'Open Profile'
+- assertVisible: 'Log Out'
 - takeScreenshot: profile--default--${MODE}
-- tapOn: "Dismiss Profile"
+- tapOn: 'Dismiss Profile'
 - tapOn:
-    text: "Open Notifications.*"
-- assertVisible: "Notifications"
+    text: 'Open Notifications.*'
+- assertVisible: 'Notifications'
 - takeScreenshot: notifications--default--${MODE}
-- tapOn: "Back from Notifications"
-- assertVisible: "Open Profile"
+- tapOn: 'Back from Notifications'
+- assertVisible: 'Open Profile'

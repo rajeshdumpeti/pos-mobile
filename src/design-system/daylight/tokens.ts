@@ -48,7 +48,7 @@ export type DaylightColors = {
   successSoft: string;
   danger: string;
   dangerSoft: string;
-  /** Empty completion circle. */
+  /** Empty completion circle. At least 3:1 on surface, background and surfaceMuted. */
   circleRing: string;
   /** Arc and progress tracks. */
   track: string;
@@ -87,7 +87,8 @@ export const daylightLightColors: DaylightColors = {
   successSoft: '#E7F2EC',
   danger: '#B42318',
   dangerSoft: '#FDECEA',
-  circleRing: '#AAB3BD',
+  // Pro source #AAB3BD (2.12:1 on surface). Founder decision: at least 3:1 on every ground.
+  circleRing: '#808B97',
   track: '#E3E8ED',
   glass: 'rgba(255, 255, 255, 0.78)',
   glassBorder: 'rgba(255, 255, 255, 0.9)',
@@ -119,11 +120,14 @@ export const daylightDarkColors: DaylightColors = {
   dusk: '#6E73C9',
   duskSoft: '#22243A',
   success: '#5FC28A',
-  onSuccess: '#FFFFFF',
+  // Pro source is white (about 2.2:1 on this green). Founder decision: dark ink.
+  onSuccess: '#12161D',
   successSoft: '#1C2D24',
   danger: '#F97066',
   dangerSoft: '#3A1F1E',
-  circleRing: '#5C6775',
+  // Pro source #5C6775. Founder chose #6B7684, which is 2.965:1 on surfaceMuted; one step lighter
+  // passes 3:1 on surface, background and surfaceMuted.
+  circleRing: '#6C7785',
   track: '#2A323E',
   glass: 'rgba(32, 39, 50, 0.72)',
   glassBorder: 'rgba(255, 255, 255, 0.08)',

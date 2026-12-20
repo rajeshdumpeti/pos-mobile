@@ -2,7 +2,7 @@
 # hand once) and share one app session, so they run in this order. The signed-out screens are
 # in signed-out/ and run separately, before signing in.
 flows:
-  - "[0-9]*.yaml"
+  - '[0-9]*.yaml'
 executionOrder:
   continueOnFailure: true
   flowsOrder:
