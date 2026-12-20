@@ -1,6 +1,7 @@
 export {
   createTheme,
   resolveThemeMode,
+  ThemeModeOverride,
   ThemeProvider,
   useTheme,
   useThemePreference,

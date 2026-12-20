@@ -1,0 +1,77 @@
+import React from 'react';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { useTheme } from '@/design-system/theme';
+
+import { Icon } from '../icons';
+import { DayPressable } from './DayPressable';
+
+export type FloatingActionsProps = {
+  /** Voice shows only when Voice is available: both flags and the device. */
+  showVoice?: boolean;
+  onVoice?: () => void;
+  onAdd?: () => void;
+  voiceLabel?: string;
+  /** Names what it adds to, for example "Add plan item to Thursday". */
+  addLabel?: string;
+  /** Distance from the bottom of the parent; sit above the tab bar. Default 96. */
+  bottom?: number;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+};
+
+/** Two 56 pt round buttons, Voice (accent) and Add (ink), floating above the tab bar. */
+export function FloatingActions({
+  showVoice = true,
+  onVoice,
+  onAdd,
+  voiceLabel = 'Add by voice',
+  addLabel = 'Add plan item',
+  bottom = 96,
+  style,
+  testID,
+}: FloatingActionsProps) {
+  const { daylight } = useTheme();
+  const { colors, radii, sizes } = daylight;
+  const round = {
+    width: sizes.round,
+    height: sizes.round,
+    borderRadius: radii.round,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  };
+  return (
+    <View
+      pointerEvents="box-none"
+      testID={testID}
+      style={[{ position: 'absolute', right: 20, bottom, flexDirection: 'row', gap: 10 }, style]}
+    >
+      {showVoice ? (
+        <DayPressable
+          accessibilityRole="button"
+          accessibilityLabel={voiceLabel}
+          onPress={onVoice}
+          style={({ pressed }) => [
+            round,
+            { backgroundColor: colors.accent, opacity: pressed ? 0.86 : 1 },
+            daylight.elevation.accentGlow,
+          ]}
+        >
+          <Icon name="mic" size={24} strokeWidth={2} color="onAccent" />
+        </DayPressable>
+      ) : null}
+      <DayPressable
+        accessibilityRole="button"
+        accessibilityLabel={addLabel}
+        onPress={onAdd}
+        style={({ pressed }) => [
+          round,
+          { backgroundColor: colors.ink, opacity: pressed ? 0.86 : 1 },
+          daylight.elevation.float,
+        ]}
+      >
+        <Icon name="plus" size={24} strokeWidth={2} color="onInk" />
+      </DayPressable>
+    </View>
+  );
+}

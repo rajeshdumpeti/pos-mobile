@@ -3,9 +3,9 @@ tags: [app]
 ---
 - launchApp:
     clearState: false
-- tapOn: "Focus"
+- tapOn: 'Focus'
 - takeScreenshot: focus--placeholder--${MODE}
-- tapOn: "Review"
+- tapOn: 'Review'
 - takeScreenshot: review--placeholder--${MODE}
-- tapOn: "Today"
-- assertVisible: "Add plan item"
+- tapOn: 'Today'
+- assertVisible: 'Add plan item'

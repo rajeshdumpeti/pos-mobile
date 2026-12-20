@@ -208,3 +208,42 @@ The following remain deliberately deferred until an approved consumer requires t
 Future approved feature work should consume the design system with visual and behavior tests.
 The provider's explicit appearance prop remains available for deterministic tests and controlled
 composition. No user-facing appearance settings are implemented in this foundation milestone.
+
+## Daylight Pro foundation (RD-M1)
+
+`src/design-system/daylight/` holds the Daylight Pro design system. It is built **beside** the
+system described above, so no current screen changes. Screens adopt it milestone by milestone
+(RD-M2 to RD-M4) and RD-M5 deletes the old tokens, components and `POSIcon`.
+
+```text
+src/design-system/daylight/
+  tokens.ts     colors (light/dark), type, spacing, radii, sizes, elevation; names only in components
+  fonts.ts      useDaylightFonts(): Manrope + Inter from the Expo Google Fonts packages
+  motion/       duration/spring tokens, Reanimated helpers, useReducedMotion, useReduceTransparency, haptics
+  icons/        Icon: the 26 Pro icons (+ chevDown) drawn with react-native-svg
+  components/   Button, Chip, CoachCard, DaySummary, PlanRow, PlanCard, FloatingActions,
+                FloatingTabBar, Toast, Banner, Skeleton (+ DayText, CompletionCircle)
+```
+
+- **Tokens** reach components as `useTheme().daylight` (`colors`, `type`, `spacing`, `radii`,
+  `sizes`, `elevation`). `theme.colors` and the other current tokens are unchanged.
+- **Contrast** is verified in `tokens.test.ts` for every text pairing. Spec "Resolved values" in
+  `docs/design/daylight-spec.md` lists where Pro replaced the v1.0 spec and the two shades changed
+  for accessibility.
+- **Reduce Motion** (`useReducedMotion`): movement stops and every change becomes a fade of 150 ms.
+  **Reduce Transparency** (`useReduceTransparency`): `FloatingTabBar` uses a solid `surface`.
+  Both read the iOS setting once at import and follow changes.
+- **Haptics** (`daylightHaptics`) follow the Pro motion board and are best effort. They stay on
+  under Reduce Motion.
+- **Pressed styles.** Use `DayPressable` (or a plain style plus `onPressIn` state, as the current
+  `Button` does), never a style function on `Pressable`. In this app a function passed as
+  `Pressable` style was not applied on device: the control rendered with no fill, border or layout,
+  while unit tests still passed. `pressable.test.tsx` fails if a Daylight component reintroduces it.
+- **Metro watcher.** A Metro server started before new folders were added can serve a stale file map
+  (the new `daylight/` folder was "unresolvable"); restart it (`--clear`) after adding files.
+- **BottomSheet** keeps its current look by default. `look="daylight"` opts in to the Daylight
+  restyle; behavior is identical. Voice switches to it in RD-M3.
+- **Gallery** (`__DEV__` only): `pos://dev/component-gallery?mode=light|dark|both&section=<id>`.
+  Sections: tokens, buttons, coach, rows, navigation, feedback, sheet, icons.
+- **Native**: `expo-blur` (glass tab bar) needs a dev-client rebuild. The fonts are bundled JS
+  assets and need no native change.

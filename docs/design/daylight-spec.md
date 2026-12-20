@@ -10,24 +10,49 @@ Pro already applies the founder decisions RD-D1…RD-D5 (onboarding asks no iOS 
 
 **Token additions in Pro** (the original tokens are unchanged):
 
-| Token | Light | Dark | Use |
-| --- | --- | --- | --- |
-| textTertiary | #606B78 | #8A95A2 | Third-level text (passes 4.5:1) |
-| onInk | #FFFFFF | #12161D | Text on ink buttons |
-| coachBorder | #1D2430 | #3A3226 | Coach card edge |
-| duskSoft | #ECECF7 | #22243A | Dusk notices, Review tint |
-| dangerSoft | #FDECEA | #3A1F1E | Error panels |
-| circleRing | #AAB3BD | #5C6775 | Empty completion circle |
-| track | #E3E8ED | #2A323E | Arc and progress tracks |
-| glass | rgba(255,255,255,.78) | rgba(32,39,50,.72) | Glass tab bar fill (with blur) |
-| glassBorder | rgba(255,255,255,.9) | rgba(255,255,255,.08) | Glass edge |
-| scrim | rgba(18,22,29,.42) | rgba(0,0,0,.55) | Sheet backdrop |
+| Token        | Light                 | Dark                  | Use                                                                                                           |
+| ------------ | --------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| textTertiary | #606B78               | #8A95A2               | Third-level text (passes 4.5:1)                                                                               |
+| onInk        | #FFFFFF               | #12161D               | Text on ink buttons                                                                                           |
+| coachBorder  | #1D2430               | #3A3226               | Coach card edge                                                                                               |
+| duskSoft     | #ECECF7               | #22243A               | Dusk notices, Review tint                                                                                     |
+| dangerSoft   | #FDECEA               | #3A1F1E               | Error panels                                                                                                  |
+| circleRing   | #808B97               | #6C7785               | Empty completion circle (at least 3:1 on every ground; the Pro source values were lower, see Resolved values) |
+| track        | #E3E8ED               | #2A323E               | Arc and progress tracks                                                                                       |
+| glass        | rgba(255,255,255,.78) | rgba(32,39,50,.72)    | Glass tab bar fill (with blur)                                                                                |
+| glassBorder  | rgba(255,255,255,.9)  | rgba(255,255,255,.08) | Glass edge                                                                                                    |
+| scrim        | rgba(18,22,29,.42)    | rgba(0,0,0,.55)       | Sheet backdrop                                                                                                |
 
 **Glass tab bar:** use the native iOS glass/blur material; fall back to solid `surface` when Reduce Transparency is on or the effect is unavailable. Labels keep 4.5:1 on both.
 
 **App icon:** Daybreak (sun arc on dawn ink), with dark and tinted variants (`pro/png/pro-00-direction-icon--board.jpg`).
 
-**Launch animation (decision pending, see `pro/png/pro-01-launch--*`):** recommended — the full 1.25 s sequence only on the first cold start of each day; other cold starts use a short hand-off of 300 ms or less; never hold Today back once its data is ready; tap skips; Reduce Motion = one 150 ms crossfade.
+**Launch animation:** Founder decision (Dec 15, 2026): exactly as designed in Pro — 1.25 s on every cold start, tap skips, Reduce Motion = one 150 ms crossfade, never delays Today once its data is ready.
+
+### Resolved values (RD-M1, Dec 15, 2026)
+
+Where this spec and the Pro source (`pro/source/`, `pro/png/pro-02-system--board.jpg`) disagree, **Pro wins**, except that screen side padding stays 22. The tokens live in `src/design-system/daylight/tokens.ts`.
+
+| Value                            | Spec v1.0                                         | Pro                                               | Used                                                                                                                                                                                                                                    |
+| -------------------------------- | ------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Spacing scale                    | 4, 8, 12, 16, 22, 24, 32                          | 4, 8, 12, 16, 20, 24, 32                          | Pro scale; 22 kept as `spacing.screen` (side padding)                                                                                                                                                                                   |
+| Sheet top radius                 | 32                                                | 28                                                | 28                                                                                                                                                                                                                                      |
+| Card radius                      | 18–24                                             | 22 (frames: plan card 18, score card 24)          | 22 token; plan card 18, score card 24, Coach 26 kept from frames                                                                                                                                                                        |
+| Display type                     | Manrope 32 / 800                                  | Manrope 800 34/40                                 | 34/40                                                                                                                                                                                                                                   |
+| Title type                       | 27–28 / 800                                       | Manrope 800 28/34                                 | 28/34                                                                                                                                                                                                                                   |
+| Heading type                     | headline 17–19 / 800                              | Manrope 700 20/26                                 | `heading` 20/26 700; Coach headline stays 18/800 (`headline`)                                                                                                                                                                           |
+| Body type                        | 15 / 500–600                                      | Inter 400 15/22; label 600 15/20                  | Pro                                                                                                                                                                                                                                     |
+| Overline tracking                | +8–10%                                            | +14% (11/14); row tags 10 px +8%                  | `overline` +14%; `tag` +8%                                                                                                                                                                                                              |
+| Elevation                        | two levels                                        | four: flat, card, float, sheet                    | four, plus `coach` and `accentGlow`; React Native has no shadow spread, so the CSS values are approximated                                                                                                                              |
+| Tab bar fill                     | white pill                                        | glass, solid when Reduce Transparency is on       | glass over `expo-blur`, solid `surface` fallback                                                                                                                                                                                        |
+| Completion haptic                | light impact                                      | light impact, then success at 240 ms              | Pro                                                                                                                                                                                                                                     |
+| Voice start / stop haptic        | medium / light (code today: light / medium)       | light / light                                     | Pro; applied in RD-M3                                                                                                                                                                                                                   |
+| Dark `textTertiary`              | not in spec                                       | #8A95A2 (measures 4.498:1 on `surfaceMuted`)      | #8B96A3 (4.555:1). The spec says to fix shades that fail                                                                                                                                                                                |
+| Completion ring (`circleRing`)   | not in spec                                       | light #AAB3BD (2.12:1 on `surface`), dark #5C6775 | light #808B97 (3.47 / 3.20 / 3.00:1 on surface / background / surfaceMuted); dark #6C7785 (3.55 / 3.99 / 3.01:1). The founder chose #6B7684 for dark, which is 2.965:1 on `surfaceMuted`, so it was moved one step to pass the 3:1 rule |
+| Check on `success` (`onSuccess`) | white in both modes (about 2.2:1 on dark success) | white                                             | light #FFFFFF (5.2:1); dark #12161D (8.3:1)                                                                                                                                                                                             |
+| Toast action color               | not in spec                                       | accent on `ink`                                   | `onInkAccent` token: accent in light, strong orange in dark, because `ink` is a light pill in dark mode and the Pro orange is about 2:1 there                                                                                           |
+
+Non-text contrast: the empty completion ring is now at least 3:1 on `surface`, `background` and `surfaceMuted` in both modes (founder decision, Dec 2026), and the check on a `success` fill is at least 4.5:1. Dark `dusk` is 3.82:1, so it is for icons and arcs only.
 
 ## Repo notes (added Dec 4, 2026)
 
@@ -183,11 +208,11 @@ In the beta the Coach is rule-based and uses only plan data. The backend's Today
 The rebuild starts after Voice (M5, M6) is merged. Each milestone follows the usual workflow: a prompt, Claude Code builds it on its own branch, review before merge, and founder test gates on the iPhone in light and dark mode.
 
 0. **RD-M0 — Safety net (added Dec 4).** Function inventory of the current app, journey tests that find controls by label, before-screenshots of every screen and state. No visual changes.
-1. **RD-M1 — Foundation.** Tokens, fonts (Manrope, Inter), the components above, motion and haptic helpers with Reduce Motion support. No screen changes yet. Exit: component tests, light and dark previews.
+1. **RD-M1 — Foundation.** Tokens, fonts (Manrope, Inter), the components above, motion and haptic helpers with Reduce Motion support. No screen changes yet. Exit: component tests, light and dark previews. Built beside the old design system in `src/design-system/daylight/`, with a dev-only gallery at `pos://dev/component-gallery`.
 2. **RD-M2 — Today and Plan.** Header, CoachCard, DaySummary, PlanRow with completion animation and Undo, Plan date strip and cards, floating tab bar, floating actions. Exit: completion moment matches the motion table.
 3. **COACH-M1 — Coach rules (backend).** Extend the Today recommendation with rules 1–7 and a Plan recommendation per date; content-free, tested. Can run alongside RD-M2.
 4. **RD-M3 — Voice, Quick Log, item form, notifications, profile, privacy.** Restyle the VOICE-M4 sheet to the 6 designed steps; no behavior change. Exit: Voice acceptance gates still pass.
 5. **RD-M4 — Account and onboarding.** Sign in, create account, verify, reset, the 8 steps. Keeps existing validation and the consent rules. Exit: Auth and onboarding gates pass.
-6. **RD-M5 — States, dark mode and polish.** Loading, offline, error, Coach learning; dark mode review of every screen; contrast, Dynamic Type and VoiceOver audit. Exit: full device pass, then beta readiness.
+6. **RD-M5 — States, dark mode and polish.** Loading, offline, error, Coach learning; dark mode review of every screen; contrast, Dynamic Type and VoiceOver audit. **Clean-up (added at RD-M1 approval): delete the pre-Daylight tokens (`src/design-system/tokens`, the NativeWind theme variables built from them), the old components in `src/design-system/components` and `POSIcon` once no screen imports them, and promote `src/design-system/daylight/` to be the design system.** Exit: full device pass, then beta readiness.
 
 **Screen inventory for the beta:** Today, Plan, new/edit item, item detail, Quick Log, Voice (explainer, listening, review, clarification, saving, added, not supported, unknown outcome), notifications, profile, privacy and data, sign in, create account, verify email, reset password, onboarding steps 1–8, and the four states. Focus and Review tabs stay hidden or show a short "coming soon" line until their modules exist.

@@ -4,8 +4,8 @@ tags: [app, voice]
 ---
 - launchApp:
     clearState: false
-- tapOn: "Add by voice"
-- assertVisible: "Add a task by voice"
+- tapOn: 'Add by voice'
+- assertVisible: 'Add a task by voice'
 - takeScreenshot: voice-explainer--default--${MODE}
-- tapOn: "Not now"
-- assertVisible: "Add plan item"
+- tapOn: 'Not now'
+- assertVisible: 'Add plan item'
