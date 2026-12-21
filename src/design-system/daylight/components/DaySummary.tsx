@@ -116,14 +116,10 @@ export function DaySummary({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ minWidth: 74 }}>
           {scorePercent === null ? (
-            <DayText variant="cardTitle" maxFontSizeMultiplier={1.5}>
-              {noScoreText}
-            </DayText>
+            <DayText variant="cardTitle">{noScoreText}</DayText>
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-              <DayText variant="metric" maxFontSizeMultiplier={1.5}>
-                {scorePercent}
-              </DayText>
+              <DayText variant="metric">{scorePercent}</DayText>
               <DayText variant="heading" style={{ lineHeight: 28, fontSize: 18 }}>
                 %
               </DayText>
@@ -183,8 +179,10 @@ export function DaySummary({
         <View
           style={{
             flexDirection: 'row',
+            flexWrap: 'wrap',
             alignItems: 'center',
-            gap: 8,
+            columnGap: 8,
+            rowGap: 4,
             borderTopWidth: 1,
             borderTopColor: colors.border,
             paddingTop: 8,
@@ -207,7 +205,11 @@ export function DaySummary({
             <DayText
               variant="caption"
               color="accentStrong"
-              style={{ marginLeft: 'auto', fontFamily: daylight.type.tab.fontFamily }}
+              style={{
+                marginLeft: 'auto',
+                flexShrink: 1,
+                fontFamily: daylight.type.tab.fontFamily,
+              }}
             >
               {footerLinkText}
             </DayText>

@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -165,27 +164,17 @@ for (const file of [
   );
 }
 
-const rasterMaster = readPng('assets/brand/source/pos-app-icon-master.png');
-requireCheck(
-  rasterMaster && rasterMaster.width >= 1024 && rasterMaster.height >= 1024,
-  'The raster master must be at least 1024x1024.',
-);
-
 for (const file of [
-  'assets/brand/source/pos-mark.svg',
-  'assets/brand/source/pos-monochrome-mark.svg',
+  'assets/daybreak/source/icon-default.svg',
+  'assets/daybreak/source/splash-mark-light.svg',
+  'assets/daybreak/source/splash-mark-dark.svg',
 ]) {
   requireCheck(fs.existsSync(path.join(root, file)), `${file} is missing.`);
 }
-const welcome = path.join(root, 'src/design-system/illustrations/assets/auth/welcome.png');
-const master = path.join(root, 'assets/brand/source/pos-app-icon-master.png');
-if (fs.existsSync(welcome) && fs.existsSync(master)) {
-  const hash = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-  requireCheck(
-    hash(welcome) !== hash(master),
-    'The icon raster master must not reuse the complete welcome illustration.',
-  );
-}
+requireCheck(
+  !fs.existsSync(path.join(root, 'assets/brand')),
+  'The retired assets/brand folder must stay deleted.',
+);
 requireCheck(
   !JSON.stringify(app).includes('welcome.png'),
   'Expo configuration must not ship the Authentication welcome illustration as native branding.',

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, AppState, RefreshControl, View } from 'react-native';
+import { Animated, AppState, RefreshControl, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -132,6 +132,8 @@ function SectionHeading({ children }: { children: string }) {
 export function PlanScreen() {
   const { daylight } = useTheme(),
     insets = useSafeAreaInsets(),
+    { fontScale } = useWindowDimensions(),
+    stacked = fontScale > 1.4,
     chrome = floatingChromeLayout(insets.bottom),
     params = useLocalSearchParams<{ selectedDate?: string }>(),
     [timezone, setTimezone] = useState(resolveTimeZone);
@@ -234,8 +236,14 @@ export function PlanScreen() {
     >
       <ShellHeader title="Plan" />
       <View style={{ gap: 12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ flex: 1 }}>
+        <View
+          style={{
+            flexDirection: stacked ? 'column' : 'row',
+            alignItems: stacked ? 'stretch' : 'center',
+            gap: 10,
+          }}
+        >
+          <View style={{ flex: stacked ? 0 : 1 }}>
             <Button
               pressableRef={dateButton}
               label={
@@ -259,7 +267,9 @@ export function PlanScreen() {
               disabled={!timezone}
             />
           </View>
-          <Chip label="Today" onPress={goToday} />
+          <View style={{ alignSelf: stacked ? 'flex-start' : 'auto' }}>
+            <Chip label="Today" onPress={goToday} />
+          </View>
         </View>
         {date ? (
           <DateStrip

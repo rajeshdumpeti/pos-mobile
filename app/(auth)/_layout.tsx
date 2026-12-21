@@ -12,7 +12,7 @@ export default function AuthLayout() {
         screenOptions={{
           headerShown: false,
           animation: reduced ? 'none' : 'fade',
-          contentStyle: { backgroundColor: theme.colors.backgroundPrimary },
+          contentStyle: { backgroundColor: theme.daylight.colors.background },
           gestureEnabled: true,
         }}
       >

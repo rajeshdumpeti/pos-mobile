@@ -80,7 +80,7 @@ export function ComponentGalleryScreen() {
     return (
       <View
         accessibilityLabel="Loading fonts"
-        style={{ flex: 1, backgroundColor: theme.colors.backgroundPrimary }}
+        style={{ flex: 1, backgroundColor: theme.daylight.colors.background }}
       />
     );
   }

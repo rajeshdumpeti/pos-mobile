@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 
 import { useTheme } from '@/design-system/theme';
 
@@ -43,6 +43,14 @@ export function DateStrip({
 }: DateStripProps) {
   const { daylight } = useTheme();
   const { colors, sizes } = daylight;
+  const { fontScale } = useWindowDimensions();
+  // Big text needs wider cells: show five days up to 1.3x, three up to 2x, then the chosen day.
+  const reach = fontScale <= 2 ? 1 : 0;
+  const at = Math.max(
+    0,
+    days.findIndex((day) => day.key === selectedKey),
+  );
+  const shown = fontScale <= 1.3 ? days : days.slice(Math.max(0, at - reach), at + reach + 1);
   const arrow = {
     width: sizes.minTouchTarget,
     height: sizes.minTouchTarget,
@@ -63,7 +71,7 @@ export function DateStrip({
         <Icon name="back" size={20} color="textSecondary" />
       </DayPressable>
       <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-around' }}>
-        {days.map((day) => {
+        {shown.map((day) => {
           const selected = day.key === selectedKey;
           return (
             <DayPressable
@@ -73,9 +81,10 @@ export function DateStrip({
               accessibilityState={{ selected }}
               onPress={() => onSelect(day.key)}
               style={({ pressed }) => ({
-                width: 50,
+                minWidth: 50,
                 minHeight: 64,
                 paddingTop: 8,
+                paddingHorizontal: 6,
                 borderRadius: 20,
                 alignItems: 'center',
                 backgroundColor: selected ? colors.ink : 'transparent',
@@ -84,16 +93,16 @@ export function DateStrip({
             >
               <DayText
                 variant="caption"
+                numberOfLines={1}
                 color={selected ? 'onInk' : 'textSecondary'}
-                maxFontSizeMultiplier={1.4}
                 style={{ fontFamily: daylight.type.tab.fontFamily, letterSpacing: 0.4 }}
               >
                 {day.weekday.toUpperCase()}
               </DayText>
               <DayText
                 variant="dateNumber"
+                numberOfLines={1}
                 color={selected ? 'onInk' : 'textPrimary'}
-                maxFontSizeMultiplier={1.4}
               >
                 {day.day}
               </DayText>

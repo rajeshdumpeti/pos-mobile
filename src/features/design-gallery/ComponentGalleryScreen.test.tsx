@@ -32,6 +32,11 @@ jest.mock('expo-haptics', () => ({
   NotificationFeedbackType: { Success: 'success', Error: 'error' },
 }));
 jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
+// The gallery is checked at the normal text size; large-text layouts have their own tests.
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),
+}));
 jest.mock('expo-blur', () => {
   const { View } = jest.requireActual('react-native');
   return { BlurView: (props: object) => <View {...props} /> };

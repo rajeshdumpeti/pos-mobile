@@ -52,6 +52,8 @@ export type DaylightColors = {
   dangerSoft: string;
   /** Empty completion circle. At least 3:1 on surface, background and surfaceMuted. */
   circleRing: string;
+  /** Edge of a text input or code box at rest. At least 3:1 on surface, background and surfaceMuted. */
+  fieldBorder: string;
   /** Arc and progress tracks. */
   track: string;
   /** Glass tab bar fill, used over a blur. */
@@ -92,6 +94,7 @@ export const daylightLightColors: DaylightColors = {
   dangerSoft: '#FDECEA',
   // Pro source #AAB3BD (2.12:1 on surface). Founder decision: at least 3:1 on every ground.
   circleRing: '#808B97',
+  fieldBorder: '#808B97',
   track: '#E3E8ED',
   glass: 'rgba(255, 255, 255, 0.78)',
   glassBorder: 'rgba(255, 255, 255, 0.9)',
@@ -120,7 +123,9 @@ export const daylightDarkColors: DaylightColors = {
   onAccent: '#1D2430',
   accentStrong: '#F5B27A',
   accentSoft: '#2A2219',
-  dusk: '#6E73C9',
+  // Was #6E73C9 (white on it 4.23:1). #676CC3 gives the avatar initial 4.66:1 and keeps 3.26:1 for
+  // dusk icons on `duskSoft`.
+  dusk: '#676CC3',
   duskSoft: '#22243A',
   onDusk: '#FFFFFF',
   success: '#5FC28A',
@@ -132,6 +137,7 @@ export const daylightDarkColors: DaylightColors = {
   // Pro source #5C6775. Founder chose #6B7684, which is 2.965:1 on surfaceMuted; one step lighter
   // passes 3:1 on surface, background and surfaceMuted.
   circleRing: '#6C7785',
+  fieldBorder: '#6C7785',
   track: '#2A323E',
   glass: 'rgba(32, 39, 50, 0.72)',
   glassBorder: 'rgba(255, 255, 255, 0.08)',

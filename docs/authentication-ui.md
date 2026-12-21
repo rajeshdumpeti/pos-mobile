@@ -49,11 +49,11 @@ shared loading/busy visual boundary.
 ## Visual, motion, and accessibility decisions
 
 Semantic theme tokens supply all colors, spacing, type, radii and motion durations.
-`IllustrationFrame` selects the six original 1.C.0 assets through the central registry;
+The auth screens draw the Daylight sun mark (`SunArcMark`); the earlier illustration set was removed in RD-M5;
 artwork is decorative because nearby headings provide its meaning. The transparent
 artwork carries the atmospheric glow. Reading width is capped on tablets and artwork
 shrinks on narrow screens. Forms and footers scroll together at large text sizes.
-Password visibility uses two names added to the existing POSIcon map.
+Password visibility uses the Daylight `eye` icon.
 
 Reanimated provides short non-looping content/artwork fades, including success.
 Its synchronous reduced-motion preference controls first mount; native preference
@@ -63,11 +63,10 @@ Shared fields retain visible focus rings; trailing controls reserve input space.
 The keyboard-safe Screen avoids double iOS keyboard adjustment by letting
 KeyboardAvoidingView own padding; Android keeps native resize behavior.
 
-Authentication actions select shared Button variants without owning their size, colors, borders,
-opacity, or interaction states. Button resolves those properties centrally from the hydrated theme and
-passes a concrete style array to the native Pressable. NativeWind remains available for stable screen
-layout; it does not compete for state-critical control properties. Semantic `controlSizes` roles own
-button, input, icon-button, and minimum touch dimensions.
+Authentication actions select shared Daylight `Button` variants (`primary`, `secondary`, `text`)
+without owning their size, colors, borders, opacity, or interaction states. Button resolves those
+properties centrally from the theme and passes a concrete style to the native pressable. Touch
+targets are at least 44 pt.
 
 Headings use header semantics. Text scales without fixed text container heights.
 Authentication controls and fields have at least 48-point targets. The code input

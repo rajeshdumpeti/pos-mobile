@@ -1,6 +1,8 @@
 import React from 'react';
 
-import { AppText, Button, Stack } from '@/design-system/components';
+import { View } from 'react-native';
+
+import { DayText, StateCard } from '@/design-system/daylight';
 
 type Props = React.PropsWithChildren;
 type State = { error: Error | null };
@@ -28,23 +30,23 @@ export class AppErrorBoundary extends React.Component<Props, State> {
     }
 
     return (
-      <Stack
-        accessible
-        accessibilityRole="alert"
-        align="center"
-        justify="center"
-        padding="xl"
-        style={{ flex: 1 }}
+      <View
+        accessibilityLiveRegion="assertive"
+        style={{ flex: 1, justifyContent: 'center', padding: 22, gap: 12 }}
       >
-        <AppText accessibilityRole="header" variant="title">
-          POS could not finish starting
-        </AppText>
-        <AppText color="secondary" style={{ textAlign: 'center' }}>
-          Try loading the app again.
-        </AppText>
-        {__DEV__ ? <AppText color="muted">{this.state.error.message}</AppText> : null}
-        <Button label="Try again" onPress={this.retry} />
-      </Stack>
+        <StateCard
+          tone="error"
+          title="POS could not finish starting"
+          body="Try loading the app again."
+          actionLabel="Try again"
+          onAction={this.retry}
+        />
+        {__DEV__ ? (
+          <DayText variant="caption" color="textTertiary">
+            {this.state.error.message}
+          </DayText>
+        ) : null}
+      </View>
     );
   }
 }

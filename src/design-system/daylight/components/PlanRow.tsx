@@ -119,7 +119,7 @@ export function PlanRow({
         ) : null}
       </View>
       {tag && when ? (
-        <DayText variant="tag" color={whenColor[when]} maxFontSizeMultiplier={1.5}>
+        <DayText variant="tag" color={whenColor[when]}>
           {tag}
         </DayText>
       ) : null}

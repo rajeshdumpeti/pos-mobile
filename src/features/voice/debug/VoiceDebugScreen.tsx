@@ -1,16 +1,37 @@
 import { Redirect } from 'expo-router';
 import React from 'react';
 
-import { AppText, Button, Card, Screen, Stack } from '@/design-system/components';
+import { View } from 'react-native';
+
+import { Button, DayScreen, DayText } from '@/design-system/daylight';
+import { useTheme } from '@/design-system/theme';
 import { routes } from '@/navigation/routes';
 
 import { useVoiceDebug } from './useVoiceDebug';
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <AppText variant="caption" color="secondary">
+    <DayText variant="caption" color="textSecondary">
       {label}: {value}
-    </AppText>
+    </DayText>
+  );
+}
+
+function Panel({ children }: { children: React.ReactNode }) {
+  const { daylight } = useTheme();
+  return (
+    <View
+      style={{
+        gap: 6,
+        padding: 16,
+        borderRadius: daylight.radii.card,
+        borderWidth: 1,
+        borderColor: daylight.colors.border,
+        backgroundColor: daylight.colors.surface,
+      }}
+    >
+      {children}
+    </View>
   );
 }
 
@@ -20,20 +41,18 @@ function VoiceDebugPanel() {
   const ms = (v: number | null) => (v === null ? '-' : `${v} ms`);
 
   return (
-    <Screen testID="voice-debug-screen">
-      <AppText variant="title">Voice debug (dev only)</AppText>
+    <DayScreen testID="voice-debug-screen">
+      <DayText variant="title">Voice debug (dev only)</DayText>
 
-      <Card>
-        <Stack gap="xs">
-          <Row label="Availability" value={d.availability ? d.availability.status : 'checking'} />
-          <Row label="Detail" value={d.availability?.detail ?? '-'} />
-          <Row label="Microphone" value={d.permissions?.microphone ?? 'not requested'} />
-          <Row label="Speech" value={d.permissions?.speech ?? 'not requested'} />
-          <Row label="Model install" value={d.installResult ?? '-'} />
-        </Stack>
-      </Card>
+      <Panel>
+        <Row label="Availability" value={d.availability ? d.availability.status : 'checking'} />
+        <Row label="Detail" value={d.availability?.detail ?? '-'} />
+        <Row label="Microphone" value={d.permissions?.microphone ?? 'not requested'} />
+        <Row label="Speech" value={d.permissions?.speech ?? 'not requested'} />
+        <Row label="Model install" value={d.installResult ?? '-'} />
+      </Panel>
 
-      <Stack gap="sm">
+      <View style={{ gap: 10 }}>
         <Button label="Refresh availability" variant="secondary" onPress={d.refresh} />
         <Button label="Request permissions" variant="secondary" onPress={d.requestPermissions} />
         <Button
@@ -44,29 +63,25 @@ function VoiceDebugPanel() {
         />
         <Button label="Start" disabled={active} onPress={d.start} />
         <Button label="Stop" variant="secondary" disabled={!active} onPress={d.stop} />
-        <Button label="Cancel" variant="ghost" disabled={!active} onPress={d.cancel} />
-      </Stack>
+        <Button label="Cancel" variant="text" disabled={!active} onPress={d.cancel} />
+      </View>
 
-      <Card>
-        <Stack gap="xs">
-          <Row label="State" value={d.state} />
-          <Row label="Start error" value={d.startError ?? '-'} />
-          <Row label="End reason" value={d.end?.reason ?? '-'} />
-          <Row label="End code" value={d.end?.code ?? '-'} />
-          <Row label="Start → listening" value={ms(d.timings.startToListeningMs)} />
-          <Row label="Last partial → final" value={ms(d.timings.lastPartialToFinalMs)} />
-        </Stack>
-      </Card>
+      <Panel>
+        <Row label="State" value={d.state} />
+        <Row label="Start error" value={d.startError ?? '-'} />
+        <Row label="End reason" value={d.end?.reason ?? '-'} />
+        <Row label="End code" value={d.end?.code ?? '-'} />
+        <Row label="Start → listening" value={ms(d.timings.startToListeningMs)} />
+        <Row label="Last partial → final" value={ms(d.timings.lastPartialToFinalMs)} />
+      </Panel>
 
-      <Card>
-        <Stack gap="xs">
-          <AppText variant="label">Partial</AppText>
-          <AppText testID="voice-debug-partial">{d.partial || '-'}</AppText>
-          <AppText variant="label">Final</AppText>
-          <AppText testID="voice-debug-final">{d.finalText || '-'}</AppText>
-        </Stack>
-      </Card>
-    </Screen>
+      <Panel>
+        <DayText variant="label">Partial</DayText>
+        <DayText testID="voice-debug-partial">{d.partial || '-'}</DayText>
+        <DayText variant="label">Final</DayText>
+        <DayText testID="voice-debug-final">{d.finalText || '-'}</DayText>
+      </Panel>
+    </DayScreen>
   );
 }
 

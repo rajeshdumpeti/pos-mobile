@@ -13,7 +13,6 @@
     "start:staging": "node --env-file=.env.staging node_modules/expo/bin/cli start --dev-client --clear",
     "config:public": "expo config --type public",
     "auth:readiness": "node scripts/auth-readiness-check.mjs",
-    "brand:generate": "node scripts/generate-brand-assets.mjs",
     "brand:validate": "node scripts/brand-validate.mjs",
     "android": "expo start --android",
     "ios": "expo start --ios",
@@ -48,7 +47,6 @@
     "expo-secure-store": "57.0.4",
     "expo-splash-screen": "57.0.11",
     "expo-status-bar": "57.0.1",
-    "nativewind": "4.2.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-hook-form": "7.87.0",
@@ -80,7 +78,6 @@
     "pngjs": "7.0.0",
     "prettier": "3.9.6",
     "react-test-renderer": "19.2.3",
-    "tailwindcss": "3.4.19",
     "typescript": "5.9.3",
     "typescript-eslint": "8.46.4"
   },

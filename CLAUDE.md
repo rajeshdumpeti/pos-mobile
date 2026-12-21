@@ -60,7 +60,7 @@ Every piece of work is one milestone with an ID (for example `VOICE-M4`). The st
 
 - Expo SDK 57, React Native 0.86, React 19, TypeScript (strict), Node 22.14 (`.nvmrc`), npm 11.
 - Expo Router (route groups `(auth)`, `(onboarding)`, `(app)/(tabs)`: Today, Plan, Focus, Review).
-- TanStack React Query (server state), React Hook Form + Zod (forms/validation), NativeWind.
+- TanStack React Query (server state), React Hook Form + Zod (forms/validation), the Daylight design system (`src/design-system/daylight`).
 - Jest + React Native Testing Library, ESLint, Prettier.
 - Dev client required for native modules (`npm run start:dev-client`); Expo Go cannot run them.
 - The README still says SDK 54 / RN 0.81.5 — `package.json` is the truth.

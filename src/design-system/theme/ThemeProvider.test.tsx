@@ -1,5 +1,4 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { colorScheme } from 'nativewind';
 import * as ReactNative from 'react-native';
 import { ColorSchemeName, Pressable, Text } from 'react-native';
 
@@ -25,7 +24,7 @@ function ThemeConsumer() {
   const theme = useTheme();
   return (
     <Text testID="theme-state">
-      {`${theme.preference}:${theme.resolvedAppearance}:${theme.isHydrated}:${theme.colors.accentPrimary}`}
+      {`${theme.preference}:${theme.resolvedAppearance}:${theme.isHydrated}:${theme.daylight.colors.accent}`}
     </Text>
   );
 }
@@ -56,7 +55,9 @@ test('resolves explicit and system light/dark modes', () => {
   expect(resolveThemeMode('system', null)).toBe('light');
   expect(resolveThemeMode('system', undefined)).toBe('light');
   expect(createTheme('dark').isDark).toBe(true);
-  expect(Object.keys(createTheme('light').colors)).toEqual(Object.keys(createTheme('dark').colors));
+  expect(Object.keys(createTheme('light').daylight.colors)).toEqual(
+    Object.keys(createTheme('dark').daylight.colors),
+  );
 });
 
 test('does not render children until appearance restoration completes', async () => {
@@ -80,7 +81,7 @@ test('does not render children until appearance restoration completes', async ()
 
   await act(async () => finishRead?.(null));
   expect(
-    view.getByText(`system:light:true:${createTheme('light').colors.accentPrimary}`),
+    view.getByText(`system:light:true:${createTheme('light').daylight.colors.accent}`),
   ).toBeTruthy();
   expect(storage.read).toHaveBeenCalledTimes(1);
   expect(storage.write).not.toHaveBeenCalled();
@@ -99,7 +100,7 @@ test.each(['system', 'light', 'dark'] as const)(
     const expectedAppearance = preference === 'dark' ? 'dark' : 'light';
     expect(
       await view.findByText(
-        `${preference}:${expectedAppearance}:true:${createTheme(expectedAppearance).colors.accentPrimary}`,
+        `${preference}:${expectedAppearance}:true:${createTheme(expectedAppearance).daylight.colors.accent}`,
       ),
     ).toBeTruthy();
   },
@@ -115,7 +116,7 @@ test.each([null, '', 'purple', '{"preference":"dark"}'])(
     );
 
     expect(
-      await view.findByText(`system:light:true:${createTheme('light').colors.accentPrimary}`),
+      await view.findByText(`system:light:true:${createTheme('light').daylight.colors.accent}`),
     ).toBeTruthy();
   },
 );
@@ -129,7 +130,7 @@ test('stored light overrides a dark system appearance', async () => {
   );
 
   expect(
-    await view.findByText(`light:light:true:${createTheme('light').colors.accentPrimary}`),
+    await view.findByText(`light:light:true:${createTheme('light').daylight.colors.accent}`),
   ).toBeTruthy();
 });
 
@@ -141,7 +142,7 @@ test('stored dark overrides a light system appearance', async () => {
   );
 
   expect(
-    await view.findByText(`dark:dark:true:${createTheme('dark').colors.accentPrimary}`),
+    await view.findByText(`dark:dark:true:${createTheme('dark').daylight.colors.accent}`),
   ).toBeTruthy();
 });
 
@@ -152,7 +153,7 @@ test('system preference follows later device appearance changes', async () => {
       <ThemeConsumer />
     </ThemeProvider>,
   );
-  await view.findByText(`system:light:true:${createTheme('light').colors.accentPrimary}`);
+  await view.findByText(`system:light:true:${createTheme('light').daylight.colors.accent}`);
 
   mockSystemScheme = 'dark';
   view.rerender(
@@ -162,7 +163,7 @@ test('system preference follows later device appearance changes', async () => {
   );
 
   expect(
-    view.getByText(`system:dark:true:${createTheme('dark').colors.accentPrimary}`),
+    view.getByText(`system:dark:true:${createTheme('dark').daylight.colors.accent}`),
   ).toBeTruthy();
   expect(storage.read).toHaveBeenCalledTimes(1);
 });
@@ -174,7 +175,7 @@ test('an explicit preference ignores later device appearance changes', async () 
       <ThemeConsumer />
     </ThemeProvider>,
   );
-  await view.findByText(`light:light:true:${createTheme('light').colors.accentPrimary}`);
+  await view.findByText(`light:light:true:${createTheme('light').daylight.colors.accent}`);
 
   mockSystemScheme = 'dark';
   view.rerender(
@@ -184,26 +185,26 @@ test('an explicit preference ignores later device appearance changes', async () 
   );
 
   expect(
-    view.getByText(`light:light:true:${createTheme('light').colors.accentPrimary}`),
+    view.getByText(`light:light:true:${createTheme('light').daylight.colors.accent}`),
   ).toBeTruthy();
 });
 
-test('updates semantic tokens and NativeWind immediately, then persists the preference', async () => {
+test('updates semantic tokens immediately, then persists the preference', async () => {
   const storage = createStorage('system');
-  const colorSchemeSpy = jest.spyOn(colorScheme, 'set');
   const view = render(
     <ThemeProvider storage={storage}>
       <ThemeConsumer />
       <ThemePreferenceControl />
     </ThemeProvider>,
   );
-  await view.findByText(`system:light:true:${createTheme('light').colors.accentPrimary}`);
+  await view.findByText(`system:light:true:${createTheme('light').daylight.colors.accent}`);
 
   fireEvent.press(view.getByRole('button', { name: 'Use dark appearance' }));
 
-  expect(view.getByText(`dark:dark:true:${createTheme('dark').colors.accentPrimary}`)).toBeTruthy();
+  expect(
+    view.getByText(`dark:dark:true:${createTheme('dark').daylight.colors.accent}`),
+  ).toBeTruthy();
   await waitFor(() => expect(storage.write).toHaveBeenCalledWith('dark'));
-  expect(colorSchemeSpy).toHaveBeenLastCalledWith('dark');
 });
 
 test('uses system safely when storage restoration fails', async () => {
@@ -216,7 +217,7 @@ test('uses system safely when storage restoration fails', async () => {
   );
 
   expect(
-    await view.findByText(`system:light:true:${createTheme('light').colors.accentPrimary}`),
+    await view.findByText(`system:light:true:${createTheme('light').daylight.colors.accent}`),
   ).toBeTruthy();
 });
 
@@ -229,11 +230,13 @@ test('keeps the in-memory preference when persistence fails', async () => {
       <ThemePreferenceControl />
     </ThemeProvider>,
   );
-  await view.findByText(`system:light:true:${createTheme('light').colors.accentPrimary}`);
+  await view.findByText(`system:light:true:${createTheme('light').daylight.colors.accent}`);
 
   fireEvent.press(view.getByRole('button', { name: 'Use dark appearance' }));
 
-  expect(view.getByText(`dark:dark:true:${createTheme('dark').colors.accentPrimary}`)).toBeTruthy();
+  expect(
+    view.getByText(`dark:dark:true:${createTheme('dark').daylight.colors.accent}`),
+  ).toBeTruthy();
   await waitFor(() => expect(storage.write).toHaveBeenCalledTimes(1));
 });
 
@@ -245,7 +248,9 @@ test('supports a controlled preference without reading or writing storage', () =
     </ThemeProvider>,
   );
 
-  expect(view.getByText(`dark:dark:true:${createTheme('dark').colors.accentPrimary}`)).toBeTruthy();
+  expect(
+    view.getByText(`dark:dark:true:${createTheme('dark').daylight.colors.accent}`),
+  ).toBeTruthy();
   expect(storage.read).not.toHaveBeenCalled();
   expect(storage.write).not.toHaveBeenCalled();
 });

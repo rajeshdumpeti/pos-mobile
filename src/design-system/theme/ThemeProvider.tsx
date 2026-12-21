@@ -1,25 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ColorSchemeName, StyleSheet, useColorScheme, View } from 'react-native';
+import { ColorSchemeName, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
-import {
-  accessibility,
-  controlSizes,
-  darkColors,
-  fontWeights,
-  lightColors,
-  motionDuration,
-  opacity,
-  POSThemeTokens,
-  radii,
-  shadows,
-  spacing,
-  typography,
-} from '@/design-system/tokens';
 import { getDaylightTokens, type DaylightTokens } from '@/design-system/daylight/tokens';
-import {
-  createNativeWindThemeVariables,
-  syncNativeWindColorScheme,
-} from '@/design-system/nativewind/themeVariables';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import {
   defaultThemePreference,
@@ -32,10 +15,10 @@ import {
   AppearancePreferenceStorage,
 } from './appearancePreferenceStorage';
 
-export type POSTheme = POSThemeTokens & {
+export type POSTheme = {
   mode: ResolvedAppearance;
   isDark: boolean;
-  /** Daylight Pro tokens (RD-M1). Used by `@/design-system/daylight`; current screens ignore it. */
+  /** The Daylight Pro tokens for this mode. Screens and components read everything from here. */
   daylight: DaylightTokens;
 };
 
@@ -55,21 +38,7 @@ export function resolveThemeMode(
 }
 
 export function createTheme(mode: ResolvedAppearance): POSTheme {
-  return {
-    mode,
-    isDark: mode === 'dark',
-    colors: mode === 'dark' ? darkColors : lightColors,
-    spacing,
-    typography,
-    fontWeights,
-    radii,
-    shadows,
-    opacity,
-    motionDuration,
-    accessibility,
-    controlSizes,
-    daylight: getDaylightTokens(mode),
-  };
+  return { mode, isDark: mode === 'dark', daylight: getDaylightTokens(mode) };
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -88,7 +57,6 @@ export function ThemeProvider({
   const preference = controlledPreference ?? storedPreference;
   const mode = resolveThemeMode(preference, systemScheme);
   const theme = useMemo(() => createTheme(mode), [mode]);
-  const nativeWindVariables = useMemo(() => createNativeWindThemeVariables(theme), [theme]);
 
   useEffect(() => {
     if (controlledPreference !== undefined) {
@@ -117,10 +85,6 @@ export function ThemeProvider({
     };
   }, [controlledPreference, storage]);
 
-  useEffect(() => {
-    syncNativeWindColorScheme(preference);
-  }, [preference]);
-
   const setPreference = useCallback(
     async (nextPreference: ThemePreference) => {
       setStoredPreference(nextPreference);
@@ -147,25 +111,8 @@ export function ThemeProvider({
 
   return (
     <ThemeContext.Provider value={context}>
-      <View
-        style={[
-          styles.root,
-          { backgroundColor: theme.colors.backgroundPrimary },
-          nativeWindVariables,
-        ]}
-      >
-        {isHydrated ? (
-          children
-        ) : (
-          <View
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel="Restoring appearance"
-            style={styles.restoring}
-          >
-            <ActivityIndicator color={theme.colors.accentPrimary} />
-          </View>
-        )}
+      <View style={[styles.root, { backgroundColor: theme.daylight.colors.background }]}>
+        {isHydrated ? children : <StaticRestoring theme={theme} />}
       </View>
     </ThemeContext.Provider>
   );
@@ -178,8 +125,7 @@ export function useTheme(): ThemeContextValue {
 }
 
 /**
- * Renders children in a fixed light or dark theme without touching the stored preference or the
- * NativeWind color scheme. Used by the dev component gallery to show both modes on one screen.
+ * Renders children in a fixed light or dark theme without touching the stored preference. Used by the dev component gallery to show both modes on one screen.
  */
 export function ThemeModeOverride({
   mode,
@@ -198,7 +144,36 @@ export function useThemePreference() {
   return { preference, resolvedAppearance, isHydrated, setPreference };
 }
 
+/**
+ * Shown for the instant before the saved appearance is read: the launch background, the sun mark
+ * and the wordmark. It is drawn here from the theme values (not from the Daylight components,
+ * which read this provider), never spins and never moves.
+ */
+function StaticRestoring({ theme }: { theme: POSTheme }) {
+  const { colors, type } = theme.daylight;
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel="Restoring appearance"
+      style={styles.restoring}
+    >
+      <Svg width={96} height={56} viewBox="0 0 136 80" accessibilityElementsHidden>
+        <Path
+          d="M12 72 A56 64 0 0 1 124 72"
+          fill="none"
+          stroke={colors.ink}
+          strokeWidth={11}
+          strokeLinecap="round"
+        />
+        <Circle cx={68} cy={8} r={19} fill={colors.accent} />
+      </Svg>
+      <Text style={[type.heading, { color: colors.textPrimary }]}>POS</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  restoring: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  restoring: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
 });

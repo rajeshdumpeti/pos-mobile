@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 
 import { useTheme } from '@/design-system/theme';
 
@@ -44,6 +44,9 @@ export function ScreenHeader({
 }: ScreenHeaderProps) {
   const { daylight } = useTheme();
   const { colors, sizes } = daylight;
+  const { fontScale } = useWindowDimensions();
+  // With very large text the bell and avatar sit on their own row so the title gets the full width.
+  const stacked = fontScale > 1.4;
   const round = {
     width: sizes.minTouchTarget,
     height: sizes.minTouchTarget,
@@ -55,13 +58,13 @@ export function ScreenHeader({
     <View
       testID={testID}
       style={{
-        flexDirection: 'row',
-        alignItems: 'flex-start',
+        flexDirection: stacked ? 'column-reverse' : 'row',
+        alignItems: stacked ? 'stretch' : 'flex-start',
         justifyContent: 'space-between',
         gap: 10,
       }}
     >
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: stacked ? 0 : 1, gap: 2 }}>
         {dateText || statusText ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             {dateText ? (
@@ -83,11 +86,11 @@ export function ScreenHeader({
             ) : null}
           </View>
         ) : null}
-        <DayText variant="title" accessibilityRole="header" maxFontSizeMultiplier={1.5}>
+        <DayText variant="title" accessibilityRole="header">
           {greeting}
         </DayText>
       </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 8, alignSelf: stacked ? 'flex-end' : 'auto' }}>
         <DayPressable
           accessibilityRole="button"
           accessibilityLabel={bellLabel}
@@ -123,7 +126,12 @@ export function ScreenHeader({
           onPress={onProfilePress}
           style={[round, { backgroundColor: colors.dusk }]}
         >
-          <DayText variant="headline" color="onDusk" style={{ fontSize: 16 }}>
+          <DayText
+            variant="headline"
+            color="onDusk"
+            maxFontSizeMultiplier={1.2}
+            style={{ fontSize: 16 }}
+          >
             {initial}
           </DayText>
         </DayPressable>

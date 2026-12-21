@@ -37,14 +37,14 @@ describe.each(daylightModes)('TextField, %s', (mode) => {
     expect(view.getByDisplayValue('Client call')).toBeTruthy();
   });
 
-  test('at rest the border is 1 pt in the border color on the surface fill', () => {
+  test('at rest the border is 1 pt in the input border color on the surface fill', () => {
     const view = renderDaylight(
       <TextField label="Title" value="" onChangeText={jest.fn()} />,
       mode,
     );
     expect(style(field(view))).toMatchObject({
       borderWidth: 1,
-      borderColor: colors.border,
+      borderColor: colors.fieldBorder,
       backgroundColor: colors.surface,
       minHeight: 54,
       borderRadius: 16,
@@ -68,7 +68,7 @@ describe.each(daylightModes)('TextField, %s', (mode) => {
     expect(style(field(view))).toMatchObject({ borderWidth: 2, borderColor: colors.accent });
     expect(onFocus).toHaveBeenCalledTimes(1);
     fireEvent(field(view), 'blur');
-    expect(style(field(view))).toMatchObject({ borderWidth: 1, borderColor: colors.border });
+    expect(style(field(view))).toMatchObject({ borderWidth: 1, borderColor: colors.fieldBorder });
     expect(onBlur).toHaveBeenCalledTimes(1);
   });
 
@@ -141,8 +141,20 @@ const days: DateStripDay[] = [
   { key: '20', weekday: 'Sun', day: '20', accessibilityLabel: 'Sunday, December 20' },
 ];
 
+let mockFontScale = 1;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),
+}));
+const mockScale = (fontScale: number) => {
+  mockFontScale = fontScale;
+};
+
 describe.each(daylightModes)('DateStrip, %s', (mode) => {
   const { colors } = tokensFor(mode);
+  beforeEach(() => {
+    mockScale(1);
+  });
   const strip = (selectedKey = '17', handlers = {}) => (
     <DateStrip
       days={days}
@@ -223,6 +235,31 @@ describe.each(daylightModes)('DateStrip, %s', (mode) => {
     );
     expect(view.getByRole('button', { name: 'Earlier day' })).toBeTruthy();
     expect(view.getByRole('button', { name: 'Later day' })).toBeTruthy();
+  });
+});
+
+describe('DateStrip with large text', () => {
+  const strip = () => (
+    <DateStrip
+      days={days}
+      selectedKey="18"
+      onSelect={jest.fn()}
+      onPrevious={jest.fn()}
+      onNext={jest.fn()}
+    />
+  );
+  afterEach(() => mockScale(1));
+
+  test.each([
+    [1, 5],
+    [1.3, 5],
+    [1.8, 3],
+    [3.1, 1],
+  ])('at %sx text it shows %s days and keeps the chosen one', (scale, count) => {
+    mockScale(scale);
+    const view = renderDaylight(strip());
+    expect(view.getAllByRole('button').length - 2).toBe(count);
+    expect(view.getByRole('button', { name: 'Friday, December 18, 1 item' })).toBeTruthy();
   });
 });
 

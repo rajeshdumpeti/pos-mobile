@@ -231,7 +231,9 @@ export function TodayScreen() {
               />
             ) : (
               <CoachCard
-                label="NEXT BEST ACTION"
+                {...(data.next_best_action.state === 'insufficient_data'
+                  ? { variant: 'learning' as const }
+                  : { label: 'NEXT BEST ACTION' })}
                 headline={hero?.title ?? ''}
                 reason={hero?.reason ?? ''}
                 evidenceLine={`Based on ${data.next_best_action.evidence.eligible} eligible items; ${data.next_best_action.evidence.remaining} remaining.`}

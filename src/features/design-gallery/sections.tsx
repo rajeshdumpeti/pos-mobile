@@ -3,7 +3,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { BottomSheet } from '@/design-system/components/BottomSheet';
 import {
   Banner,
   Button,
@@ -36,6 +35,7 @@ import {
   Toast,
   type DaylightColorToken,
   type DaylightTypeToken,
+  BottomSheet,
 } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 

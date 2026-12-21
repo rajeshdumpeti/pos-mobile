@@ -147,6 +147,46 @@ test('zero remains 0%; backend chronology and labels are not reranked', () => {
   fireEvent.press(view.getByRole('button', { name: 'View First from backend, NEXT' }));
   expect(mockOpen).toHaveBeenCalledWith('plan_item.view', itemId);
 });
+test('a Coach with too little data shows the learning card with the existing text only', () => {
+  const data = todayFixture();
+  data.next_best_action = {
+    ...data.next_best_action,
+    state: 'insufficient_data',
+    code: 'unscheduled',
+    action: 'plan_item.view',
+    plan_item_id: itemId,
+  };
+  data.up_next = {
+    state: 'available',
+    action: 'plan_item.create',
+    items: [
+      {
+        label: 'NEXT',
+        item: {
+          plan_item_id: itemId,
+          title: 'Buy groceries',
+          scheduled_start_at: null,
+          scheduled_end_at: null,
+          scheduled_for_date: '2026-10-02',
+          timezone: 'America/New_York',
+          domain: 'plan_item',
+          state: 'incomplete',
+          action: 'plan_item.view',
+          completed_at: null,
+        },
+      },
+    ],
+  };
+  mockData = data;
+  const view = render(wrap());
+  expect(view.getByText('COACH · STILL LEARNING')).toBeTruthy();
+  expect(view.queryByText('NEXT BEST ACTION')).toBeNull();
+  expect(view.getByText('Your next plan item')).toBeTruthy();
+  expect(
+    view.getByText('An incomplete item is assigned to this day without a start time.'),
+  ).toBeTruthy();
+  expect(view.queryByText(/1 of 2/)).toBeNull();
+});
 test('confirmed content survives refresh failure/offline without invented empty success', () => {
   mockConnectivity = 'offline';
   const view = render(wrap());

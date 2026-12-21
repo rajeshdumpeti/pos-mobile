@@ -51,7 +51,7 @@ export function TextField({
   const { colors, radii, spacing } = daylight;
   const [focused, setFocused] = useState(false);
   const invalid = Boolean(error);
-  const ring = invalid ? colors.danger : focused ? colors.accent : colors.border;
+  const ring = invalid ? colors.danger : focused ? colors.accent : colors.fieldBorder;
   const thick = invalid || focused;
 
   useEffect(() => {
@@ -70,6 +70,7 @@ export function TextField({
           editable={editable}
           accessibilityLabel={label}
           accessibilityHint={error ?? inputProps.accessibilityHint ?? hint}
+          keyboardAppearance={daylight.mode}
           selectionColor={colors.accent}
           cursorColor={colors.accent}
           placeholderTextColor={colors.textTertiary}

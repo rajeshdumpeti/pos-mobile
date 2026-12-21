@@ -17,7 +17,7 @@ export default function AppLayout() {
             screenOptions={{
               headerShown: false,
               animation: 'none',
-              contentStyle: { backgroundColor: theme.colors.backgroundPrimary },
+              contentStyle: { backgroundColor: theme.daylight.colors.background },
             }}
           >
             <Stack.Screen name="(tabs)" />
@@ -27,7 +27,7 @@ export default function AppLayout() {
                 presentation: 'modal',
                 gestureEnabled: false,
                 animation: reduced ? 'fade' : 'slide_from_bottom',
-                contentStyle: { backgroundColor: theme.colors.backgroundPrimary },
+                contentStyle: { backgroundColor: theme.daylight.colors.background },
               }}
             />
             <Stack.Screen
@@ -52,7 +52,7 @@ export default function AppLayout() {
               options={{
                 presentation: 'modal',
                 animation: reduced ? 'fade' : 'slide_from_bottom',
-                contentStyle: { backgroundColor: theme.colors.backgroundPrimary },
+                contentStyle: { backgroundColor: theme.daylight.colors.background },
               }}
             />
             <Stack.Screen name="plan-item" options={{ presentation: 'card' }} />
@@ -61,7 +61,7 @@ export default function AppLayout() {
               options={{
                 presentation: 'modal',
                 animation: reduced ? 'fade' : 'slide_from_bottom',
-                contentStyle: { backgroundColor: theme.colors.backgroundPrimary },
+                contentStyle: { backgroundColor: theme.daylight.colors.background },
               }}
             />
           </Stack>

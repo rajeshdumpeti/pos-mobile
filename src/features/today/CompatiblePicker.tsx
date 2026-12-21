@@ -146,6 +146,7 @@ export function CompatiblePicker({
       <TextInput
         accessibilityLabel={name}
         value={value}
+        keyboardAppearance={daylight.mode}
         keyboardType="number-pad"
         showSoftInputOnFocus
         selectTextOnFocus

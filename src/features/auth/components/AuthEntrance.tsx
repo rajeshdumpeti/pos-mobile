@@ -1,13 +1,12 @@
 import { PropsWithChildren } from 'react';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
-import { useTheme } from '@/design-system/theme';
+import { daylightDuration } from '@/design-system/daylight';
 import { useAuthReducedMotion } from '../presentation/useAuthMotion';
 
 export function AuthEntrance({
   children,
   artwork = false,
 }: PropsWithChildren<{ artwork?: boolean }>) {
-  const theme = useTheme();
   const reduced = useAuthReducedMotion();
   return (
     <Animated.View
@@ -16,7 +15,7 @@ export function AuthEntrance({
         reduced
           ? undefined
           : FadeIn.duration(
-              artwork ? theme.motionDuration.deliberate : theme.motionDuration.standard,
+              artwork ? daylightDuration.gentle : daylightDuration.standard,
             ).reduceMotion(ReduceMotion.System)
       }
     >

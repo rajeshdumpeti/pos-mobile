@@ -1,7 +1,7 @@
 import React, { type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { BottomSheet } from '@/design-system/components/BottomSheet';
+import { BottomSheet } from './BottomSheet';
 import { useTheme } from '@/design-system/theme';
 
 import { Icon } from '../icons';

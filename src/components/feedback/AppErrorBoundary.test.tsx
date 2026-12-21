@@ -24,7 +24,7 @@ test('offers recovery without resetting local data after initialization fails', 
     </ThemeProvider>,
   );
 
-  expect(view.getByRole('alert')).toBeTruthy();
+  expect(view.getByRole('header', { name: 'POS could not finish starting' })).toBeTruthy();
   expect(view.getByText('Try loading the app again.')).toBeTruthy();
 
   shouldFail = false;

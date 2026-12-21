@@ -69,11 +69,7 @@ export function Chip({
           opacity: disabled ? 0.5 : pressed ? 0.86 : 1,
         })}
       >
-        <DayText
-          variant="label"
-          color={selected ? 'onInk' : 'textPrimary'}
-          maxFontSizeMultiplier={1.5}
-        >
+        <DayText variant="label" color={selected ? 'onInk' : 'textPrimary'}>
           {label}
         </DayText>
       </DayPressable>

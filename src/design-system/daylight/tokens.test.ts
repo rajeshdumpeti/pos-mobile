@@ -157,7 +157,7 @@ test('the original Daylight tokens are unchanged', () => {
     coach: '#1F2733',
     accentStrong: '#F5B27A',
     accentSoft: '#2A2219',
-    dusk: '#6E73C9',
+    dusk: '#676CC3',
     success: '#5FC28A',
     successSoft: '#1C2D24',
     danger: '#F97066',
@@ -175,6 +175,17 @@ describe.each(['light', 'dark'] as const)('non-text contrast, %s', (mode) => {
 
   test('the check on a success fill is at least 4.5:1', () => {
     expect(contrast(c.onSuccess, c.success)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('the edge of a text input is at least 3:1 on surface, background and surfaceMuted', () => {
+    for (const ground of ['surface', 'background', 'surfaceMuted'] as const) {
+      expect({ ground, ok: contrast(c.fieldBorder, c[ground]) >= 3 }).toEqual({ ground, ok: true });
+    }
+  });
+
+  test('the avatar initial on dusk is at least 4.5:1, and dusk icons keep 3:1 on their tile', () => {
+    expect(contrast(c.onDusk, c.dusk)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.dusk, c.duskSoft)).toBeGreaterThanOrEqual(3);
   });
 });
 

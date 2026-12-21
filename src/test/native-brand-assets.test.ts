@@ -139,14 +139,10 @@ test('the retired native brand PNGs are gone and nothing in the app or tests ref
   }
 });
 
-test('branding creates no native project and retains separate source models', () => {
+test('branding creates no native project and keeps the Daybreak source art', () => {
   expect(nativeProjectIsCommitted('ios')).toBe(false);
   expect(nativeProjectIsCommitted('android')).toBe(false);
-  expect(fs.existsSync(path.join(root, 'assets/brand/source/pos-app-icon-master.png'))).toBe(true);
-  expect(fs.readFileSync(path.join(root, 'assets/brand/source/pos-mark.svg'), 'utf8')).toContain(
-    'POS geometric word mark',
-  );
-  expect(
-    fs.readFileSync(path.join(root, 'assets/brand/source/pos-monochrome-mark.svg'), 'utf8'),
-  ).toContain('single-color');
+  expect(fs.existsSync(path.join(root, 'assets/brand'))).toBe(false);
+  for (const file of ['icon-default.svg', 'splash-mark-light.svg', 'splash-mark-dark.svg'])
+    expect(fs.existsSync(path.join(root, 'assets/daybreak/source', file))).toBe(true);
 });
