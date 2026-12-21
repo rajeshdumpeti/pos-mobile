@@ -263,6 +263,7 @@ export function PlanItemFormScreen({
                 name="title"
                 render={({ field: { value, onChange, onBlur, ref } }) => (
                   <TextField
+                    errorPrefix="Error: "
                     inputRef={(node) => {
                       ref(node);
                       titleInput.current = node;

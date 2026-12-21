@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { AppText } from '@/design-system';
+import { Banner } from '@/design-system/daylight';
 import { routes } from '@/navigation/routes';
 import { AuthScaffold } from '../components/AuthScaffold';
 import { AuthAction } from '../components/AuthAction';
@@ -68,7 +68,7 @@ export function VerifyEmailScreen({
           ? `Enter the six-digit code for ${destination}.`
           : 'Enter your six-digit email verification code.'
       }
-      illustration="emailVerification"
+      mark
       footer={
         <AuthAction
           label="Continue"
@@ -85,14 +85,14 @@ export function VerifyEmailScreen({
     >
       <ControlledCodeEntry control={form.control} name="code" />
       {message ? (
-        <AppText accessibilityRole="alert" color={messageIsError ? 'danger' : 'primary'}>
-          {message}
-        </AppText>
+        <Banner variant={messageIsError ? 'error' : 'notice'} alert message={message} />
       ) : null}
       {missingContext ? (
-        <AppText accessibilityRole="alert">
-          Verification details are unavailable. Return to Sign In and start again.
-        </AppText>
+        <Banner
+          variant="notice"
+          alert
+          message="Verification details are unavailable. Return to Sign In and start again."
+        />
       ) : null}
       <AuthAction
         label={
@@ -100,7 +100,7 @@ export function VerifyEmailScreen({
             ? `Resend Code in ${resendRemainingSeconds}s`
             : 'Resend Code'
         }
-        variant="ghost"
+        variant="text"
         loading={resendBusy}
         disabled={!resendReady || busy || changeBusy || missingContext}
         onPress={
@@ -114,7 +114,7 @@ export function VerifyEmailScreen({
       />
       <AuthAction
         label="Change Email"
-        variant="ghost"
+        variant="text"
         disabled={busy || resendBusy || missingContext}
         onPress={onChangeEmail ? () => setChanging((value) => !value) : undefined}
       />

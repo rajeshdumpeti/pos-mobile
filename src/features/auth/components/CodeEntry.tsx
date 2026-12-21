@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { TextInput as NativeTextInput, View, StyleSheet, useWindowDimensions } from 'react-native';
-import { AppText } from '@/design-system';
+import { DayText } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 
 export function CodeEntry({
@@ -16,20 +16,22 @@ export function CodeEntry({
   error?: string;
   ref?: React.Ref<NativeTextInput>;
 }) {
-  const theme = useTheme();
+  const { daylight } = useTheme();
   const { fontScale } = useWindowDimensions();
   const [localCode, setLocalCode] = useState('');
   const code = value ?? localCode;
   const [focused, setFocused] = useState(false);
   return (
-    <View style={{ gap: theme.spacing.sm }}>
-      <AppText variant="label">Verification code</AppText>
+    <View style={{ gap: 12 }}>
+      <DayText variant="buttonCompact" color="textSecondary">
+        Verification code
+      </DayText>
       <View>
         <View
           pointerEvents="none"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={{ flexDirection: 'row', gap: theme.spacing.xxs }}
+          style={{ flexDirection: 'row', gap: 8 }}
         >
           {Array.from({ length: 6 }, (_, index) => (
             <View
@@ -37,21 +39,21 @@ export function CodeEntry({
               testID={`code-cell-${index}`}
               style={{
                 flex: 1,
-                minHeight: theme.controlSizes.inputHeight * Math.max(1, fontScale),
+                minHeight: 58 * Math.max(1, fontScale),
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: theme.radii.small,
+                borderRadius: daylight.radii.field,
                 borderWidth: 2,
                 borderColor:
                   focused && index === Math.min(code.length, 5)
-                    ? theme.colors.focusRing
-                    : theme.colors.borderDefault,
-                backgroundColor: theme.colors.surfacePrimary,
+                    ? daylight.colors.accent
+                    : daylight.colors.border,
+                backgroundColor: daylight.colors.surface,
               }}
             >
-              <AppText variant="title" color="accent">
+              <DayText variant="title" color={code[index] ? 'textPrimary' : 'textTertiary'}>
                 {code[index] ?? '·'}
-              </AppText>
+              </DayText>
             </View>
           ))}
         </View>
@@ -82,15 +84,15 @@ export function CodeEntry({
             {
               color: 'transparent',
               backgroundColor: 'transparent',
-              fontSize: theme.typography.body.fontSize,
+              fontSize: 16,
             },
           ]}
         />
       </View>
       {error ? (
-        <AppText accessibilityRole="alert" variant="caption" color="danger">
+        <DayText accessibilityRole="alert" variant="caption" color="danger">
           Error: {error}
-        </AppText>
+        </DayText>
       ) : null}
     </View>
   );

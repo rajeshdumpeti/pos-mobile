@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { AppText } from '@/design-system';
+import { Banner } from '@/design-system/daylight';
 import { routes } from '@/navigation/routes';
 import { AuthScaffold } from '../components/AuthScaffold';
 import { AuthAction } from '../components/AuthAction';
@@ -82,7 +82,7 @@ export function CreateAccountScreen({
           />
           <AuthAction
             label="Sign In"
-            variant="ghost"
+            variant="text"
             disabled={busy}
             onPress={() => router.replace(routes.auth.signIn)}
           />
@@ -113,14 +113,16 @@ export function CreateAccountScreen({
         textContentType="newPassword"
       />
       {policyLoading ? (
-        <AppText accessibilityRole="alert">Loading registration policy…</AppText>
+        <Banner variant="notice" alert message="Loading registration policy…" />
       ) : null}
       {policyFailure ? (
         <>
-          <AppText accessibilityRole="alert" color="danger">
-            Registration policy is temporarily unavailable.
-          </AppText>
-          <AuthAction label="Retry Registration Policy" onPress={onRetryPolicy} />
+          <Banner variant="error" alert message="Registration policy is temporarily unavailable." />
+          <AuthAction
+            label="Retry Registration Policy"
+            variant="secondary"
+            onPress={onRetryPolicy}
+          />
         </>
       ) : null}
       {policy?.mode === 'required' ? (
@@ -136,15 +138,9 @@ export function CreateAccountScreen({
         />
       ) : null}
       {linkFailure ? (
-        <AppText accessibilityRole="alert" color="danger">
-          This document could not be opened. Try again.
-        </AppText>
+        <Banner variant="error" alert message="This document could not be opened. Try again." />
       ) : null}
-      {failureMessage ? (
-        <AppText accessibilityRole="alert" color="danger">
-          {failureMessage}
-        </AppText>
-      ) : null}
+      {failureMessage ? <Banner variant="error" alert message={failureMessage} /> : null}
     </AuthScaffold>
   );
 }

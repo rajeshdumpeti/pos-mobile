@@ -1,5 +1,5 @@
 import RNDateTimePicker from '@react-native-community/datetimepicker';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -892,6 +892,34 @@ function StatesSection() {
   );
 }
 
+const previews = [
+  ['Offline screen', '/dev/auth-states-preview?state=offline'],
+  ['Security screen', '/dev/auth-states-preview?state=security'],
+  ['Too many attempts screen', '/dev/auth-states-preview?state=too-many-attempts'],
+  ['Notification permission screen', '/dev/notification-permission-preview?state=not-asked'],
+] as const;
+
+/** Dev only: opens the screens that have no entry point in the app. */
+function PreviewsSection() {
+  const router = useRouter();
+  return (
+    <Block title="Screens with no entry point">
+      <DayText variant="body" color="textSecondary">
+        Auth states and notification permission cannot be opened in the app. These links are only
+        here in development builds.
+      </DayText>
+      {previews.map(([label, href]) => (
+        <Button
+          key={href}
+          label={label}
+          variant="secondary"
+          onPress={() => router.push(href as never)}
+        />
+      ))}
+    </Block>
+  );
+}
+
 function SheetSection() {
   const { daylight } = useTheme();
   // `open=1` starts with the sheet open, for the screenshot script. Use it with a single mode.
@@ -971,4 +999,5 @@ export const gallerySections: GallerySection[] = [
   { id: 'feedback', title: 'Feedback', render: () => <FeedbackSection /> },
   { id: 'sheet', title: 'Sheet', render: () => <SheetSection /> },
   { id: 'icons', title: 'Icons', render: () => <IconsSection /> },
+  { id: 'previews', title: 'Previews', render: () => <PreviewsSection /> },
 ];

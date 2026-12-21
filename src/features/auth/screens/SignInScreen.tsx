@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { AppText } from '@/design-system';
+import { Banner } from '@/design-system/daylight';
 import { routes } from '@/navigation/routes';
 import { AuthScaffold } from '../components/AuthScaffold';
 import { AuthAction } from '../components/AuthAction';
@@ -52,7 +52,7 @@ export function SignInScreen({
           />
           <AuthAction
             label="Create Account"
-            variant="ghost"
+            variant="text"
             disabled={submitting}
             onPress={() => router.push(routes.auth.createAccount)}
           />
@@ -60,15 +60,9 @@ export function SignInScreen({
       }
     >
       {verificationSucceeded ? (
-        <AppText accessibilityRole="alert" color="accent">
-          Email verified—sign in to continue.
-        </AppText>
+        <Banner variant="success" alert message="Email verified—sign in to continue." />
       ) : null}
-      {failureMessage ? (
-        <AppText accessibilityRole="alert" color="danger">
-          {failureMessage}
-        </AppText>
-      ) : null}
+      {failureMessage ? <Banner variant="error" alert message={failureMessage} /> : null}
       <ControlledEmailField control={form.control} name="email" editable={!submitting} />
       <ControlledPasswordField
         control={form.control}
@@ -80,7 +74,7 @@ export function SignInScreen({
       />
       <AuthAction
         label="Forgot Password?"
-        variant="ghost"
+        variant="text"
         disabled={submitting}
         onPress={() => router.navigate(routes.auth.forgotPassword)}
       />

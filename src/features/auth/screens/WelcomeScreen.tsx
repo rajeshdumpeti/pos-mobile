@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { AppText } from '@/design-system';
+import { DayText } from '@/design-system/daylight';
 import { routes } from '@/navigation/routes';
 import { AuthScaffold } from '../components/AuthScaffold';
 import { AuthAction } from '../components/AuthAction';
@@ -9,15 +9,15 @@ export function WelcomeScreen() {
   return (
     <AuthScaffold
       welcome
+      mark
       title="Welcome Back"
       subtitle="A little clarity. A little momentum. Your journey continues here."
-      illustration="welcome"
       footer={
         <>
           <AuthAction label="Continue with Email" onPress={() => router.push(routes.auth.signIn)} />
-          <AppText variant="caption" color="secondary" style={{ textAlign: 'center' }}>
+          <DayText variant="caption" color="textSecondary" style={{ textAlign: 'center' }}>
             New to POS?
-          </AppText>
+          </DayText>
           <AuthAction
             label="Create Account"
             variant="secondary"

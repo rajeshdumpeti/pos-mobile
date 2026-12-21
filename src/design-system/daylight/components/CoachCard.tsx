@@ -143,9 +143,11 @@ export function CoachCard({
         <DayText variant="headline" color="coachText">
           {shown.headline}
         </DayText>
-        <DayText variant="support" color="coachTextSecondary">
-          {shown.reason}
-        </DayText>
+        {shown.reason ? (
+          <DayText variant="support" color="coachTextSecondary">
+            {shown.reason}
+          </DayText>
+        ) : null}
         {evidenceLine ? (
           <DayText variant="caption" color="coachTextTertiary" style={{ fontSize: 11 }}>
             {evidenceLine}

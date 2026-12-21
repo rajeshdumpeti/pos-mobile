@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { AppText } from '@/design-system';
+import { DayText } from '@/design-system/daylight';
 import { routes } from '@/navigation/routes';
 import { AuthScaffold } from '../components/AuthScaffold';
 import { AuthAction } from '../components/AuthAction';
@@ -14,7 +14,7 @@ export function ResetSentScreen() {
     <AuthScaffold
       title="Check your email"
       subtitle="If that address is eligible, instructions will be sent."
-      illustration="passwordReset"
+      mark
       footer={<ReturnToSignIn />}
     />
   );
@@ -24,17 +24,17 @@ export function PasswordUpdatedScreen() {
     <AuthScaffold
       title="Password updated"
       subtitle="Your password has been updated. Sign in again to continue."
-      illustration="success"
+      mark
       footer={<ReturnToSignIn />}
     >
-      <AppText
+      <DayText
         accessibilityLiveRegion="polite"
         accessibilityRole="alert"
-        color="secondary"
+        color="textSecondary"
         style={{ textAlign: 'center' }}
       >
         Please sign in with your new password.
-      </AppText>
+      </DayText>
     </AuthScaffold>
   );
 }
@@ -43,7 +43,7 @@ export function OfflineScreen() {
     <AuthScaffold
       title="You’re offline"
       subtitle="Check your internet connection, then try again when you’re ready."
-      illustration="offline"
+      mark
       footer={<AuthAction label="Try Again" />}
     />
   );
@@ -53,7 +53,7 @@ export function RateLimitedScreen() {
     <AuthScaffold
       title="Too many attempts"
       subtitle="Please pause for a short retry period, then try again."
-      illustration="securityState"
+      mark
       footer={<AuthAction label="Try Again" />}
     >
       <RetryPeriod />
@@ -65,7 +65,7 @@ export function SecurityScreen() {
     <AuthScaffold
       title="Something went wrong"
       subtitle="We couldn’t complete that step. Please try again later."
-      illustration="securityState"
+      mark
       footer={<AuthAction label="Try Again" />}
     />
   );

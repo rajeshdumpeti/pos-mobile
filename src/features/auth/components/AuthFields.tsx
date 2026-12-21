@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Pressable, TextInput as NativeTextInput } from 'react-native';
-import { TextInput, TextInputProps } from '@/design-system/components';
-import { POSIcon } from '@/design-system/icons';
-import { useTheme } from '@/design-system/theme';
+import { TextInput as NativeTextInput } from 'react-native';
+import { DayPressable, Icon, TextField, type TextFieldProps } from '@/design-system/daylight';
+
+export type AuthTextFieldProps = Omit<TextFieldProps, 'inputRef'> & {
+  ref?: React.Ref<NativeTextInput>;
+};
 
 type EmailFieldProps = Omit<
-  TextInputProps,
+  AuthTextFieldProps,
   | 'label'
   | 'secureTextEntry'
   | 'autoCapitalize'
@@ -13,14 +15,15 @@ type EmailFieldProps = Omit<
   | 'keyboardType'
   | 'autoComplete'
   | 'textContentType'
-> & { ref?: React.Ref<NativeTextInput> };
+>;
 
 export function EmailField({ ref, ...props }: EmailFieldProps) {
   return (
-    <TextInput
+    <TextField
       {...props}
-      ref={ref}
+      inputRef={ref}
       label="Email"
+      errorPrefix="Error: "
       autoCapitalize="none"
       autoCorrect={false}
       keyboardType="email-address"
@@ -31,36 +34,36 @@ export function EmailField({ ref, ...props }: EmailFieldProps) {
   );
 }
 
-export function PasswordField({ label, ref, ...props }: TextInputProps) {
-  const theme = useTheme();
+export function PasswordField({ label, ref, ...props }: AuthTextFieldProps) {
   const [visible, setVisible] = useState(false);
+  const disabled = props.editable === false;
   return (
-    <TextInput
+    <TextField
       {...props}
-      ref={ref}
+      inputRef={ref}
       label={label}
+      errorPrefix="Error: "
       secureTextEntry={!visible}
       autoCapitalize="none"
       autoCorrect={false}
       trailingAccessory={
-        <Pressable
+        <DayPressable
           accessibilityRole="switch"
           accessibilityLabel={`${label} visibility`}
           accessibilityHint={visible ? 'Turn off to hide password' : 'Turn on to show password'}
-          accessibilityState={{ checked: visible, disabled: props.editable === false }}
-          disabled={props.editable === false}
+          accessibilityState={{ checked: visible, disabled }}
+          disabled={disabled}
           onPress={() => setVisible((value) => !value)}
           style={({ pressed }) => ({
-            minHeight: theme.controlSizes.iconButton,
-            minWidth: theme.controlSizes.iconButton,
+            minHeight: 44,
+            minWidth: 44,
             alignItems: 'center',
             justifyContent: 'center',
-            borderRadius: theme.radii.pill,
-            backgroundColor: pressed ? theme.colors.accentSoft : 'transparent',
+            opacity: pressed ? 0.6 : 1,
           })}
         >
-          <POSIcon name={visible ? 'hidePassword' : 'showPassword'} tone="accent" />
-        </Pressable>
+          <Icon name="eye" size={20} color={visible ? 'accentStrong' : 'textSecondary'} />
+        </DayPressable>
       }
     />
   );
