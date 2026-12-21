@@ -1,4 +1,4 @@
-import React, { useEffect, useState, type Ref } from 'react';
+import React, { useEffect, useState, type ReactNode, type Ref } from 'react';
 import {
   AccessibilityInfo,
   TextInput,
@@ -21,6 +21,12 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColo
   style?: StyleProp<ViewStyle>;
   /** Reaches the text input, so a screen can focus it. */
   inputRef?: Ref<TextInput>;
+  /** A quiet line under the field when there is no error, for example "cm · Optional". */
+  hint?: string;
+  /** A control inside the field at the right, for example the show/hide password switch. */
+  trailingAccessory?: ReactNode;
+  /** Said and shown before the error, for example "Error: ". Default none. */
+  errorPrefix?: string;
 };
 
 /**
@@ -36,6 +42,9 @@ export function TextField({
   onBlur,
   editable = true,
   inputRef,
+  trailingAccessory,
+  errorPrefix = '',
+  hint,
   ...inputProps
 }: TextFieldProps) {
   const { daylight } = useTheme();
@@ -46,57 +55,72 @@ export function TextField({
   const thick = invalid || focused;
 
   useEffect(() => {
-    if (error) AccessibilityInfo.announceForAccessibility?.(error);
-  }, [error]);
+    if (error) AccessibilityInfo.announceForAccessibility?.(`${errorPrefix}${error}`);
+  }, [error, errorPrefix]);
 
   return (
     <View style={[{ gap: 6 }, style]}>
       <DayText variant="buttonCompact" color="textSecondary">
         {label}
       </DayText>
-      <TextInput
-        {...inputProps}
-        ref={inputRef}
-        editable={editable}
-        accessibilityLabel={label}
-        accessibilityHint={error}
-        selectionColor={colors.accent}
-        cursorColor={colors.accent}
-        placeholderTextColor={colors.textTertiary}
-        onFocus={(event) => {
-          setFocused(true);
-          onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          setFocused(false);
-          onBlur?.(event);
-        }}
-        style={[
-          daylight.type.field,
-          {
-            minHeight: 54,
-            borderRadius: radii.field,
-            borderWidth: thick ? 2 : 1,
-            borderColor: ring,
-            // One point less padding while the border is 2 pt keeps the text from shifting.
-            paddingHorizontal: thick ? spacing.md - 1 : spacing.md,
-            paddingVertical: thick ? 0 : 1,
-            backgroundColor: colors.surface,
-            color: colors.textPrimary,
-            opacity: editable ? 1 : 0.6,
-          },
-        ]}
-      />
+      <View style={{ position: 'relative' }}>
+        <TextInput
+          {...inputProps}
+          ref={inputRef}
+          editable={editable}
+          accessibilityLabel={label}
+          accessibilityHint={error ?? inputProps.accessibilityHint ?? hint}
+          selectionColor={colors.accent}
+          cursorColor={colors.accent}
+          placeholderTextColor={colors.textTertiary}
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
+          style={[
+            daylight.type.field,
+            {
+              minHeight: 54,
+              borderRadius: radii.field,
+              borderWidth: thick ? 2 : 1,
+              borderColor: ring,
+              // One point less padding while the border is 2 pt keeps the text from shifting.
+              paddingLeft: thick ? spacing.md - 1 : spacing.md,
+              paddingRight: trailingAccessory ? 54 : thick ? spacing.md - 1 : spacing.md,
+              paddingVertical: thick ? 0 : 1,
+              backgroundColor: colors.surface,
+              color: colors.textPrimary,
+              opacity: editable ? 1 : 0.6,
+            },
+          ]}
+        />
+        {trailingAccessory ? (
+          <View
+            style={{ position: 'absolute', right: 6, top: 0, bottom: 0, justifyContent: 'center' }}
+          >
+            {trailingAccessory}
+          </View>
+        ) : null}
+      </View>
+      {!error && hint ? (
+        <DayText variant="caption" color="textTertiary">
+          {hint}
+        </DayText>
+      ) : null}
       {error ? (
         <View
           accessible
           accessibilityRole="alert"
-          accessibilityLabel={error}
+          accessibilityLabel={`${errorPrefix}${error}`}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
         >
           <Icon name="alert" size={16} strokeWidth={2} color="danger" />
           <DayText variant="buttonCompact" color="danger" style={{ flexShrink: 1 }}>
-            {error}
+            {`${errorPrefix}${error}`}
           </DayText>
         </View>
       ) : null}

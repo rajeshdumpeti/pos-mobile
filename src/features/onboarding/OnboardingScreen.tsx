@@ -1,7 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { AppText, Button, Card, Screen } from '@/design-system';
+import {
+  Banner,
+  Button,
+  Chip,
+  CoachCard,
+  DayPressable,
+  DayText,
+  SunArcMark,
+} from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { routes } from '@/navigation';
 import { useOnboarding } from './useOnboarding';
@@ -25,7 +42,7 @@ const label = (value: string) =>
 export function OnboardingScreen() {
   const submitting = useRef(false);
   const hydrated = useRef(false);
-  const theme = useTheme(),
+  const { daylight } = useTheme(),
     router = useRouter(),
     { query, save, complete, failure, reviewRequired, acknowledgeReview } = useOnboarding();
   const [step, setStep] = useState(0);
@@ -108,20 +125,31 @@ export function OnboardingScreen() {
   }, [step]);
   if (query.isPending)
     return (
-      <Screen scroll={false}>
+      <SafeAreaView
+        edges={['top', 'bottom']}
+        style={{ flex: 1, backgroundColor: daylight.colors.background }}
+      >
         <View style={styles.center}>
-          <ActivityIndicator color={theme.colors.accentPrimary} />
-          <AppText>Restoring your setup…</AppText>
+          <ActivityIndicator color={daylight.colors.accent} />
+          <DayText>Restoring your setup…</DayText>
         </View>
-      </Screen>
+      </SafeAreaView>
     );
   if (query.isError || !query.data)
     return (
-      <Screen>
-        <AppText variant="title">Setup is temporarily unavailable</AppText>
-        <AppText color="secondary">Your choices remain unchanged.</AppText>
-        <Button label="Try again" onPress={() => query.refetch()} />
-      </Screen>
+      <SafeAreaView
+        edges={['top', 'bottom']}
+        style={{ flex: 1, backgroundColor: daylight.colors.background }}
+      >
+        <View style={{ padding: 22, gap: 14, flex: 1, justifyContent: 'center' }}>
+          <SunArcMark width={96} />
+          <DayText variant="title" accessibilityRole="header">
+            Setup is temporarily unavailable
+          </DayText>
+          <DayText color="textSecondary">Your choices remain unchanged.</DayText>
+          <Button label="Try again" onPress={() => query.refetch()} />
+        </View>
+      </SafeAreaView>
     );
   const data = query.data,
     busy = save.isPending || complete.isPending;
@@ -202,170 +230,205 @@ export function OnboardingScreen() {
             ? data.configuration.notification_identifiers
             : [];
   return (
-    <Screen
-      keyboardSafe={step === 4}
-      contentContainerStyle={{ paddingBottom: theme.spacing.xl }}
+    <SafeAreaView
+      edges={['top', 'bottom']}
       testID="onboarding-screen"
+      style={{ flex: 1, backgroundColor: daylight.colors.background }}
     >
-      <View
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel={`Step ${step + 1} of 8`}
-        accessibilityValue={{ min: 1, max: 8, now: step + 1, text: `Step ${step + 1} of 8` }}
-        style={styles.progress}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' && step === 4 ? 'padding' : undefined}
       >
-        {titles.map((_, i) => (
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingBottom: 24, gap: 14 }}
+        >
           <View
-            key={i}
-            style={[
-              styles.segment,
-              { backgroundColor: i <= step ? theme.colors.accentPrimary : theme.colors.divider },
-            ]}
-          />
-        ))}
-      </View>
-      <View style={styles.heading}>
-        <AppText variant="heading" accessibilityRole="header">
-          {titles[step]}
-        </AppText>
-        <AppText color="secondary">{copy[step]}</AppText>
-      </View>
-      {options.map((value) => {
-        const selected =
-          step === 2
-            ? priorities.includes(value as Priority)
-            : step === 3
-              ? integrations[value] === 'interested'
-              : notifications[value] === 'enabled';
-        return (
-          <Pressable
-            key={value}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: selected }}
-            onPress={() => {
-              if (step === 2) toggle(value as Priority);
-              if (step === 3)
-                setIntegrations((current) => ({
-                  ...current,
-                  [value]: selected ? 'deferred' : 'interested',
-                }));
-              if (step === 5)
-                setNotifications((current) => ({
-                  ...current,
-                  [value]: selected ? 'deferred' : 'enabled',
-                }));
-            }}
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={`Step ${step + 1} of 8`}
+            accessibilityValue={{ min: 1, max: 8, now: step + 1, text: `Step ${step + 1} of 8` }}
+            style={[styles.progress, { marginTop: 12 }]}
           >
-            <Card
-              style={{
-                borderColor: selected ? theme.colors.accentPrimary : theme.colors.borderDefault,
-                borderWidth: 1,
-              }}
+            {titles.map((_, i) => (
+              <View
+                key={i}
+                style={[
+                  styles.segment,
+                  { backgroundColor: i <= step ? daylight.colors.accent : daylight.colors.track },
+                ]}
+              />
+            ))}
+          </View>
+          {(step === 0 || step === 7) && (
+            <View style={{ alignItems: 'center', paddingTop: 24 }}>
+              <SunArcMark width={step === 0 ? 170 : 140} sunAt={step === 0 ? 0.3 : 0.5} />
+            </View>
+          )}
+          <View
+            style={[
+              styles.heading,
+              { alignItems: step === 0 || step === 7 ? 'center' : 'flex-start' },
+            ]}
+          >
+            <DayText
+              variant="title"
+              accessibilityRole="header"
+              style={{ textAlign: step === 0 || step === 7 ? 'center' : 'left' }}
             >
-              <View style={styles.row}>
-                <AppText variant="label">{label(value)}</AppText>
-                <AppText color={selected ? 'accent' : 'muted'}>
-                  {selected ? 'Selected' : 'Optional'}
-                </AppText>
+              {titles[step]}
+            </DayText>
+            {step === 6 ? null : (
+              <DayText
+                variant="bodyLarge"
+                color="textSecondary"
+                style={{ textAlign: step === 0 || step === 7 ? 'center' : 'left' }}
+              >
+                {copy[step]}
+              </DayText>
+            )}
+          </View>
+          {step === 6 && <CoachCard variant="learning" headline={copy[6] ?? ''} reason="" />}
+          {options.map((value) => {
+            const selected =
+              step === 2
+                ? priorities.includes(value as Priority)
+                : step === 3
+                  ? integrations[value] === 'interested'
+                  : notifications[value] === 'enabled';
+            return (
+              <DayPressable
+                key={value}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: selected }}
+                onPress={() => {
+                  if (step === 2) toggle(value as Priority);
+                  if (step === 3)
+                    setIntegrations((current) => ({
+                      ...current,
+                      [value]: selected ? 'deferred' : 'interested',
+                    }));
+                  if (step === 5)
+                    setNotifications((current) => ({
+                      ...current,
+                      [value]: selected ? 'deferred' : 'enabled',
+                    }));
+                }}
+                style={({ pressed }) => ({
+                  minHeight: 64,
+                  justifyContent: 'center',
+                  paddingHorizontal: 16,
+                  paddingVertical: 12,
+                  borderRadius: daylight.radii.card,
+                  borderWidth: selected ? 2 : 1,
+                  borderColor: selected ? daylight.colors.ink : daylight.colors.border,
+                  backgroundColor: selected ? daylight.colors.accentSoft : daylight.colors.surface,
+                  opacity: pressed ? 0.85 : 1,
+                })}
+              >
+                <View style={styles.row}>
+                  <DayText variant="label">{label(value)}</DayText>
+                  <DayText variant="caption" color={selected ? 'accentStrong' : 'textTertiary'}>
+                    {selected ? 'Selected' : 'Optional'}
+                  </DayText>
+                </View>
+              </DayPressable>
+            );
+          })}
+          {step === 4 && (
+            <>
+              <DayText variant="label">Unit system</DayText>
+              <View style={styles.wrap}>
+                {data.configuration.unit_systems.map((v) => (
+                  <Chip key={v} label={label(v)} selected={unit === v} onPress={() => setUnit(v)} />
+                ))}
               </View>
-            </Card>
-          </Pressable>
-        );
-      })}
-      {step === 4 && (
-        <>
-          <AppText variant="label">Unit system</AppText>
-          <View style={styles.row}>
-            {data.configuration.unit_systems.map((v) => (
-              <Button
-                key={v}
-                label={label(v)}
-                variant={unit === v ? 'primary' : 'secondary'}
-                accessibilityState={{ selected: unit === v }}
-                onPress={() => setUnit(v)}
-              />
-            ))}
-          </View>
-          <AppText variant="label">Currency</AppText>
-          <View style={styles.wrap}>
-            {data.configuration.currencies.map((v) => (
-              <Button
-                key={v}
-                label={v}
-                variant={currency === v ? 'primary' : 'secondary'}
-                accessibilityState={{ selected: currency === v }}
-                onPress={() => setCurrency(v)}
-              />
-            ))}
-          </View>
-          <AppText color="secondary">Goals are optional and can be added later.</AppText>
-          <AppText color="secondary">
-            These are targets you define, not medical or financial advice.
-          </AppText>
-          {unit && currency && (
-            <GoalsFields
-              supported={data.configuration.optional_goal_fields}
-              draft={goalDraft}
-              errors={goalErrors}
-              unit={unit}
-              currency={currency}
-              disabled={busy}
-              onChange={(field, value) => {
-                setGoalDraft((current) => ({ ...current, [field]: value }));
-                setGoalErrors((current) => ({ ...current, [field]: undefined }));
-              }}
-            />
+              <DayText variant="label">Currency</DayText>
+              <View style={styles.wrap}>
+                {data.configuration.currencies.map((v) => (
+                  <Chip
+                    key={v}
+                    label={v}
+                    selected={currency === v}
+                    onPress={() => setCurrency(v)}
+                  />
+                ))}
+              </View>
+              <DayText color="textSecondary">Goals are optional and can be added later.</DayText>
+              <DayText color="textSecondary">
+                These are targets you define, not medical or financial advice.
+              </DayText>
+              {unit && currency && (
+                <GoalsFields
+                  supported={data.configuration.optional_goal_fields}
+                  draft={goalDraft}
+                  errors={goalErrors}
+                  unit={unit}
+                  currency={currency}
+                  disabled={busy}
+                  onChange={(field, value) => {
+                    setGoalDraft((current) => ({ ...current, [field]: value }));
+                    setGoalErrors((current) => ({ ...current, [field]: undefined }));
+                  }}
+                />
+              )}
+            </>
           )}
-        </>
-      )}
-      <View style={styles.spacer} />
-      {failure && (
-        <View accessibilityRole="alert">
-          <AppText color="danger">{failure.message}</AppText>
-          {failure.retryAfterSeconds && (
-            <AppText color="secondary">
-              Try again in about {failure.retryAfterSeconds} seconds.
-            </AppText>
+          <View style={styles.spacer} />
+          {failure && (
+            <View style={{ gap: 8 }}>
+              <Banner variant="error" alert message={failure.message} />
+              {failure.retryAfterSeconds ? (
+                <DayText color="textSecondary">
+                  Try again in about {failure.retryAfterSeconds} seconds.
+                </DayText>
+              ) : null}
+              {reviewRequired && (
+                <Button
+                  label="I reviewed the refreshed setup"
+                  variant="secondary"
+                  onPress={acknowledgeReview}
+                />
+              )}
+            </View>
           )}
-          {reviewRequired && (
+          <Button
+            label={step === 7 ? 'Enter POS' : 'Continue'}
+            loading={busy}
+            disabled={
+              (step === 2 && !priorities.length) ||
+              (step === 4 && (!unit || !currency)) ||
+              failure?.kind === 'forbidden' ||
+              (step === 7 && !data.requirements.ready_to_complete)
+            }
+            onPress={() => void next()}
+          />
+          {(step === 3 || step === 5) && (
             <Button
-              label="I reviewed the refreshed setup"
-              variant="secondary"
-              onPress={acknowledgeReview}
+              label="Skip for now"
+              variant="text"
+              disabled={busy}
+              onPress={() => void skip()}
             />
           )}
-        </View>
-      )}
-      <Button
-        label={step === 7 ? 'Enter POS' : 'Continue'}
-        loading={busy}
-        disabled={
-          (step === 2 && !priorities.length) ||
-          (step === 4 && (!unit || !currency)) ||
-          failure?.kind === 'forbidden' ||
-          (step === 7 && !data.requirements.ready_to_complete)
-        }
-        onPress={() => void next()}
-      />
-      {(step === 3 || step === 5) && (
-        <Button label="Skip for now" variant="ghost" disabled={busy} onPress={() => void skip()} />
-      )}
-      {step > 0 && step < 7 && (
-        <Button
-          label="Back"
-          variant="ghost"
-          disabled={busy}
-          onPress={() => setStep((v) => v - 1)}
-        />
-      )}
-    </Screen>
+          {step > 0 && step < 7 && (
+            <Button
+              label="Back"
+              variant="text"
+              disabled={busy}
+              onPress={() => setStep((v) => v - 1)}
+            />
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   progress: { flexDirection: 'row', gap: 4 },
-  segment: { height: 3, flex: 1, borderRadius: 99 },
-  heading: { gap: 8, marginVertical: 20 },
+  segment: { height: 4, flex: 1, borderRadius: 99 },
+  heading: { gap: 10, marginVertical: 12 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   spacer: { flex: 1, minHeight: 24 },

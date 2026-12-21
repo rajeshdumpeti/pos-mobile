@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AppText, Card } from '@/design-system';
+import { Banner, DayText } from '@/design-system/daylight';
+import { useTheme } from '@/design-system/theme';
 import { AuthScaffold } from '../components/AuthScaffold';
 import { AuthAction } from '../components/AuthAction';
 import {
@@ -9,6 +10,7 @@ import {
   type ForgotPasswordFormValues,
 } from '../forms';
 import { useAuthSubmissionIntent, type AuthSubmissionHandler } from '../domain';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { routes } from '@/navigation/routes';
 import { useForgotPasswordController } from '../integration';
@@ -28,6 +30,7 @@ export function ForgotPasswordScreen({
     defaultValues: { email: '' },
   });
   const submit = useAuthSubmissionIntent(onSubmitIntent);
+  const { daylight } = useTheme();
   return (
     <AuthScaffold
       modal
@@ -47,15 +50,21 @@ export function ForgotPasswordScreen({
         />
       }
     >
-      {failureMessage ? (
-        <AppText accessibilityRole="alert" color="danger">
-          {failureMessage}
-        </AppText>
-      ) : null}
+      {failureMessage ? <Banner variant="error" alert message={failureMessage} /> : null}
       <ControlledEmailField control={form.control} name="email" editable={!submitting} />
-      <Card>
-        <AppText color="secondary">If that address is eligible, instructions will be sent.</AppText>
-      </Card>
+      <View
+        style={{
+          padding: 16,
+          borderRadius: daylight.radii.card,
+          borderWidth: 1,
+          borderColor: daylight.colors.border,
+          backgroundColor: daylight.colors.surface,
+        }}
+      >
+        <DayText color="textSecondary">
+          If that address is eligible, instructions will be sent.
+        </DayText>
+      </View>
     </AuthScaffold>
   );
 }

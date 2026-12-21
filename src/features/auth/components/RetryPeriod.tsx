@@ -1,17 +1,28 @@
-import { AppText, Card, Stack } from '@/design-system';
+import { View } from 'react-native';
+import { DayText } from '@/design-system/daylight';
+import { useTheme } from '@/design-system/theme';
 
 export function RetryPeriod() {
+  const { daylight } = useTheme();
   return (
-    <Card>
-      <Stack align="center" gap="xs">
-        <AppText variant="label">Retry period</AppText>
-        <AppText accessibilityLabel="Retry time unavailable" variant="title" color="accent">
-          — : —
-        </AppText>
-        <AppText variant="caption" color="secondary">
-          Please wait before trying again.
-        </AppText>
-      </Stack>
-    </Card>
+    <View
+      style={{
+        alignItems: 'center',
+        gap: 8,
+        padding: 20,
+        borderRadius: daylight.radii.card,
+        borderWidth: 1,
+        borderColor: daylight.colors.border,
+        backgroundColor: daylight.colors.surface,
+      }}
+    >
+      <DayText variant="label">Retry period</DayText>
+      <DayText accessibilityLabel="Retry time unavailable" variant="metric" color="accentStrong">
+        — : —
+      </DayText>
+      <DayText variant="caption" color="textSecondary">
+        Please wait before trying again.
+      </DayText>
+    </View>
   );
 }

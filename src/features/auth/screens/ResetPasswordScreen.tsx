@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AppText, Card } from '@/design-system';
+import { Banner } from '@/design-system/daylight';
 import { routes } from '@/navigation/routes';
 import { AuthAction } from '../components/AuthAction';
 import { PasswordProgress } from '../components/PasswordProgress';
@@ -59,17 +59,12 @@ export function ResetPasswordScreen({
       }
     >
       {!continuationAvailable && (
-        <Card>
-          <AppText color="secondary">
-            This reset link is unavailable. Return to Sign In and request a new link.
-          </AppText>
-        </Card>
+        <Banner
+          variant="notice"
+          message="This reset link is unavailable. Return to Sign In and request a new link."
+        />
       )}
-      {failureMessage ? (
-        <AppText accessibilityRole="alert" color="danger">
-          {failureMessage}
-        </AppText>
-      ) : null}
+      {failureMessage ? <Banner variant="error" alert message={failureMessage} /> : null}
       <ControlledPasswordField
         control={form.control}
         name="password"

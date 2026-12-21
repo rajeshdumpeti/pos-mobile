@@ -270,3 +270,14 @@ permission and Profile are built only from `src/design-system/daylight/`. Added 
 `ErrorState`, and the old `BottomSheet` look. The notification permission screen has no entry point;
 in a dev build open `pos:///dev/notification-permission-preview?state=denied` (states: not-asked,
 granted, provisional, ephemeral, denied, unsupported, busy, failed).
+
+## Account and onboarding (RD-M4)
+
+Welcome, Sign in, Create account, Verify email, the password reset screens, the three auth state
+screens and Onboarding are built only from `src/design-system/daylight/`. `AuthScaffold` is now a
+Daylight page (round Back or Close, optional sun mark). `TextField` gained `trailingAccessory`
+(show/hide password), `errorPrefix` (the existing "Error: " wording) and `hint`. Removed:
+`Checkbox`, `Divider`, `IconButton`, `TextInput`, the old `Skeleton` and `EmptyState`, and the
+illustration set. Still used by five non-account screens: `AppText`, `Button`, `Card`, `Screen`,
+`Stack` (RD-M5). The offline, security and too-many-attempts screens have no entry point; in a dev
+build open the gallery section "Previews" or `pos:///dev/auth-states-preview?state=offline`.

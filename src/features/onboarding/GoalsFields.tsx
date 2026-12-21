@@ -1,5 +1,5 @@
 import React from 'react';
-import { TextInput } from '@/design-system';
+import { TextField } from '@/design-system/daylight';
 import type { Currency, UnitSystem } from './types';
 import { goalLabels, goalUnit, type GoalDraft, type GoalErrors, type GoalField } from './goals';
 
@@ -23,11 +23,12 @@ export function GoalsFields({
   return (
     <>
       {supported.map((field) => (
-        <TextInput
+        <TextField
           key={field}
           label={goalLabels[field]}
           accessibilityLabel={goalLabels[field]}
           hint={`${goalUnit(field, unit, currency) ?? 'Optional'} · Optional`}
+          errorPrefix="Error: "
           error={errors[field]}
           value={draft[field] ?? ''}
           onChangeText={(value) => onChange(field, value)}
@@ -42,7 +43,7 @@ export function GoalsFields({
               ? 'number-pad'
               : 'decimal-pad'
           }
-          disabled={disabled}
+          editable={!disabled}
         />
       ))}
     </>

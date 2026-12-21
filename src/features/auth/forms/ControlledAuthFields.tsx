@@ -1,9 +1,9 @@
 import React from 'react';
 import { Control, Controller, FieldPath, FieldValues } from 'react-hook-form';
 
-import { TextInput, TextInputProps } from '@/design-system';
+import { TextField } from '@/design-system/daylight';
 
-import { EmailField, PasswordField } from '../components/AuthFields';
+import { EmailField, PasswordField, type AuthTextFieldProps } from '../components/AuthFields';
 import { CodeEntry } from '../components/CodeEntry';
 
 type ControlledFieldProps<TValues extends FieldValues> = {
@@ -17,15 +17,16 @@ export function ControlledTextField<TValues extends FieldValues>({
   label,
   ...props
 }: ControlledFieldProps<TValues> &
-  Omit<TextInputProps, 'value' | 'onChangeText' | 'onBlur' | 'error'>) {
+  Omit<AuthTextFieldProps, 'value' | 'onChangeText' | 'onBlur' | 'error'>) {
   return (
     <Controller
       control={control}
       name={name}
       render={({ field, fieldState }) => (
-        <TextInput
+        <TextField
           {...props}
-          ref={field.ref}
+          inputRef={field.ref}
+          errorPrefix="Error: "
           label={label}
           accessibilityLabel={label}
           accessibilityHint="Required"
@@ -44,7 +45,7 @@ export function ControlledEmailField<TValues extends FieldValues>({
   name,
   ...props
 }: ControlledFieldProps<TValues> &
-  Omit<TextInputProps, 'value' | 'onChangeText' | 'onBlur' | 'error' | 'label'>) {
+  Omit<AuthTextFieldProps, 'value' | 'onChangeText' | 'onBlur' | 'error' | 'label'>) {
   return (
     <Controller
       control={control}
@@ -71,7 +72,7 @@ export function ControlledPasswordField<TValues extends FieldValues>({
   label,
   ...props
 }: ControlledFieldProps<TValues> &
-  Omit<TextInputProps, 'value' | 'onChangeText' | 'onBlur' | 'error'>) {
+  Omit<AuthTextFieldProps, 'value' | 'onChangeText' | 'onBlur' | 'error'>) {
   return (
     <Controller
       control={control}

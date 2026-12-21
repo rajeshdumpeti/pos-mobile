@@ -1,4 +1,4 @@
-import { Button, ButtonProps } from '@/design-system/components';
+import { Button, type ButtonProps } from '@/design-system/daylight';
 
 // An absent callback is an unavailable presentation boundary, never a mock mutation.
 export function AuthAction({ onPress, loading, ...props }: ButtonProps) {

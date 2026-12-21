@@ -1,7 +1,7 @@
 import { PropsWithChildren, ReactNode } from 'react';
-import { useWindowDimensions, View } from 'react-native';
-import { AppText, IconButton, Screen, Stack } from '@/design-system';
-import { IllustrationFrame, IllustrationRole } from '@/design-system/illustrations';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { DayText, RoundButton, SunArcMark } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { routes } from '@/navigation/routes';
 import type { SafeFallbackRoute } from '@/navigation/routes';
@@ -11,7 +11,7 @@ import { AuthEntrance } from './AuthEntrance';
 export function AuthScaffold({
   title,
   subtitle,
-  illustration,
+  mark = false,
   welcome = false,
   modal = false,
   children,
@@ -21,91 +21,89 @@ export function AuthScaffold({
 }: PropsWithChildren<{
   title: string;
   subtitle: string;
-  illustration?: IllustrationRole;
+  /** Draws the sun and arch (decorative) above the title. */
+  mark?: boolean;
   welcome?: boolean;
   modal?: boolean;
   footer?: ReactNode;
   backFallback?: SafeFallbackRoute;
   onBack?: () => void;
 }>) {
-  const theme = useTheme();
+  const { daylight } = useTheme();
   const { backOrReplace, dismissOrReplace } = useSafeNavigation();
-  const { width } = useWindowDimensions();
-  // Cap reading width on tablets; shrink artwork before it can crowd narrow phones.
-  const contentWidth = Math.min(width - theme.spacing.xl * 2, theme.spacing.huge * 10);
-  const artSize = Math.max(
-    theme.spacing.huge,
-    Math.min(contentWidth - theme.spacing.xl * 2, theme.spacing.huge * (welcome ? 6 : 4)),
-  );
+  const centered = mark || welcome;
   return (
-    <Screen keyboardSafe testID="auth-scaffold" contentContainerStyle={{ flexGrow: 1 }}>
-      <View
-        style={{
-          width: '100%',
-          maxWidth: theme.spacing.huge * 10,
-          alignSelf: 'center',
-          flexGrow: 1,
-          gap: theme.spacing.xl,
-        }}
+    <SafeAreaView
+      edges={['top', 'bottom']}
+      testID="auth-scaffold"
+      style={{ flex: 1, backgroundColor: daylight.colors.background }}
+    >
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {!welcome && (
-          <View style={{ alignSelf: 'flex-start' }}>
-            <IconButton
-              icon={modal ? 'close' : 'back'}
-              accessibilityLabel={modal ? 'Close' : 'Back'}
-              onPress={() => {
-                onBack?.();
-                const fallback = backFallback ?? (modal ? routes.auth.signIn : routes.auth.welcome);
-                if (modal) {
-                  dismissOrReplace(fallback);
-                } else {
-                  backOrReplace(fallback);
-                }
-              }}
-            />
-          </View>
-        )}
-        <AuthEntrance>
-          <Stack gap="xl">
-            {welcome && (
-              <AppText variant="caption" color="accent" style={{ textAlign: 'center' }}>
-                PERSONAL OPERATING SYSTEM
-              </AppText>
-            )}
-            {illustration && (
-              <AuthEntrance artwork>
-                <IllustrationFrame
-                  role={illustration}
-                  decorative
-                  size={artSize}
-                  testID={`auth-illustration-${illustration}`}
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingBottom: 16 }}
+        >
+          <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center', flexGrow: 1, gap: 22 }}>
+            {!welcome && (
+              <View style={{ alignSelf: modal ? 'flex-end' : 'flex-start', paddingTop: 8 }}>
+                <RoundButton
+                  icon={modal ? 'close' : 'back'}
+                  tone={modal ? 'soft' : 'outlined'}
+                  accessibilityLabel={modal ? 'Close' : 'Back'}
+                  onPress={() => {
+                    onBack?.();
+                    const fallback =
+                      backFallback ?? (modal ? routes.auth.signIn : routes.auth.welcome);
+                    if (modal) dismissOrReplace(fallback);
+                    else backOrReplace(fallback);
+                  }}
                 />
-              </AuthEntrance>
+              </View>
             )}
-            <Stack gap="sm">
-              <AppText
-                accessibilityRole="header"
-                variant={welcome ? 'display' : 'heading'}
-                style={{ textAlign: illustration ? 'center' : 'left' }}
-              >
-                {title}
-              </AppText>
-              <AppText color="secondary" style={{ textAlign: illustration ? 'center' : 'left' }}>
-                {subtitle}
-              </AppText>
-            </Stack>
-            {children}
-          </Stack>
-        </AuthEntrance>
-        {footer && (
-          <View
-            testID="auth-footer"
-            style={{ marginTop: 'auto', paddingTop: theme.spacing.xl, gap: theme.spacing.sm }}
-          >
-            {footer}
+            <AuthEntrance>
+              <View style={{ gap: 22, paddingTop: welcome ? 40 : 0 }}>
+                {welcome && (
+                  <DayText variant="overline" color="accentStrong" style={{ textAlign: 'center' }}>
+                    PERSONAL OPERATING SYSTEM
+                  </DayText>
+                )}
+                {mark && (
+                  <AuthEntrance artwork>
+                    <View style={{ alignItems: 'center' }}>
+                      <SunArcMark width={welcome ? 190 : 110} testID="auth-mark" />
+                    </View>
+                  </AuthEntrance>
+                )}
+                <View style={{ gap: 10 }}>
+                  <DayText
+                    accessibilityRole="header"
+                    variant={welcome ? 'display' : 'title'}
+                    style={{ textAlign: centered ? 'center' : 'left' }}
+                  >
+                    {title}
+                  </DayText>
+                  <DayText
+                    variant="bodyLarge"
+                    color="textSecondary"
+                    style={{ textAlign: centered ? 'center' : 'left' }}
+                  >
+                    {subtitle}
+                  </DayText>
+                </View>
+                {children}
+              </View>
+            </AuthEntrance>
+            {footer && (
+              <View testID="auth-footer" style={{ marginTop: 'auto', paddingTop: 22, gap: 10 }}>
+                {footer}
+              </View>
+            )}
           </View>
-        )}
-      </View>
-    </Screen>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

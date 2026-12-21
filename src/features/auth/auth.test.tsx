@@ -1,5 +1,10 @@
 import React from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, ScrollView } from 'react-native';
+import {
+  AccessibilityInfo,
+  KeyboardAvoidingView,
+  ScrollView,
+  StyleSheet as RNStyleSheet,
+} from 'react-native';
 import { act, fireEvent, render, renderHook, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -189,9 +194,7 @@ test('Welcome exposes exactly the two approved actions and destinations', async 
   const view = render(wrap(<Welcome />));
   const welcomeCta = view.getByRole('button', { name: 'Continue with Email' });
   expect(welcomeCta).toBeEnabled();
-  expect(welcomeCta).toHaveStyle({
-    backgroundColor: createTheme('light').colors.accentPrimary,
-  });
+  expect(welcomeCta).toHaveStyle({ backgroundColor: createTheme('light').daylight.colors.ink });
   expect(view.getAllByRole('button')).toHaveLength(2);
   fireEvent.press(welcomeCta);
   expect(mockPush).toHaveBeenCalledWith('/(auth)/sign-in');
@@ -224,9 +227,7 @@ test('password visibility control has an inset trailing margin and back uses an 
   await awaitRegistrationPolicy();
   const eye = view.getAllByRole('switch', { name: 'Password visibility' })[0];
   expect(eye).toBeTruthy();
-  expect(view.getAllByLabelText('Password')[0]).toHaveStyle({
-    paddingRight: createTheme('light').controlSizes.inputHeight + createTheme('light').spacing.sm,
-  });
+  expect(view.getAllByLabelText('Password')[0]).toHaveStyle({ paddingRight: 54 });
   await act(async () => {});
 });
 test('one accessible code input preserves zeroes, filters paste and supports deletion', async () => {
@@ -240,24 +241,18 @@ test('one accessible code input preserves zeroes, filters paste and supports del
   fireEvent(input, 'focus');
   expect(
     view.getByTestId('code-cell-5', { includeHiddenElements: true }).props.style.borderColor,
-  ).toBe(createTheme('light').colors.focusRing);
+  ).toBe(createTheme('light').daylight.colors.accent);
   fireEvent.changeText(input, '');
   expect(input.props.accessibilityValue.text).toBe('0 of 6 digits entered');
   await act(async () => {});
 });
-test('scaffold uses semantic surface and central registry role', async () => {
-  const view = render(
-    wrap(<AuthScaffold title="Example" subtitle="Description" illustration="offline" />, 'dark'),
-  );
-  expect(view.getByTestId('auth-scaffold').props.style.backgroundColor).toBe(
-    createTheme('dark').colors.backgroundPrimary,
+test('scaffold uses the Daylight surface and a decorative sun mark', async () => {
+  const view = render(wrap(<AuthScaffold title="Example" subtitle="Description" mark />, 'dark'));
+  expect(RNStyleSheet.flatten(view.getByTestId('auth-scaffold').props.style).backgroundColor).toBe(
+    createTheme('dark').daylight.colors.background,
   );
   expect(
-    view.getByTestId('auth-illustration-offline', { includeHiddenElements: true }).props.style
-      .backgroundColor,
-  ).toBe(createTheme('dark').colors.accentSoft);
-  expect(
-    view.getByTestId('auth-illustration-offline', { includeHiddenElements: true }).props
+    view.getByTestId('auth-mark', { includeHiddenElements: true }).props
       .accessibilityElementsHidden,
   ).toBe(true);
   await act(async () => {});
@@ -267,7 +262,7 @@ test('input focus has a semantic ring and forms remain editable without submitti
   const email = view.getByLabelText('Email');
   fireEvent.changeText(email, '');
   fireEvent(email, 'focus', {});
-  expect(email).toHaveStyle({ borderColor: createTheme('light').colors.focusRing });
+  expect(email).toHaveStyle({ borderColor: createTheme('light').daylight.colors.accent });
   fireEvent.press(view.getByRole('button', { name: 'Sign In' }));
   expect(mockPush).not.toHaveBeenCalled();
   fireEvent.press(view.getByRole('button', { name: 'Forgot Password?' }));
@@ -404,12 +399,7 @@ test('disabled form actions have a visible semantic disabled treatment', async (
   const action = view.getByRole('button', { name: 'Sign In' });
   expect(action).toBeDisabled();
   expect(action).toHaveStyle({
-    backgroundColor: createTheme('light').colors.disabledSurface,
-    borderColor: createTheme('light').colors.disabledBorder,
-    borderWidth: 1,
-  });
-  expect(view.getAllByText('Sign In')[1]).toHaveStyle({
-    color: createTheme('light').colors.disabledContent,
+    backgroundColor: createTheme('light').daylight.colors.surfaceMuted,
   });
   await act(async () => {});
 });
@@ -436,11 +426,7 @@ test('Forgot Password request CTA is visible, locally email-gated, and never cal
   expect(action).toBeDisabled();
   fireEvent.changeText(email, 'tester@example.com');
   await waitFor(() => expect(action).toBeEnabled());
-  expect(action).toHaveStyle({
-    backgroundColor: createTheme('light').colors.accentPrimary,
-    borderColor: createTheme('light').colors.accentPrimary,
-    opacity: 1,
-  });
+  expect(action).toHaveStyle({ backgroundColor: createTheme('light').daylight.colors.ink });
   fireEvent.press(action);
   expect(mockPush).not.toHaveBeenCalled();
   expect(mockReplace).not.toHaveBeenCalled();
@@ -456,7 +442,7 @@ test('Sign In local validation gates its primary action without submitting', asy
   expect(action).toBeDisabled();
   fireEvent.changeText(view.getByLabelText('Email'), 'tester@example.com');
   await waitFor(() => expect(action).toBeEnabled());
-  expect(action).toHaveStyle({ backgroundColor: createTheme('light').colors.accentPrimary });
+  expect(action).toHaveStyle({ backgroundColor: createTheme('light').daylight.colors.ink });
   fireEvent.press(action);
   expect(mockPush).not.toHaveBeenCalled();
   expect(mockReplace).not.toHaveBeenCalled();
@@ -494,7 +480,7 @@ test('form CTA becomes the filled-board primary treatment only after local field
   fireEvent.changeText(view.getByLabelText('Password'), 'local-password-1');
   fireEvent.changeText(view.getByLabelText('Confirm password'), 'local-password-1');
   await waitFor(() => expect(action).toBeEnabled());
-  expect(action).toHaveStyle({ backgroundColor: createTheme('light').colors.accentPrimary });
+  expect(action).toHaveStyle({ backgroundColor: createTheme('light').daylight.colors.ink });
   fireEvent.press(action);
   expect(mockPush).not.toHaveBeenCalled();
   await act(async () => {});
