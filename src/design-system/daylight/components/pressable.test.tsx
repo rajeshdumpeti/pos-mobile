@@ -13,6 +13,11 @@ import { FloatingActions } from './FloatingActions';
 import { FloatingTabBar } from './FloatingTabBar';
 import { PlanCard } from './PlanCard';
 import { PlanRow } from './PlanRow';
+import { DateStrip } from './DateStrip';
+import { EmptyState } from './EmptyState';
+import { ListRow } from './ListRow';
+import { ScreenHeader } from './ScreenHeader';
+import { StateCard } from './StateCard';
 import { Toast } from './Toast';
 
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
@@ -54,10 +59,29 @@ describe.each(daylightModes)('no style functions reach Pressable, %s', (mode) =>
           announce={false}
         />
         <Toast visible duration={null} message="Toast" actionLabel="View" onAction={jest.fn()} />
+        <ScreenHeader
+          dateText="Date"
+          greeting="Greeting"
+          bellLabel="Bell"
+          profileLabel="Profile"
+          initial="R"
+          onBellPress={jest.fn()}
+          onProfilePress={jest.fn()}
+        />
+        <DateStrip
+          days={[{ key: 'a', weekday: 'Wed', day: '16', accessibilityLabel: 'Wednesday' }]}
+          selectedKey="a"
+          onSelect={jest.fn()}
+          onPrevious={jest.fn()}
+          onNext={jest.fn()}
+        />
+        <ListRow title="Row" trailing="chevron" onPress={jest.fn()} />
+        <StateCard title="State" body="Body" actionLabel="Retry" onAction={jest.fn()} />
+        <EmptyState title="Empty" body="Body" actionLabel="Add" onAction={jest.fn()} />
       </>,
       mode,
     );
-    expect(view.getAllByRole('button').length).toBeGreaterThan(10);
+    expect(view.getAllByRole('button').length).toBeGreaterThan(18);
     // DayPressable accepts a style function and resolves it; nothing else may carry one.
     const offenders = view.UNSAFE_root.findAll(
       (node) => node.type !== DayPressable && typeof node.props.style === 'function',

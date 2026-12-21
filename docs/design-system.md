@@ -222,7 +222,9 @@ src/design-system/daylight/
   motion/       duration/spring tokens, Reanimated helpers, useReducedMotion, useReduceTransparency, haptics
   icons/        Icon: the 26 Pro icons (+ chevDown) drawn with react-native-svg
   components/   Button, Chip, CoachCard, DaySummary, PlanRow, PlanCard, FloatingActions,
-                FloatingTabBar, Toast, Banner, Skeleton (+ DayText, CompletionCircle)
+                FloatingTabBar, Toast, Banner, Skeleton, TextField, DateStrip, DateTimePickerSheet,
+                ScreenHeader, ListRow/ListGroup, EmptyState, StateCard, ProgressBar, SunArcMark
+                (+ DayText, DayPressable, CompletionCircle)
 ```
 
 - **Tokens** reach components as `useTheme().daylight` (`colors`, `type`, `spacing`, `radii`,
@@ -244,6 +246,14 @@ src/design-system/daylight/
 - **BottomSheet** keeps its current look by default. `look="daylight"` opts in to the Daylight
   restyle; behavior is identical. Voice switches to it in RD-M3.
 - **Gallery** (`__DEV__` only): `pos://dev/component-gallery?mode=light|dark|both&section=<id>`.
-  Sections: tokens, buttons, coach, rows, navigation, feedback, sheet, icons.
+  Sections: tokens, buttons, forms, header, lists, coach, rows, states, navigation, feedback, sheet, icons.
+  Extra parameters: `y` scrolls, `open=1` opens the example sheet, `open=picker` opens the date picker
+  container, `focus=1` focuses the first text field.
 - **Native**: `expo-blur` (glass tab bar) needs a dev-client rebuild. The fonts are bundled JS
   assets and need no native change.
+
+## Daybreak icon and splash assets
+
+`assets/daybreak/` holds the Pro app icon (default, dark, tinted), the Android adaptive layers and the
+native splash marks, rendered from `assets/daybreak/source/*.svg` by `scripts/daybreak-assets.sh`. They
+are **not** wired into `app.json` yet; `assets/daybreak/README.md` lists what RD-M2 changes to use them.

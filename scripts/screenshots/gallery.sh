@@ -2,7 +2,7 @@
 # Component gallery screenshots (RD-M1): every section, light and dark, plus the open sheet.
 # Needs a booted simulator with the dev client, Metro running, the app signed in, and Maestro
 # (its openLink accepts the "Open in POS?" prompt that iOS shows for custom-scheme links).
-# The gallery is dev only: pos:///dev/component-gallery?mode=<light|dark|both>&section=<id>&y=<offset>&open=1
+# The gallery is dev only: pos:///dev/component-gallery?mode=<light|dark|both>&section=<id>&y=<offset>&open=<1|picker>&focus=1
 # (three slashes: with two, iOS reads "dev" as a host name and the route is not found).
 #
 #   [METRO_URL=http://127.0.0.1:8081] scripts/screenshots/gallery.sh <simulator-id> <output-dir>
@@ -17,13 +17,17 @@
 set -euo pipefail
 DEVICE="${1:?simulator id}"
 OUT="$(mkdir -p "${2:?output dir}" && cd "$2" && pwd)"
-SECTIONS="${SECTIONS-tokens buttons coach rows navigation feedback sheet icons}"
+SECTIONS="${SECTIONS-tokens buttons forms header lists coach rows states navigation feedback sheet icons}"
 MODES="${MODES:-light dark}"
 # Scroll offsets (points) per section; a trailing page past the end of the content is dropped.
 offsets_for() {
   case "$1" in
     tokens) echo "0 640 1280 1920 2560 3200" ;;
     buttons) echo "0 640 1280" ;;
+    forms) echo "0 640 1280 1920" ;;
+    header) echo "0" ;;
+    lists) echo "0 640 1280 1920" ;;
+    states) echo "0 640" ;;
     coach) echo "0 640 1280 1920 2560" ;;
     rows) echo "0 640 1280" ;;
     navigation) echo "0 640 1280" ;;
@@ -74,6 +78,8 @@ for mode in $MODES; do
         page=$((page + 1))
       done
     done
+    step "mode=$mode&section=forms&focus=1" "gallery--forms-focus--00--$mode" 3500
+    step "mode=$mode&section=forms&open=picker" "gallery--picker-open--00--$mode" 4000 "Choose Plan date"
     step "mode=$mode&section=sheet&open=1" "gallery--sheet-open--00--$mode" 4000 "Add a task by voice"
   } > "$flow"
   maestro --device "$DEVICE" test "$flow" --test-output-dir "$WORK/out-$mode"

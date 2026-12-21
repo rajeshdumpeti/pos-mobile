@@ -100,3 +100,21 @@ Changes from the draft: the icon set is now in M1 (D10). Two shades differ from 
 - [x] No `FI-COPY` item changes.
 - [x] Full suite and journeys pass (see the report).
 - [x] Gallery screenshots light and dark (see the report).
+
+## Addendum: the missing Pro components (RD-M1 completion)
+
+Added after the first review, from `pro/png` and `pro/source`. Still no screen change: nothing imports them but the gallery.
+
+| New component            | Pro picture                                         | Later screens that use it                 | Replaces                                        |
+| ------------------------ | --------------------------------------------------- | ----------------------------------------- | ----------------------------------------------- |
+| `TextField`              | `pro-11-plan--04`, `--05`                           | item form, sign in, create account, reset | `components/TextInput.tsx`                      |
+| `DateStrip`              | `pro-11-plan--01`                                   | Plan                                      | the current date row                            |
+| `DateTimePickerSheet`    | `pro-11-plan--03`                                   | Plan, item form                           | the picker modal container (native picker kept) |
+| `ScreenHeader`           | `pro-10-today--01`, `--06`                          | Today                                     | `features/app-shell/ShellHeader.tsx` on Today   |
+| `ListRow`, `ListGroup`   | `pro-13-everyday--02`, `--05`                       | Notifications, Profile, score breakdown   | inbox and profile rows                          |
+| `EmptyState`             | `pro-13-everyday--03`                               | Notifications, empty Today and Plan       | `components/EmptyState.tsx`                     |
+| `StateCard`              | `pro-10-today--06`, `--07`                          | Today and Plan error and timezone states  | `components/ErrorState.tsx`                     |
+| `ProgressBar`            | `pro-10-today--08`                                  | score breakdown                           | `ScoreBreakdown` bar                            |
+| Daybreak icon and splash | `pro-00-direction-icon--board`, `pro-01-launch--01` | RD-M2 launch                              | `assets/brand/*` (deleted in RD-M5)             |
+
+Copy that differs from a picture on purpose: the state card's support line shows the existing "Support ID: <id>" text (FI-X-11), not the picture's "Reference:". Nothing was deleted in RD-M1.
