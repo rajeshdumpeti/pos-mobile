@@ -1,5 +1,6 @@
+import RNDateTimePicker from '@react-native-community/datetimepicker';
 import { useLocalSearchParams } from 'expo-router';
-import React, { useState, type ReactNode } from 'react';
+import React, { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { BottomSheet } from '@/design-system/components/BottomSheet';
@@ -8,6 +9,17 @@ import {
   Button,
   Chip,
   CoachCard,
+  CompletionCircle,
+  DateStrip,
+  DateTimePickerSheet,
+  EmptyState,
+  ListGroup,
+  ListRow,
+  ProgressBar,
+  ScreenHeader,
+  StateCard,
+  TextField,
+  type DateStripDay,
   DaySummary,
   DayText,
   daylightDuration,
@@ -594,11 +606,300 @@ function FeedbackSection() {
   );
 }
 
+function HeaderSection() {
+  const { daylight } = useTheme();
+  return (
+    <View style={{ gap: daylight.spacing.lg }}>
+      <Block title="Screen header · status and unread">
+        <ScreenHeader
+          dateText="Wednesday, Dec 16"
+          greeting="Good afternoon, Razz"
+          statusText="On track"
+          bellLabel="Open Notifications, 2 unread"
+          hasUnread
+          profileLabel="Open Profile"
+          initial="R"
+          onBellPress={() => undefined}
+          onProfilePress={() => undefined}
+        />
+      </Block>
+      <Block title="Screen header · nothing unread, no status">
+        <ScreenHeader
+          dateText="Wednesday, Dec 16"
+          greeting="Good afternoon, Razz"
+          bellLabel="Open Notifications"
+          profileLabel="Open Profile"
+          initial="R"
+          onBellPress={() => undefined}
+          onProfilePress={() => undefined}
+        />
+      </Block>
+      <Block title="Screen header · short greeting">
+        <ScreenHeader
+          dateText="Wednesday, Dec 16"
+          greeting="Good evening"
+          statusText="On track"
+          bellLabel="Open Notifications, 1 unread"
+          hasUnread
+          profileLabel="Open Profile"
+          initial="Q"
+        />
+      </Block>
+    </View>
+  );
+}
+
+function addDays(base: Date, days: number) {
+  const next = new Date(base);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function FormsSection() {
+  const { daylight } = useTheme();
+  const params = useLocalSearchParams<{ focus?: string; open?: string }>();
+  const [title, setTitle] = useState('Client call');
+  const [empty, setEmpty] = useState('');
+  const [weekStart, setWeekStart] = useState(16);
+  const [selected, setSelected] = useState('17');
+  const [pickerOpen, setPickerOpen] = useState(params.open === 'picker');
+  // The URL can ask for the picker while this section is already showing.
+  useEffect(() => {
+    if (params.open === 'picker') setPickerOpen(true);
+  }, [params.open]);
+  const [pickerDate, setPickerDate] = useState(new Date(2026, 11, 17));
+
+  const base = new Date(2026, 11, weekStart);
+  const days: DateStripDay[] = [0, 1, 2, 3, 4].map((offset) => {
+    const date = addDays(base, offset);
+    const dayNumber = String(date.getDate());
+    return {
+      key: dayNumber,
+      weekday: weekdayNames[date.getDay()]!,
+      day: dayNumber,
+      hasItems: dayNumber === '18',
+      accessibilityLabel: `${weekdayNames[date.getDay()]}, December ${dayNumber}`,
+    };
+  });
+  return (
+    <View style={{ gap: daylight.spacing.lg }}>
+      <Block title="Text field · focused (2 pt sunrise ring)">
+        <TextField
+          label="Title"
+          value={empty}
+          onChangeText={setEmpty}
+          autoFocus={params.focus === '1'}
+          placeholder="What do you want to do?"
+        />
+      </Block>
+      <Block title="Text field · filled">
+        <TextField label="Title" value={title} onChangeText={setTitle} />
+      </Block>
+      <Block title="Text field · error under the field">
+        <TextField label="Title" value="" onChangeText={() => undefined} error="Add a title." />
+      </Block>
+      <Block title="Date strip · tap a day or an arrow">
+        <DateStrip
+          days={days}
+          selectedKey={selected}
+          onSelect={setSelected}
+          onPrevious={() => setWeekStart((n) => n - 1)}
+          onNext={() => setWeekStart((n) => n + 1)}
+        />
+      </Block>
+      <Block title="Date picker container (native picker inside)">
+        <Button label="Choose Plan date" variant="secondary" onPress={() => setPickerOpen(true)} />
+      </Block>
+      <DateTimePickerSheet
+        visible={pickerOpen}
+        title="Choose Plan date"
+        onClose={() => setPickerOpen(false)}
+        confirmLabel={`Show ${weekdayNames[pickerDate.getDay()]}, Dec ${pickerDate.getDate()}`}
+        onConfirm={() => setPickerOpen(false)}
+      >
+        <RNDateTimePicker
+          value={pickerDate}
+          mode="date"
+          display="inline"
+          themeVariant={daylight.mode}
+          accentColor={daylight.colors.accent}
+          onValueChange={(_event, date) => setPickerDate(date)}
+        />
+      </DateTimePickerSheet>
+    </View>
+  );
+}
+
+function ListsSection() {
+  const { daylight } = useTheme();
+  const { colors, spacing } = daylight;
+  return (
+    <View style={{ gap: spacing.lg }}>
+      <Block title="Inbox rows · unread dots">
+        <View>
+          <ListRow
+            title="Design review starts in 15 min"
+            subtitle="It’s your priority for today."
+            meta="Today · 2:45 PM"
+            leadingIcon="sun"
+            leadingTone="accent"
+            unread
+            divider
+            onPress={() => undefined}
+          />
+          <ListRow
+            title="2 items left today"
+            subtitle="Run and Call mom are still open."
+            meta="Plan · 1:00 PM"
+            leadingIcon="cal"
+            leadingTone="dusk"
+            unread
+            onPress={() => undefined}
+          />
+          <ListRow
+            title="Tomorrow has 3 items"
+            subtitle="Workout is first, at 7:00 AM."
+            meta="Plan · Yesterday"
+            leadingIcon="cal"
+            leadingTone="dusk"
+            onPress={() => undefined}
+          />
+        </View>
+      </Block>
+      <Block title="Profile rows · chevron and destructive">
+        <ListGroup>
+          <ListRow
+            title="Privacy & data"
+            leadingIcon="shield"
+            size="compact"
+            trailing="chevron"
+            divider
+            onPress={() => undefined}
+          />
+          <ListRow
+            title="Terms of Service"
+            leadingIcon="doc"
+            size="compact"
+            trailing="chevron"
+            divider
+            onPress={() => undefined}
+          />
+          <ListRow
+            title="Privacy Policy"
+            leadingIcon="doc"
+            size="compact"
+            trailing="chevron"
+            onPress={() => undefined}
+          />
+        </ListGroup>
+        <ListGroup>
+          <ListRow
+            title="Log out"
+            leadingIcon="out"
+            size="compact"
+            trailing="chevron"
+            destructive
+            onPress={() => undefined}
+          />
+        </ListGroup>
+      </Block>
+      <Block title="Score breakdown · progress bar and rows">
+        <View style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+              <DayText variant="display" style={{ fontSize: 48, lineHeight: 52 }}>
+                25
+              </DayText>
+              <DayText variant="heading" style={{ lineHeight: 36, fontSize: 24 }}>
+                %
+              </DayText>
+            </View>
+            <DayText variant="body" color="textSecondary" style={{ flex: 1, paddingBottom: 4 }}>
+              1 of 4 eligible items done. Untimed items count too.
+            </DayText>
+          </View>
+          <ProgressBar
+            value={0.25}
+            accessibilityLabel="Score"
+            valueText="1 of 4 eligible items done"
+          />
+          <View style={{ marginTop: spacing.xs }}>
+            <ListRow
+              title="Design review"
+              leading={
+                <View style={{ width: 26, height: 44, justifyContent: 'center' }}>
+                  <CompletionCircle done accessibilityLabel="Design review, completed" />
+                </View>
+              }
+              trailingText="Completed"
+              trailingTextTone="success"
+              divider
+            />
+            {['Run', 'Call mom', 'Groceries'].map((name, index) => (
+              <ListRow
+                key={name}
+                title={name}
+                leading={
+                  <View style={{ width: 26, height: 44, justifyContent: 'center' }}>
+                    <CompletionCircle done={false} accessibilityLabel={`${name}, not completed`} />
+                  </View>
+                }
+                trailingText="Incomplete"
+                divider={index < 2}
+              />
+            ))}
+          </View>
+          <DayText variant="link" color="textSecondary">
+            Show item identifiers
+          </DayText>
+        </View>
+      </Block>
+      <View style={{ height: 1, backgroundColor: colors.border }} />
+    </View>
+  );
+}
+
+function StatesSection() {
+  const { daylight } = useTheme();
+  return (
+    <View style={{ gap: daylight.spacing.lg }}>
+      <Block title="Empty state · all caught up">
+        <EmptyState
+          title="You’re all caught up"
+          body="Notifications from Today and Plan will appear here."
+        />
+      </Block>
+      <Block title="State card · error with a support ID">
+        <StateCard
+          title="Today is unavailable"
+          body="Today hasn’t loaded yet. Connect and try again. Your plan is safe; nothing was changed."
+          actionLabel="Retry Today"
+          onAction={() => undefined}
+          referenceText="Support ID: 7f3a-91c2"
+        />
+      </Block>
+      <Block title="State card · notice, outlined action">
+        <StateCard
+          tone="notice"
+          title="Timezone unavailable"
+          body="POS needs a valid device timezone to load Today. Turn on Set Automatically in Settings › General › Date & Time, then come back."
+          actionLabel="Try again"
+          onAction={() => undefined}
+        />
+      </Block>
+    </View>
+  );
+}
+
 function SheetSection() {
   const { daylight } = useTheme();
   // `open=1` starts with the sheet open, for the screenshot script. Use it with a single mode.
   const params = useLocalSearchParams<{ open?: string }>();
   const [open, setOpen] = useState(params.open === '1');
+  useEffect(() => {
+    if (params.open === '1') setOpen(true);
+  }, [params.open]);
   return (
     <View style={{ gap: daylight.spacing.md }}>
       <Block title="Bottom sheet · Daylight look (opt-in)">
@@ -662,8 +963,12 @@ function IconsSection() {
 export const gallerySections: GallerySection[] = [
   { id: 'tokens', title: 'Tokens', render: () => <TokensSection /> },
   { id: 'buttons', title: 'Buttons', render: () => <ButtonsSection /> },
+  { id: 'forms', title: 'Forms', render: () => <FormsSection /> },
+  { id: 'header', title: 'Header', render: () => <HeaderSection /> },
+  { id: 'lists', title: 'Lists', render: () => <ListsSection /> },
   { id: 'coach', title: 'Coach', render: () => <CoachSection /> },
   { id: 'rows', title: 'Rows', render: () => <RowsSection /> },
+  { id: 'states', title: 'States', render: () => <StatesSection /> },
   { id: 'navigation', title: 'Navigation', render: () => <NavigationSection /> },
   { id: 'feedback', title: 'Feedback', render: () => <FeedbackSection /> },
   { id: 'sheet', title: 'Sheet', render: () => <SheetSection /> },

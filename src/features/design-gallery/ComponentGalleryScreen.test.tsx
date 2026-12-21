@@ -6,7 +6,7 @@ import { ThemeProvider } from '@/design-system/theme';
 import { ComponentGalleryScreen } from './ComponentGalleryScreen';
 import { gallerySections } from './sections';
 
-let mockParams: { mode?: string; section?: string } = {};
+let mockParams: Record<string, string | undefined> = {};
 const mockSetParams = jest.fn();
 const mockRedirect = jest.fn();
 let mockFontsReady = true;
@@ -31,6 +31,7 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light' },
   NotificationFeedbackType: { Success: 'success', Error: 'error' },
 }));
+jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
 jest.mock('expo-blur', () => {
   const { View } = jest.requireActual('react-native');
   return { BlurView: (props: object) => <View {...props} /> };
@@ -85,6 +86,15 @@ test('covers every Daylight component the milestone lists', async () => {
     'Banners', // Banner
     'Skeleton · Today loading', // Skeleton
     'Bottom sheet · Daylight look (opt-in)', // BottomSheet
+    'Screen header · status and unread', // ScreenHeader
+    'Text field · focused', // TextField
+    'Date strip · tap a day or an arrow', // DateStrip
+    'Date picker container', // DateTimePickerSheet
+    'Inbox rows · unread dots', // ListRow
+    'Profile rows · chevron and destructive', // ListRow, ListGroup
+    'Score breakdown · progress bar and rows', // ProgressBar
+    'Empty state · all caught up', // EmptyState
+    'State card · error with a support ID', // StateCard
   ]) {
     expect({
       text,
@@ -175,5 +185,71 @@ describe('outside __DEV__', () => {
     const view = await renderGallery();
     expect(mockRedirect).not.toHaveBeenCalled();
     expect(view.getByTestId('component-gallery')).toBeTruthy();
+  });
+});
+
+describe('Forms, lists and states sections', () => {
+  test('the date strip moves its selection and its week', async () => {
+    mockParams = { mode: 'light', section: 'forms' };
+    const view = await renderGallery();
+    expect(
+      view.getByRole('button', { name: 'Thu, December 17' }).props.accessibilityState,
+    ).toMatchObject({
+      selected: true,
+    });
+    fireEvent.press(view.getByRole('button', { name: 'Sat, December 19' }));
+    expect(
+      view.getByRole('button', { name: 'Sat, December 19' }).props.accessibilityState,
+    ).toMatchObject({
+      selected: true,
+    });
+    fireEvent.press(view.getByRole('button', { name: 'Next day' }));
+    expect(view.queryByRole('button', { name: 'Wed, December 16' })).toBeNull();
+    expect(view.getByRole('button', { name: 'Mon, December 21' })).toBeTruthy();
+  });
+
+  test('the filled field can be edited and the error field shows its message', async () => {
+    mockParams = { mode: 'light', section: 'forms' };
+    const view = await renderGallery();
+    fireEvent.changeText(view.getByDisplayValue('Client call'), 'Client call 2');
+    expect(view.getByDisplayValue('Client call 2')).toBeTruthy();
+    expect(view.getByText('Add a title.')).toBeTruthy();
+  });
+
+  test('the date picker container opens, names the chosen day, and closes', async () => {
+    mockParams = { mode: 'light', section: 'forms' };
+    const view = await renderGallery();
+    expect(view.queryByText('Show Thu, Dec 17', { hidden: true })).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Choose Plan date' }));
+    expect(view.getByText('Show Thu, Dec 17', { hidden: true })).toBeTruthy();
+    fireEvent.press(view.getByRole('button', { name: 'Close', hidden: true }));
+    expect(view.queryByText('Show Thu, Dec 17', { hidden: true })).toBeNull();
+  });
+
+  test('open=picker starts with the picker open', async () => {
+    mockParams = { mode: 'light', section: 'forms', open: 'picker' };
+    const view = await renderGallery();
+    expect(view.getByText('Show Thu, Dec 17', { hidden: true })).toBeTruthy();
+  });
+
+  test('lists show unread rows, destructive Log out and the score breakdown', async () => {
+    mockParams = { mode: 'dark', section: 'lists' };
+    const view = await renderGallery();
+    expect(
+      view.getByRole('button', { name: /^Unread, Design review starts in 15 min/ }),
+    ).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Log out' })).toBeTruthy();
+    expect(view.getByRole('progressbar', { name: 'Score' }).props.accessibilityValue.now).toBe(25);
+    expect(view.getByText('Completed')).toBeTruthy();
+    expect(view.getAllByText('Incomplete')).toHaveLength(3);
+  });
+
+  test('states show the empty state and both state cards with one action each', async () => {
+    mockParams = { mode: 'light', section: 'states' };
+    const view = await renderGallery();
+    expect(view.getByText('You’re all caught up')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Retry Today' })).toBeTruthy();
+    expect(view.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(view.getByText('Support ID: 7f3a-91c2')).toBeTruthy();
   });
 });

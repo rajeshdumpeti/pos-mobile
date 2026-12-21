@@ -42,6 +42,8 @@ export type DaylightColors = {
   /** Evening arc, Review. Icons and arcs only: dark dusk is 3.8:1, which is too low for text. */
   dusk: string;
   duskSoft: string;
+  /** Text on a `dusk` fill (the avatar initial). */
+  onDusk: string;
   success: string;
   /** Check mark on a `success` fill. */
   onSuccess: string;
@@ -82,6 +84,7 @@ export const daylightLightColors: DaylightColors = {
   accentSoft: '#FCEBDD',
   dusk: '#3B3F8F',
   duskSoft: '#ECECF7',
+  onDusk: '#FFFFFF',
   success: '#2F7A4F',
   onSuccess: '#FFFFFF',
   successSoft: '#E7F2EC',
@@ -119,6 +122,7 @@ export const daylightDarkColors: DaylightColors = {
   accentSoft: '#2A2219',
   dusk: '#6E73C9',
   duskSoft: '#22243A',
+  onDusk: '#FFFFFF',
   success: '#5FC28A',
   // Pro source is white (about 2.2:1 on this green). Founder decision: dark ink.
   onSuccess: '#12161D',
@@ -180,6 +184,16 @@ export const daylightType = {
   tag: { fontFamily: f.interExtraBold, fontSize: 10, lineHeight: 12, letterSpacing: 0.8 },
   /** Coach reason line. */
   support: { fontFamily: f.interMedium, fontSize: 13, lineHeight: 19 },
+  /** Text inside a form field. */
+  field: { fontFamily: f.interMedium, fontSize: 17, lineHeight: 22 },
+  /** List row title (inbox, profile). */
+  rowTitle: { fontFamily: f.interSemiBold, fontSize: 17, lineHeight: 22 },
+  /** Larger body copy in state cards. */
+  bodyLarge: { fontFamily: f.interRegular, fontSize: 16, lineHeight: 24 },
+  /** State card and empty state titles, sheet titles. */
+  cardTitle: { fontFamily: f.manropeExtraBold, fontSize: 22, lineHeight: 28, letterSpacing: -0.22 },
+  /** Day number in the date strip. */
+  dateNumber: { fontFamily: f.manropeExtraBold, fontSize: 22, lineHeight: 26 },
   /** "Why this?", "Not now" and other text actions inside cards. */
   link: { fontFamily: f.interSemiBold, fontSize: 13, lineHeight: 18 },
 } satisfies Record<string, TextStyle>;
