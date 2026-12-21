@@ -1,33 +1,34 @@
 import { useRef, useState } from 'react';
+import { AccessibilityInfo, RefreshControl, View, findNodeHandle } from 'react-native';
 import {
-  AccessibilityInfo,
-  Pressable,
-  RefreshControl,
-  View,
-  findNodeHandle,
-  useWindowDimensions,
-} from 'react-native';
-import { AppText, ErrorState, Screen, Skeleton, POSIcon } from '@/design-system';
+  Banner,
+  CoachCard,
+  DaySummary,
+  DayText,
+  EmptyState,
+  FloatingActions,
+  Icon,
+  Skeleton,
+  SkeletonGroup,
+  StateCard,
+  floatingChromeLayout,
+} from '@/design-system/daylight';
+import { DayScreen } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
-import { planningTypography, planningVisuals } from '@/design-system/tokens';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ShellHeader } from '@/features/app-shell/ShellHeader';
 import { useToday } from './useToday';
 import { mapPlanningFailure } from './failure';
 import { recommendationCopy, sectionCopy, visibleActions } from './actions';
 import { usePlanAction } from './usePlanAction';
-import { VoiceEntryButton } from '@/features/voice/VoiceEntryButton';
-import { ScoreBreakdown, ScoreRing } from './ScoreBreakdown';
-import { formatInstant } from './time';
-import { friendlyDate, friendlyTime } from './presentation';
-import {
-  PlanningCard as Card,
-  PlanningButton as Button,
-  ContextIllustration,
-  illustrationFor,
-} from './TodayVisuals';
+import { useVoiceEntryAction } from '@/features/voice/VoiceEntryButton';
+import { ScoreBreakdown } from './ScoreBreakdown';
+import { dayArcItems } from './dayArc';
+import { formatInstant, minutesInZone } from './time';
 import { Settle } from './motion';
+import { TodayRow } from './TodayRow';
 import { useReturnFocus } from './useReturnFocus';
-import type { PlanSummary, SectionState, TodayResource } from './types';
+import type { SectionState, TodayResource } from './types';
 const statusCopy: Record<TodayResource['daily_status']['code'], string> = {
   getting_started: 'Your daily plan starts here',
   complete: 'Your plan is complete',
@@ -36,92 +37,25 @@ const statusCopy: Record<TodayResource['daily_status']['code'], string> = {
 };
 function SectionMessage({ state, empty }: { state: SectionState; empty: string }) {
   return state === 'available' ? null : (
-    <AppText color="secondary" accessibilityLiveRegion="polite">
+    <DayText variant="body" color="textSecondary" accessibilityLiveRegion="polite">
       {state === 'empty' ? empty : sectionCopy[state]}
-    </AppText>
+    </DayText>
   );
 }
-function ItemRow({
-  item,
-  label,
-  onView,
-  disabled = false,
-  priority = false,
-  referenceDate,
-  markOrigin,
-}: {
-  item: PlanSummary;
-  label?: string;
-  onView: () => void;
-  disabled?: boolean;
-  priority?: boolean;
-  referenceDate?: string;
-  markOrigin: ReturnType<typeof useReturnFocus>;
-}) {
-  const theme = useTheme(),
-    origin = useRef<View>(null),
-    [pressed, setPressed] = useState(false);
+function Heading({ children }: { children: string }) {
   return (
-    <Pressable
-      ref={origin}
-      accessibilityRole="button"
-      accessibilityLabel={`View ${item.title}${label ? `, ${label}` : ''}`}
-      disabled={disabled}
-      accessibilityState={{ disabled }}
-      onPress={() => {
-        markOrigin(origin);
-        onView();
-      }}
-      onPressIn={() => setPressed(true)}
-      onPressOut={() => setPressed(false)}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.spacing.sm,
-        paddingVertical: theme.spacing.sm,
-        minHeight: theme.accessibility.minimumTouchTarget,
-        opacity: pressed ? theme.opacity.pressed : 1,
-      }}
-    >
-      <View
-        style={{
-          padding: theme.spacing.xs,
-          borderRadius: theme.radii.small,
-          backgroundColor: item.completed_at ? theme.colors.successSoft : theme.colors.accentSoft,
-        }}
-      >
-        <POSIcon
-          name={item.completed_at ? 'check' : priority ? 'priority' : 'calendar'}
-          color={item.completed_at ? theme.colors.success : theme.colors.accentPrimary}
-        />
-      </View>
-      <View style={{ flex: 1, gap: theme.spacing.xxs }}>
-        {label && (
-          <AppText variant="caption" color="accent">
-            {label}
-          </AppText>
-        )}
-        <AppText variant="label">{item.title}</AppText>
-        <AppText variant="caption" color="secondary">
-          {item.completed_at
-            ? `Completed at ${friendlyTime(item.completed_at, item.timezone)}`
-            : item.scheduled_start_at
-              ? friendlyTime(item.scheduled_start_at, item.timezone)
-              : `Assigned ${friendlyDate(item.scheduled_for_date, item.timezone, referenceDate)}`}
-        </AppText>
-        {item.scheduled_end_at && (
-          <AppText variant="caption" color="muted">
-            Ends {friendlyTime(item.scheduled_end_at, item.timezone)}
-          </AppText>
-        )}
-      </View>
-    </Pressable>
+    <DayText variant="heading" accessibilityRole="header">
+      {children}
+    </DayText>
   );
 }
 export function TodayScreen() {
   const theme = useTheme(),
-    { width, fontScale } = useWindowDimensions(),
-    open = usePlanAction();
+    { daylight } = theme,
+    open = usePlanAction(),
+    insets = useSafeAreaInsets(),
+    chrome = floatingChromeLayout(insets.bottom),
+    voice = useVoiceEntryAction('today');
   const { query, confirmedData, timezone, connectivity, refresh } = useToday();
   const [breakdown, setBreakdown] = useState(false),
     scoreButton = useRef<View>(null),
@@ -136,351 +70,320 @@ export function TodayScreen() {
   const actions = visibleActions(data?.capabilities.actions ?? []);
   const permitted = (action: TodayResource['next_best_action']['action']) =>
     actions.includes(action);
+  const canCreate = permitted('plan_item.create');
   const hero = data ? recommendationCopy[data.next_best_action.code] : undefined;
-  const twoColumns = width >= 420 && fontScale <= 1.2;
+  // An empty day: the recommendation is to create the first item and nothing is planned.
+  const emptyDay = Boolean(
+    data &&
+    data.next_best_action.action === 'plan_item.create' &&
+    data.up_next.items.length === 0 &&
+    data.top_priorities.items.length === 0 &&
+    data.wins.items.length === 0,
+  );
+  const create = () => {
+    markOrigin(heroButton);
+    open(data!.next_best_action.action, data!.next_best_action.plan_item_id);
+  };
+  const openFor = (action: TodayResource['next_best_action']['action'], id: string) => () => {
+    if (permitted(action)) open(action, id);
+  };
+  const bannerMessage =
+    connectivity === 'offline'
+      ? 'Offline · showing previously confirmed information'
+      : stale
+        ? failed
+          ? 'Refresh failed · showing previously confirmed information'
+          : 'Timezone changed · showing previously confirmed information'
+        : 'Refreshing Today…';
   return (
-    <Screen
+    <DayScreen
       testID="today-screen"
-      contentContainerStyle={{
-        paddingHorizontal: width < 360 ? theme.spacing.md : theme.spacing.lg,
-        gap: theme.spacing.xl,
-      }}
+      floatingActions={Boolean(data && canCreate)}
       refreshControl={
         <RefreshControl
           refreshing={query.isFetching && !query.isPending}
           onRefresh={() => void refresh()}
-          tintColor={theme.colors.accentPrimary}
+          tintColor={daylight.colors.accent}
         />
+      }
+      overlay={
+        data && canCreate ? (
+          <FloatingActions
+            bottom={chrome.actionsBottom}
+            showVoice={voice.available && !emptyDay}
+            onVoice={voice.open}
+            addButtonRef={addButton}
+            onAdd={() => {
+              markOrigin(addButton);
+              open('plan_item.create');
+            }}
+          />
+        ) : null
       }
     >
       <ShellHeader title="Today" />
       {!timezone && (
-        <ErrorState
+        <StateCard
+          tone="notice"
           title="Timezone unavailable"
-          message="POS needs a valid device timezone to load Today."
-          onRetry={() => void refresh()}
+          body="POS needs a valid device timezone to load Today."
+          actionLabel="Try again"
+          onAction={() => void refresh()}
         />
       )}
       {timezone && !data && connectivity === 'offline' && (
-        <ErrorState
+        <StateCard
+          tone="notice"
+          icon="wifi"
           title="You’re offline"
-          message="Today hasn’t loaded yet. Connect and try again."
-          onRetry={() => void refresh()}
+          body="Today hasn’t loaded yet. Connect and try again."
+          actionLabel="Try again"
+          onAction={() => void refresh()}
         />
       )}
       {timezone && !data && connectivity !== 'offline' && query.isPending && (
-        <View style={{ gap: theme.spacing.md }}>
-          <Skeleton
-            height={theme.spacing.huge * 3}
-            accessibilityLabel="Loading Today’s recommendation"
-          />
-          <Skeleton height={theme.spacing.huge * 2} accessibilityLabel="Loading Today’s score" />
-          <Skeleton height={theme.spacing.huge * 3} accessibilityLabel="Loading Today’s plan" />
+        <View style={{ gap: 14 }}>
+          <SkeletonGroup accessibilityLabel="Loading Today’s recommendation">
+            <Skeleton height={150} radius="coach" />
+          </SkeletonGroup>
+          <SkeletonGroup accessibilityLabel="Loading Today’s score">
+            <Skeleton height={96} radius="summary" />
+          </SkeletonGroup>
+          <SkeletonGroup accessibilityLabel="Loading Today’s plan" style={{ gap: 12 }}>
+            {[0, 1, 2].map((index) => (
+              <View key={index} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Skeleton circle height={26} />
+                <View style={{ flex: 1, gap: 6 }}>
+                  <Skeleton height={14} width="60%" radius="chip" />
+                  <Skeleton height={11} width="35%" radius="chip" />
+                </View>
+              </View>
+            ))}
+          </SkeletonGroup>
         </View>
       )}
       {!data && failed && connectivity !== 'offline' && (
-        <ErrorState
+        <StateCard
           title="Today is unavailable"
-          message={failed.message}
-          onRetry={() => void refresh()}
+          body={failed.message}
+          actionLabel="Try again"
+          onAction={() => void refresh()}
+          referenceText={failed.requestId ? `Support ID: ${failed.requestId}` : undefined}
         />
-      )}
-      {!data && failed?.requestId && (
-        <AppText variant="caption" color="muted">
-          Support ID: {failed.requestId}
-        </AppText>
       )}
       {data && (
         <>
           {(stale || query.isFetching) && (
-            <Card
-              style={{
-                gap: theme.spacing.xs,
-                backgroundColor: stale ? theme.colors.warningSoft : theme.colors.surfaceElevated,
-              }}
-            >
-              <AppText
-                accessibilityRole={stale ? 'alert' : undefined}
-                accessibilityLiveRegion="polite"
-              >
-                {connectivity === 'offline'
-                  ? 'Offline · showing previously confirmed information'
-                  : stale
-                    ? failed
-                      ? 'Refresh failed · showing previously confirmed information'
-                      : 'Timezone changed · showing previously confirmed information'
-                    : 'Refreshing Today…'}
-              </AppText>
-              {stale && (
-                <>
-                  <AppText color="secondary">
-                    Last confirmed {formatInstant(data.generated_at, data.timezone)}
-                  </AppText>
-                  <Button label="Retry Today" variant="secondary" onPress={() => void refresh()} />
-                </>
-              )}
+            <View style={{ gap: 6 }}>
+              <Banner
+                variant={connectivity === 'offline' ? 'offline' : stale ? 'error' : 'notice'}
+                alert={stale}
+                message={bannerMessage}
+                detail={
+                  stale
+                    ? `Last confirmed ${formatInstant(data.generated_at, data.timezone)}`
+                    : undefined
+                }
+                actionLabel={stale ? 'Retry Today' : undefined}
+                onAction={stale ? () => void refresh() : undefined}
+              />
               {failed?.requestId && (
-                <AppText variant="caption" color="muted">
+                <DayText variant="caption" color="textTertiary">
                   Support ID: {failed.requestId}
-                </AppText>
+                </DayText>
               )}
-            </Card>
+            </View>
           )}
-          <Settle>
-            <View style={{ gap: theme.spacing.xs }}>
-              <AppText variant="caption" color="muted" accessibilityRole="header">
+          <Settle delay={40}>
+            {emptyDay ? (
+              <EmptyState
+                eyebrow="NEXT BEST ACTION"
+                title={hero?.title ?? ''}
+                body={hero?.reason ?? ''}
+                footnote={`Based on ${data.next_best_action.evidence.eligible} eligible items; ${data.next_best_action.evidence.remaining} remaining.`}
+                primaryAction={
+                  canCreate && voice.available
+                    ? {
+                        label: 'Say it',
+                        accessibilityLabel: 'Add by voice',
+                        icon: 'mic',
+                        onPress: voice.open,
+                      }
+                    : canCreate
+                      ? {
+                          label: 'Type it',
+                          accessibilityLabel: 'Create a plan item',
+                          buttonRef: heroButton,
+                          onPress: create,
+                        }
+                      : undefined
+                }
+                secondaryAction={
+                  canCreate && voice.available
+                    ? {
+                        label: 'Type it',
+                        accessibilityLabel: 'Create a plan item',
+                        buttonRef: heroButton,
+                        onPress: create,
+                      }
+                    : undefined
+                }
+              />
+            ) : (
+              <CoachCard
+                label="NEXT BEST ACTION"
+                headline={hero?.title ?? ''}
+                reason={hero?.reason ?? ''}
+                evidenceLine={`Based on ${data.next_best_action.evidence.eligible} eligible items; ${data.next_best_action.evidence.remaining} remaining.`}
+                {...(permitted(data.next_best_action.action)
+                  ? {
+                      actionLabel:
+                        data.next_best_action.action === 'plan_item.create'
+                          ? 'Create a plan item'
+                          : 'View plan item',
+                      onAction: () => {
+                        markOrigin(heroButton);
+                        open(data.next_best_action.action, data.next_best_action.plan_item_id);
+                      },
+                    }
+                  : {})}
+                actionButtonRef={heroButton}
+              />
+            )}
+          </Settle>
+          <Settle delay={80}>
+            <DaySummary
+              pressableRef={scoreButton}
+              scorePercent={data.score.percentage}
+              scoreLabel="TODAY’S SCORE"
+              nowMinutes={minutesInZone(new Date(), data.timezone)}
+              items={dayArcItems(data)}
+              winText={`${data.score.numerator} of ${data.score.denominator} plan items completed`}
+              winTone={data.score.numerator > 0 ? 'success' : 'neutral'}
+              footerLinkText="View breakdown →"
+              animateDraw={false}
+              onPress={() => setBreakdown(true)}
+            />
+          </Settle>
+          <Settle delay={120}>
+            <View style={{ gap: 4 }}>
+              <DayText variant="overline" color="textSecondary" accessibilityRole="header">
                 DAILY STATUS
-              </AppText>
+              </DayText>
               <SectionMessage state={data.daily_status.state} empty="No daily status yet." />
               {data.daily_status.state === 'available' && (
                 <>
-                  <AppText variant="title" style={{ fontWeight: theme.fontWeights.semibold }}>
-                    {statusCopy[data.daily_status.code]}
-                  </AppText>
-                  <AppText color="secondary">
+                  <DayText variant="heading">{statusCopy[data.daily_status.code]}</DayText>
+                  <DayText variant="body" color="textSecondary">
                     {data.daily_status.completed} completed · {data.daily_status.remaining}{' '}
                     remaining
                     {data.daily_status.overdue > 0
                       ? ` · ${data.daily_status.overdue} past scheduled start`
                       : ''}
-                  </AppText>
+                  </DayText>
                 </>
               )}
             </View>
           </Settle>
-          <Settle delay={40}>
-            <Card tier="intelligence">
-              <View
-                style={{
-                  flexDirection: fontScale > 1.4 ? 'column' : 'row',
-                  alignItems: 'flex-start',
-                  gap: theme.spacing.md,
-                }}
-              >
-                <View style={{ flex: 1, gap: theme.spacing.xs }}>
-                  <AppText variant="caption" color="secondary" accessibilityRole="header">
-                    NEXT BEST ACTION
-                  </AppText>
-                  <AppText
-                    variant="title"
-                    style={
-                      fontScale > 1.4
-                        ? planningTypography.accessibleHeadline
-                        : planningTypography.headline
-                    }
-                  >
-                    {hero?.title}
-                  </AppText>
-                  <AppText color="secondary">{hero?.reason}</AppText>
-                </View>
-                <ContextIllustration
-                  kind={illustrationFor(data.next_best_action.code)}
-                  size={
-                    width < 360 ? planningVisuals.compactIllustration : planningVisuals.illustration
-                  }
-                />
-              </View>
-              <AppText variant="caption" color="muted" style={planningTypography.support}>
-                Based on {data.next_best_action.evidence.eligible} eligible items;{' '}
-                {data.next_best_action.evidence.remaining} remaining.
-              </AppText>
-              {permitted(data.next_best_action.action) && (
-                <Button
-                  ref={heroButton}
-                  label={
-                    data.next_best_action.action === 'plan_item.create'
-                      ? 'Create a plan item'
-                      : 'View plan item'
-                  }
-                  onPress={() => {
-                    markOrigin(heroButton);
-                    open(data.next_best_action.action, data.next_best_action.plan_item_id);
-                  }}
-                />
-              )}
-            </Card>
-          </Settle>
-          <Settle delay={80}>
-            <Pressable
-              ref={scoreButton}
-              accessibilityRole="button"
-              accessibilityLabel={`View score breakdown, ${data.score.percentage === null ? 'no score yet' : `${data.score.percentage} percent`}`}
-              onPress={() => setBreakdown(true)}
-            >
-              <Card style={{ gap: theme.spacing.sm }}>
-                <AppText variant="caption" accessibilityRole="header">
-                  TODAY’S SCORE
-                </AppText>
-                <View
-                  style={{
-                    flexDirection: width < 360 || fontScale > 1.2 ? 'column' : 'row',
-                    alignItems: width < 360 || fontScale > 1.2 ? 'flex-start' : 'center',
-                    gap: theme.spacing.md,
-                  }}
-                >
-                  <View
-                    style={{ flex: 1, minWidth: theme.spacing.huge * 2, gap: theme.spacing.xs }}
-                  >
-                    <AppText
-                      variant={data.score.percentage === null ? 'title' : 'display'}
-                      style={
-                        data.score.percentage === null
-                          ? undefined
-                          : fontScale > 1.4
-                            ? planningTypography.accessibleMetric
-                            : planningTypography.metric
-                      }
-                    >
-                      {data.score.percentage === null
-                        ? 'No score yet'
-                        : `${data.score.percentage}%`}
-                    </AppText>
-                    <AppText color="secondary">
-                      {data.score.numerator} of {data.score.denominator} plan items completed
-                    </AppText>
-                  </View>
-                  <ScoreRing percentage={data.score.percentage} />
-                </View>
-                <AppText variant="caption" color="accent">
-                  View breakdown →
-                </AppText>
-              </Card>
-            </Pressable>
-          </Settle>
-          <Settle delay={120}>
-            <Card tier="support" style={{ gap: theme.spacing.sm }}>
-              <AppText variant="label" accessibilityRole="header">
-                Today’s Progress
-              </AppText>
-              <View
-                style={{ flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm }}
-              >
-                <POSIcon name="progress" tone="muted" />
-                <View style={{ flex: 1, gap: theme.spacing.xs }}>
-                  <AppText color="secondary">No measurable progress yet</AppText>
-                  <AppText variant="caption" color="muted">
-                    Configured goals are targets, not recorded progress.
-                  </AppText>
-                </View>
-              </View>
-            </Card>
-          </Settle>
           <Settle delay={160}>
-            <View style={{ gap: theme.spacing.sm }}>
-              <AppText variant="title" accessibilityRole="header">
-                Up Next
-              </AppText>
-              <Card tier={data.up_next.items.length ? 'primary' : 'support'}>
-                {data.up_next.state === 'empty' ? (
-                  <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-                    <POSIcon name="calendar" tone="muted" />
-                    <View style={{ flex: 1, gap: theme.spacing.xs }}>
-                      <AppText variant="label">Nothing scheduled next</AppText>
-                      <AppText color="secondary">Your day is clear for now.</AppText>
-                    </View>
-                  </View>
-                ) : (
-                  <SectionMessage state={data.up_next.state} empty="Nothing scheduled next" />
-                )}
-                {data.up_next.items.map((entry) => (
-                  <ItemRow
+            <View style={{ gap: 6 }}>
+              <Heading>Up Next</Heading>
+              {data.up_next.state === 'empty' ? (
+                <EmptyState title="Nothing scheduled next" body="Your day is clear for now." />
+              ) : (
+                <SectionMessage state={data.up_next.state} empty="Nothing scheduled next" />
+              )}
+              <View>
+                {data.up_next.items.map((entry, index) => (
+                  <TodayRow
                     key={entry.item.plan_item_id}
                     item={entry.item}
+                    label={entry.label}
                     referenceDate={data.local_date}
                     markOrigin={markOrigin}
-                    disabled={!permitted(entry.item.action)}
-                    label={entry.label}
-                    onView={() => {
-                      if (permitted(entry.item.action))
-                        open(entry.item.action, entry.item.plan_item_id);
-                    }}
+                    canOpen={permitted(entry.item.action)}
+                    canComplete={permitted('plan_item.complete')}
+                    onOpen={openFor(entry.item.action, entry.item.plan_item_id)}
+                    divider={index < data.up_next.items.length - 1}
                   />
                 ))}
-              </Card>
+              </View>
             </View>
           </Settle>
           <Settle delay={200}>
-            <View
-              style={{
-                flexDirection: twoColumns ? 'row' : 'column',
-                alignItems: 'flex-start',
-                gap: theme.spacing.md,
-              }}
-            >
-              <View
-                style={{ flex: 1, width: twoColumns ? undefined : '100%', gap: theme.spacing.sm }}
-              >
-                <AppText variant="title" accessibilityRole="header">
-                  Top Priorities
-                </AppText>
-                <Card>
-                  <SectionMessage
-                    state={data.top_priorities.state}
-                    empty="No active priorities for this day."
+            <View style={{ gap: 6 }}>
+              <Heading>Top Priorities</Heading>
+              <SectionMessage
+                state={data.top_priorities.state}
+                empty="No active priorities for this day."
+              />
+              <View>
+                {data.top_priorities.items.map((item, index) => (
+                  <TodayRow
+                    key={item.plan_item_id}
+                    item={item}
+                    priority={!item.completed_at}
+                    referenceDate={data.local_date}
+                    markOrigin={markOrigin}
+                    canOpen={permitted(item.action)}
+                    canComplete={permitted('plan_item.complete')}
+                    onOpen={openFor(item.action, item.plan_item_id)}
+                    divider={index < data.top_priorities.items.length - 1}
                   />
-                  {data.top_priorities.items.map((item) => (
-                    <ItemRow
-                      key={item.plan_item_id}
-                      item={item}
-                      referenceDate={data.local_date}
-                      markOrigin={markOrigin}
-                      priority={!item.completed_at}
-                      disabled={!permitted(item.action)}
-                      onView={() => {
-                        if (permitted(item.action)) open(item.action, item.plan_item_id);
-                      }}
-                    />
-                  ))}
-                </Card>
-              </View>
-              <View
-                style={{ flex: 1, width: twoColumns ? undefined : '100%', gap: theme.spacing.sm }}
-              >
-                <AppText variant="title" accessibilityRole="header">
-                  Today’s Wins
-                </AppText>
-                <Card>
-                  <SectionMessage
-                    state={data.wins.state}
-                    empty="Confirmed completions will appear here."
-                  />
-                  {data.wins.items.map((item) => (
-                    <ItemRow
-                      key={item.plan_item_id}
-                      item={item}
-                      referenceDate={data.local_date}
-                      markOrigin={markOrigin}
-                      disabled={!permitted(item.action)}
-                      onView={() => {
-                        if (permitted(item.action)) open(item.action, item.plan_item_id);
-                      }}
-                    />
-                  ))}
-                </Card>
+                ))}
               </View>
             </View>
           </Settle>
-          {permitted('plan_item.create') && (
-            <View style={{ gap: theme.spacing.xs }}>
-              <AppText variant="label" accessibilityRole="header">
-                Quick Actions
-              </AppText>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    ref={addButton}
-                    label="Add plan item"
-                    leadingIcon="add"
-                    onPress={() => {
-                      markOrigin(addButton);
-                      open('plan_item.create');
-                    }}
+          <Settle delay={240}>
+            <View style={{ gap: 6 }}>
+              <Heading>Today’s Wins</Heading>
+              <SectionMessage
+                state={data.wins.state}
+                empty="Confirmed completions will appear here."
+              />
+              <View>
+                {data.wins.items.map((item, index) => (
+                  <TodayRow
+                    key={item.plan_item_id}
+                    item={item}
+                    referenceDate={data.local_date}
+                    markOrigin={markOrigin}
+                    canOpen={permitted(item.action)}
+                    canComplete={false}
+                    onOpen={openFor(item.action, item.plan_item_id)}
+                    divider={index < data.wins.items.length - 1}
                   />
-                </View>
-                <VoiceEntryButton entry="today" />
+                ))}
               </View>
             </View>
-          )}
+          </Settle>
+          <Settle delay={280}>
+            <View
+              style={{
+                gap: 8,
+                padding: 18,
+                borderRadius: daylight.radii.card,
+                borderWidth: 1,
+                borderColor: daylight.colors.border,
+                backgroundColor: daylight.colors.surface,
+              }}
+            >
+              <DayText variant="label" accessibilityRole="header">
+                Today’s Progress
+              </DayText>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                <Icon name="target" size={20} color="textTertiary" />
+                <View style={{ flex: 1, gap: 4 }}>
+                  <DayText variant="body" color="textSecondary">
+                    No measurable progress yet
+                  </DayText>
+                  <DayText variant="caption" color="textTertiary">
+                    Configured goals are targets, not recorded progress.
+                  </DayText>
+                </View>
+              </View>
+            </View>
+          </Settle>
           <ScoreBreakdown
             visible={breakdown}
             score={data.score}
@@ -492,6 +395,6 @@ export function TodayScreen() {
           />
         </>
       )}
-    </Screen>
+    </DayScreen>
   );
 }

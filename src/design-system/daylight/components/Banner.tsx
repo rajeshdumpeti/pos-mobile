@@ -12,10 +12,14 @@ export type BannerVariant = 'offline' | 'success' | 'notice' | 'error';
 export type BannerProps = {
   variant: BannerVariant;
   message: string;
+  /** A second, quieter line, for example "Last confirmed 2:41 PM" or a Support ID. */
+  detail?: string;
   /** Overrides the variant's icon. */
   icon?: DaylightIconName;
   actionLabel?: string;
   onAction?: () => void;
+  /** Force the alert role (for a stale or failed state that must interrupt). Errors always are. */
+  alert?: boolean;
   /** Speak the message when the banner appears. Default true. */
   announce?: boolean;
   testID?: string;
@@ -42,9 +46,11 @@ const looks: Record<BannerVariant, Look> = {
 export function Banner({
   variant,
   message,
+  detail,
   icon,
   actionLabel,
   onAction,
+  alert = false,
   announce = true,
   testID,
 }: BannerProps) {
@@ -59,7 +65,7 @@ export function Banner({
   return (
     <View
       accessible
-      accessibilityRole={variant === 'error' ? 'alert' : undefined}
+      accessibilityRole={variant === 'error' || alert ? 'alert' : undefined}
       accessibilityLabel={actionLabel ? undefined : message}
       accessibilityLiveRegion="polite"
       testID={testID}
@@ -75,7 +81,7 @@ export function Banner({
       }}
     >
       <Icon name={icon ?? look.glyph} size={17} strokeWidth={2} color={look.icon} />
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, gap: 2 }}>
         <DayText
           variant="support"
           color={look.text}
@@ -83,6 +89,11 @@ export function Banner({
         >
           {message}
         </DayText>
+        {detail ? (
+          <DayText variant="caption" color={look.text === 'onInk' ? 'onInk' : 'textSecondary'}>
+            {detail}
+          </DayText>
+        ) : null}
       </View>
       {actionLabel && onAction ? (
         <Pressable

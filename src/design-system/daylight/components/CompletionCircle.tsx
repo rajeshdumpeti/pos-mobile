@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { useTheme } from '@/design-system/theme';
@@ -16,6 +16,8 @@ export type CompletionCircleProps = {
   priority?: boolean;
   /** Tapping completes. Omit when the item cannot be un-completed: a done circle is then inert. */
   onToggle?: () => void;
+  /** Completion is in progress (loading the item or saving). Shows a small spinner, ignores taps. */
+  pending?: boolean;
   accessibilityLabel: string;
   testID?: string;
 };
@@ -23,13 +25,15 @@ export type CompletionCircleProps = {
 /**
  * The 26 pt completion circle inside a 44 pt hit area. Frame by frame (motion board): press
  * scales to .92 over 150 ms with a light haptic; the green fill grows from the center on the
- * snappy spring; the check comes in with a small overshoot; the success haptic lands at 240 ms.
+ * snappy spring; the check comes in with a small overshoot. The success haptic is the caller's,
+ * played when the completion is confirmed.
  * Under Reduce Motion each step is a 150 ms fade and nothing scales.
  */
 export function CompletionCircle({
   done,
   priority = false,
   onToggle,
+  pending = false,
   accessibilityLabel,
   testID,
 }: CompletionCircleProps) {
@@ -40,10 +44,6 @@ export function CompletionCircle({
   const fill = useSharedValue(done ? 1 : 0);
   const check = useSharedValue(done ? 1 : 0);
   const previous = useRef(done);
-  const cancelHaptic = useRef<(() => void) | undefined>(undefined);
-
-  useEffect(() => () => cancelHaptic.current?.(), []);
-
   useEffect(() => {
     if (previous.current === done) return;
     previous.current = done;
@@ -63,12 +63,12 @@ export function CompletionCircle({
     transform: [{ scale: reduced ? 1 : daylightCompletion.startScale + 0.2 * check.value }],
   }));
 
-  const inert = !onToggle || done;
+  const inert = !onToggle || done || pending;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ checked: done, disabled: inert }}
+      accessibilityState={{ checked: done, disabled: inert, busy: pending }}
       disabled={inert}
       onPressIn={() => {
         if (!reduced) press.value = withMove(daylightCompletion.pressScale, 'snappy', false);
@@ -77,8 +77,9 @@ export function CompletionCircle({
         press.value = withMove(1, 'snappy', reduced);
       }}
       onPress={() => {
-        cancelHaptic.current?.();
-        cancelHaptic.current = daylightHaptics.complete();
+        // The light tap is immediate. The success haptic belongs to whoever confirms the
+        // completion (a row only completes once the server says so).
+        daylightHaptics.lightImpact();
         onToggle?.();
       }}
       testID={testID}
@@ -118,6 +119,9 @@ export function CompletionCircle({
             fillStyle,
           ]}
         />
+        {pending ? (
+          <ActivityIndicator size="small" color={colors.accentStrong} testID="completion-pending" />
+        ) : null}
         <Animated.View style={checkStyle}>
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Icon name="check" size={16} strokeWidth={3} color="onSuccess" />

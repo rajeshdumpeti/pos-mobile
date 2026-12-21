@@ -1,7 +1,7 @@
 import type { PlanContext } from '@/features/plan/calendar';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, View, useWindowDimensions } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { daylightHaptics } from '@/design-system/daylight';
 import { useAuthenticationConnectivity } from '@/features/auth/integration/useConnectivity';
 import { AppText, POSIcon, ErrorState, LoadingIndicator } from '@/design-system';
 import { useTheme } from '@/design-system/theme';
@@ -49,15 +49,15 @@ export function PlanItemDetailScreen({
   useEffect(() => {
     if (mutations.failure) AccessibilityInfo.announceForAccessibility(mutations.failure.message);
   }, [mutations.failure]);
-  const complete = () =>
+  const complete = () => {
+    daylightHaptics.lightImpact();
     void mutations.complete(item!.version).then((result) => {
       if (result && mounted.current) {
         AccessibilityInfo.announceForAccessibility('Plan item completion confirmed.');
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {
-          /* A haptic failure cannot change confirmed domain state. */
-        });
+        daylightHaptics.success();
       }
     });
+  };
   const row = (label: string, value: string, icon: 'calendar' | 'clock' | 'check') => (
     <View
       key={label}

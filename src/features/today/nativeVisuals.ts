@@ -6,13 +6,3 @@ export function supportsNativePicker(mode: 'date' | 'time') {
     return TurboModuleRegistry.get(mode === 'date' ? 'RNCDatePicker' : 'RNCTimePicker') !== null;
   return false;
 }
-
-/** An installed JS package does not guarantee that the running client contains its views. */
-export function supportsNativeSvg() {
-  return (
-    Platform.OS === 'web' ||
-    UIManager.hasViewManagerConfig(
-      Platform.OS === 'android' ? 'RNSVGSvgViewAndroid' : 'RNSVGSvgView',
-    )
-  );
-}

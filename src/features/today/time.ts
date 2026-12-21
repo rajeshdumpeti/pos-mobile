@@ -86,3 +86,16 @@ export function timestampInZone(value: string, zone: string): string {
   const fraction = /\.(\d+)(?:Z|[+-]\d{2}:\d{2})$/.exec(value)?.[1];
   return wall + (fraction ? `.${fraction}` : '') + suffix;
 }
+
+/** Minutes after midnight on the wall clock in `zone` (0 to 1439). */
+export function minutesInZone(value: string | Date, zone: string): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: zone,
+    hour: 'numeric',
+    minute: 'numeric',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(value));
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? 0) % 24;
+  const minute = Number(parts.find((part) => part.type === 'minute')?.value ?? 0);
+  return hour * 60 + minute;
+}

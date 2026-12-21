@@ -18,6 +18,8 @@ export type DateTimePickerSheetProps = {
   /** The outcome-naming button, for example "Show Thursday, Dec 17". */
   confirmLabel: string;
   onConfirm: () => void;
+  /** Replaces the spoken name of the confirm button, for example "Done". */
+  confirmAccessibilityLabel?: string;
   /** The platform's date or time picker. This container only restyles what is around it. */
   children: ReactNode;
   testID?: string;
@@ -35,6 +37,7 @@ export function DateTimePickerSheet({
   onClose,
   confirmLabel,
   onConfirm,
+  confirmAccessibilityLabel,
   children,
   testID,
 }: DateTimePickerSheetProps) {
@@ -71,7 +74,11 @@ export function DateTimePickerSheet({
         </DayPressable>
       </View>
       {children}
-      <Button label={confirmLabel} onPress={onConfirm} />
+      <Button
+        label={confirmLabel}
+        accessibilityLabel={confirmAccessibilityLabel}
+        onPress={onConfirm}
+      />
     </BottomSheet>
   );
 }

@@ -15,8 +15,8 @@ export type StateCardProps = {
   icon?: DaylightIconName;
   title: string;
   body: string;
-  /** The one action, for example "Retry Today". */
-  actionLabel: string;
+  /** The one action, for example "Retry Today". Leave out for a card with no action. */
+  actionLabel?: string;
   onAction?: () => void;
   /** Primary is ink; secondary is outlined. Default primary for errors, secondary for notices. */
   actionVariant?: 'primary' | 'secondary';
@@ -80,11 +80,13 @@ export function StateCard({
       <DayText variant="bodyLarge" color="textSecondary">
         {body}
       </DayText>
-      <Button
-        label={actionLabel}
-        onPress={onAction}
-        variant={actionVariant ?? (error ? 'primary' : 'secondary')}
-      />
+      {actionLabel ? (
+        <Button
+          label={actionLabel}
+          onPress={onAction}
+          variant={actionVariant ?? (error ? 'primary' : 'secondary')}
+        />
+      ) : null}
       {referenceText ? (
         <DayText
           variant="caption"

@@ -1,4 +1,10 @@
-import { PrimaryScreen } from '@/features/app-shell/ShellScreens';
+import { ComingSoonScreen } from '@/features/app-shell/ShellScreens';
 export default function Review() {
-  return <PrimaryScreen title="Review" body="Your review goes here." />;
+  return (
+    <ComingSoonScreen
+      title="Review"
+      icon="moon"
+      body="Your evening review will live here. Today already shows what you finished."
+    />
+  );
 }

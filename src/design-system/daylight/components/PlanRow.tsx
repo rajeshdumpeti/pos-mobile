@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import type { Ref } from 'react';
+import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useTheme } from '@/design-system/theme';
@@ -9,6 +10,7 @@ import { useReducedMotion } from '../motion/hooks';
 import { daylightDuration } from '../motion/tokens';
 import type { DaylightColorToken } from '../tokens';
 import { CompletionCircle } from './CompletionCircle';
+import { DayPressable } from './DayPressable';
 import { DayText } from './DayText';
 
 export type PlanRowWhen = 'now' | 'next' | 'later';
@@ -27,9 +29,19 @@ export type PlanRowProps = {
   highlighted?: boolean;
   /** Complete. Leave out while the item cannot be completed. */
   onComplete?: () => void;
+  /** Completion is in progress: the circle shows a spinner and ignores taps. */
+  completing?: boolean;
+  /** A third, quieter line under the meta, for example "Ends 10:00 AM". */
+  detail?: string;
   /** Open the item. */
   onPress?: () => void;
   completeLabel?: string;
+  /** Replaces the spoken name of the row body, for example "View Run, NEXT". */
+  accessibilityLabel?: string;
+  /** The row cannot be opened (the server did not list its action). */
+  disabled?: boolean;
+  /** Reaches the row's pressable, so the screen can restore focus when you come back. */
+  pressableRef?: Ref<View>;
   /** Draw the hairline under the row. Default true. */
   divider?: boolean;
   testID?: string;
@@ -52,8 +64,13 @@ export function PlanRow({
   done = false,
   highlighted = false,
   onComplete,
+  completing = false,
+  detail,
   onPress,
   completeLabel,
+  accessibilityLabel,
+  disabled = false,
+  pressableRef,
   divider = true,
   testID,
 }: PlanRowProps) {
@@ -95,6 +112,11 @@ export function PlanRow({
         <DayText variant="caption" color={priority && !done ? 'accentStrong' : 'textSecondary'}>
           {meta}
         </DayText>
+        {detail ? (
+          <DayText variant="caption" color="textTertiary">
+            {detail}
+          </DayText>
+        ) : null}
       </View>
       {tag && when ? (
         <DayText variant="tag" color={whenColor[when]} maxFontSizeMultiplier={1.5}>
@@ -142,19 +164,23 @@ export function PlanRow({
         done={done}
         priority={priority}
         onToggle={onComplete}
+        pending={completing}
         accessibilityLabel={done ? `${title}, completed` : (completeLabel ?? `Complete ${title}`)}
       />
       {onPress ? (
-        <Pressable
+        <DayPressable
+          ref={pressableRef}
           accessibilityRole="button"
-          accessibilityLabel={spoken}
+          accessibilityLabel={accessibilityLabel ?? spoken}
+          accessibilityState={{ disabled }}
+          disabled={disabled}
           onPress={onPress}
           style={bodyStyle}
         >
           {body}
-        </Pressable>
+        </DayPressable>
       ) : (
-        <View accessible accessibilityLabel={spoken} style={bodyStyle}>
+        <View accessible accessibilityLabel={accessibilityLabel ?? spoken} style={bodyStyle}>
           {body}
         </View>
       )}

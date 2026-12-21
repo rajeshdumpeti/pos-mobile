@@ -16,7 +16,7 @@ const transparent = [
 ];
 const all = [...opaqueIcons, ...transparent];
 
-describe('Daybreak icon and splash assets (RD-M1, prepared, not wired)', () => {
+describe('Daybreak icon and splash assets (RD-M1 prepared, RD-M2 wired)', () => {
   test.each(all)('%s is a 1024 x 1024 PNG with a source SVG', (name) => {
     const png = read(name);
     expect([png.width, png.height]).toEqual([1024, 1024]);
@@ -101,9 +101,16 @@ describe('Daybreak icon and splash assets (RD-M1, prepared, not wired)', () => {
     }
   });
 
-  test('is not wired into app.json yet (RD-M2 wires it with the launch)', () => {
-    const appJson = fs.readFileSync(path.resolve(__dirname, '../../app.json'), 'utf8');
-    expect(appJson).not.toContain('daybreak');
-    expect(appJson).toContain('./assets/brand/app-icon.png');
+  test('is wired into app.json: icon variants, Android layers and the splash', () => {
+    const app = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../app.json'), 'utf8')).expo;
+    expect(app.ios.icon).toEqual({
+      light: './assets/daybreak/icon-default.png',
+      dark: './assets/daybreak/icon-dark.png',
+      tinted: './assets/daybreak/icon-tinted.png',
+    });
+    expect(app.android.adaptiveIcon.foregroundImage).toBe(
+      './assets/daybreak/adaptive-foreground.png',
+    );
+    expect(JSON.stringify(app.plugins)).toContain('./assets/daybreak/splash-mark-light.png');
   });
 });

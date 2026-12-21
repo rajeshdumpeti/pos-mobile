@@ -71,12 +71,21 @@ const contentBounds = (image) => {
 
 const app = readJson('app.json').expo;
 const expected = {
-  icon: './assets/brand/app-icon.png',
-  foreground: './assets/brand/adaptive-icon-foreground.png',
-  monochrome: './assets/brand/adaptive-icon-monochrome.png',
-  splash: './assets/brand/splash-icon.png',
+  icon: './assets/daybreak/icon-default.png',
+  iconDark: './assets/daybreak/icon-dark.png',
+  iconTinted: './assets/daybreak/icon-tinted.png',
+  foreground: './assets/daybreak/adaptive-foreground.png',
+  monochrome: './assets/daybreak/adaptive-monochrome.png',
+  splash: './assets/daybreak/splash-mark-light.png',
+  splashDark: './assets/daybreak/splash-mark-dark.png',
 };
-requireCheck(app.icon === expected.icon, 'Expo icon must reference the POS app icon.');
+requireCheck(app.icon === expected.icon, 'Expo icon must reference the Daybreak default icon.');
+requireCheck(
+  app.ios?.icon?.light === expected.icon &&
+    app.ios?.icon?.dark === expected.iconDark &&
+    app.ios?.icon?.tinted === expected.iconTinted,
+  'Expo iOS icon must list the Daybreak light, dark and tinted icons.',
+);
 requireCheck(
   app.android?.adaptiveIcon?.foregroundImage === expected.foreground,
   'Expo adaptive foreground path is incorrect.',
@@ -86,28 +95,32 @@ requireCheck(
   'Expo monochrome icon path is incorrect or unsupported.',
 );
 requireCheck(
-  app.android?.adaptiveIcon?.backgroundColor === '#302344',
-  'Expo adaptive background must use premium violet #302344.',
+  app.android?.adaptiveIcon?.backgroundColor === '#1D2430',
+  'Expo adaptive background must use the Daylight ink #1D2430.',
 );
 const splashPlugin = app.plugins.find(
   (plugin) => Array.isArray(plugin) && plugin[0] === 'expo-splash-screen',
 );
 requireCheck(splashPlugin?.[1]?.image === expected.splash, 'Expo splash path is incorrect.');
 requireCheck(
-  splashPlugin?.[1]?.backgroundColor === '#F4F3EF' &&
+  splashPlugin?.[1]?.backgroundColor === '#F4F6F8' &&
     splashPlugin?.[1]?.resizeMode === 'contain' &&
-    splashPlugin?.[1]?.enableFullScreenImage_legacy === true,
-  'Expo splash appearance must preserve the approved legacy layout.',
+    splashPlugin?.[1]?.imageWidth === 260 &&
+    splashPlugin?.[1]?.dark?.image === expected.splashDark &&
+    splashPlugin?.[1]?.dark?.backgroundColor === '#12161D',
+  'Expo splash must use the Daybreak marks on the Daylight light and dark grounds.',
 );
 for (const file of Object.values(expected))
   requireCheck(fs.existsSync(path.join(root, file)), `Expo references missing file ${file}.`);
 
-const appIcon = readPng('assets/brand/app-icon.png');
-dimensions(appIcon, 1024, 1024, 'assets/brand/app-icon.png');
-requireCheck(alphaRange(appIcon).minimum === 255, 'The iOS/general icon must be fully opaque.');
+for (const file of [expected.icon, expected.iconDark, expected.iconTinted]) {
+  const icon = readPng(file.replace('./', ''));
+  dimensions(icon, 1024, 1024, file);
+  requireCheck(alphaRange(icon).minimum === 255, `${file} must be fully opaque.`);
+}
 
-const foreground = readPng('assets/brand/adaptive-icon-foreground.png');
-dimensions(foreground, 1024, 1024, 'assets/brand/adaptive-icon-foreground.png');
+const foreground = readPng('assets/daybreak/adaptive-foreground.png');
+dimensions(foreground, 1024, 1024, 'assets/daybreak/adaptive-foreground.png');
 const foregroundAlpha = alphaRange(foreground);
 requireCheck(
   foregroundAlpha.minimum === 0 && foregroundAlpha.maximum === 255,
@@ -123,8 +136,8 @@ requireCheck(
   'Adaptive foreground content must remain inside the documented conservative safe zone (190...833).',
 );
 
-const monochrome = readPng('assets/brand/adaptive-icon-monochrome.png');
-dimensions(monochrome, 1024, 1024, 'assets/brand/adaptive-icon-monochrome.png');
+const monochrome = readPng('assets/daybreak/adaptive-monochrome.png');
+dimensions(monochrome, 1024, 1024, 'assets/daybreak/adaptive-monochrome.png');
 requireCheck(
   alphaRange(monochrome).minimum === 0,
   'The monochrome icon must have a transparent background.',
@@ -140,23 +153,23 @@ if (monochrome) {
 }
 requireCheck(monochromeColors.size === 1, 'The monochrome icon must use one RGB color only.');
 
-const splash = readPng('assets/brand/splash-icon.png');
-dimensions(splash, 1024, 1024, 'assets/brand/splash-icon.png');
-requireCheck(
-  alphaRange(splash).minimum === 0,
-  'The splash mark must preserve transparent surrounding space.',
-);
+for (const file of [
+  'assets/daybreak/splash-mark-light.png',
+  'assets/daybreak/splash-mark-dark.png',
+]) {
+  const splash = readPng(file);
+  dimensions(splash, 1024, 1024, file);
+  requireCheck(
+    alphaRange(splash).minimum === 0,
+    `${file} must preserve transparent surrounding space.`,
+  );
+}
 
 const rasterMaster = readPng('assets/brand/source/pos-app-icon-master.png');
 requireCheck(
   rasterMaster && rasterMaster.width >= 1024 && rasterMaster.height >= 1024,
   'The raster master must be at least 1024x1024.',
 );
-
-for (const size of [256, 128, 64, 48, 32]) {
-  const file = `assets/brand/review/app-icon-${size}.png`;
-  dimensions(readPng(file), size, size, file);
-}
 
 for (const file of [
   'assets/brand/source/pos-mark.svg',

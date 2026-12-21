@@ -6,7 +6,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "icon": "./assets/brand/app-icon.png",
+    "icon": "./assets/daybreak/icon-default.png",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.personaloperatingsystem.mobile",
@@ -15,15 +15,20 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSMicrophoneUsageDescription": "POS uses the microphone only while you're adding a task by voice.",
         "NSSpeechRecognitionUsageDescription": "POS turns what you say into text on this iPhone to create the task you ask for. POS doesn't record or keep your audio."
+      },
+      "icon": {
+        "light": "./assets/daybreak/icon-default.png",
+        "dark": "./assets/daybreak/icon-dark.png",
+        "tinted": "./assets/daybreak/icon-tinted.png"
       }
     },
     "android": {
       "package": "com.personaloperatingsystem.mobile",
       "versionCode": 1,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/brand/adaptive-icon-foreground.png",
-        "monochromeImage": "./assets/brand/adaptive-icon-monochrome.png",
-        "backgroundColor": "#302344"
+        "foregroundImage": "./assets/daybreak/adaptive-foreground.png",
+        "monochromeImage": "./assets/daybreak/adaptive-monochrome.png",
+        "backgroundColor": "#1D2430"
       }
     },
     "web": {
@@ -44,10 +49,14 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/brand/splash-icon.png",
-          "backgroundColor": "#F4F3EF",
+          "image": "./assets/daybreak/splash-mark-light.png",
+          "imageWidth": 260,
+          "backgroundColor": "#F4F6F8",
           "resizeMode": "contain",
-          "enableFullScreenImage_legacy": true
+          "dark": {
+            "image": "./assets/daybreak/splash-mark-dark.png",
+            "backgroundColor": "#12161D"
+          }
         }
       ]
     ],
