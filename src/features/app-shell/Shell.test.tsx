@@ -1,7 +1,7 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { Dimensions, StyleSheet } from 'react-native';
+import { Dimensions, Linking, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, createTheme } from '@/design-system/theme';
 import { SessionProvider } from '@/features/auth/session';
@@ -27,6 +27,10 @@ jest.mock('react-native-reanimated', () => ({
 }));
 jest.mock('@/features/auth/integration', () => ({
   useAuthenticationCapabilities: () => ({ session: { logout: mockLogout } }),
+}));
+let mockPolicy: unknown;
+jest.mock('@/features/auth/integration/useRegistration', () => ({
+  useRegistrationPolicy: () => ({ data: mockPolicy }),
 }));
 jest.mock('expo-router', () => ({
   useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
@@ -109,15 +113,10 @@ test('Quick Log uses regular screen history; Profile modal dismisses with aligne
   expect(mockBack).toHaveBeenCalledTimes(1);
   expect(mockDismiss).not.toHaveBeenCalled();
   secondary.unmount();
-  const modal = render(
-    wrap(<SecondaryScreen title="Profile" body="Your profile content goes here." modal />),
-  );
+  const modal = render(wrap(<SecondaryScreen title="Profile" modal />));
   expect(StyleSheet.flatten(modal.getByTestId('secondary-header').props.style).flexDirection).toBe(
     'row',
   );
-  expect(
-    StyleSheet.flatten(modal.getByRole('header', { name: 'Profile' }).props.style).textAlign,
-  ).toBe('center');
   fireEvent.press(modal.getByLabelText('Back from Profile'));
   expect(mockDismiss).toHaveBeenCalledTimes(1);
 });
@@ -173,10 +172,7 @@ test.each(['light', 'dark'] as const)(
     expect(style.width).toBeLessThan(Dimensions.get('window').width - style.marginRight);
     expect(style.marginTop).toBeGreaterThanOrEqual(47);
     expect(style.marginBottom).toBeGreaterThanOrEqual(34);
-    expect(style.borderRadius).toBe(createTheme(mode).radii.large);
-    expect(
-      StyleSheet.flatten(view.getByTestId('secondary-header').props.style).backgroundColor,
-    ).toBe(createTheme(mode).colors.accentSoft);
+    expect(style.borderRadius).toBe(createTheme(mode).daylight.radii.sheet);
     fireEvent.press(view.getByText('Your notifications go here.'));
     expect(mockDismiss).not.toHaveBeenCalled();
     fireEvent.press(view.getByRole('button', { name: 'Dismiss Notifications' }));
@@ -199,6 +195,36 @@ test.each(['Profile', 'Notifications'])(
     expect(mockDismiss).toHaveBeenCalledTimes(1);
   },
 );
+
+test('Profile shows the name, hides legal rows without URLs, and opens them when present', async () => {
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(true);
+  const client = new QueryClient();
+  const profile = () => (
+    <QueryClientProvider client={client}>
+      <ProfileScreen />
+    </QueryClientProvider>
+  );
+  mockPolicy = { mode: 'deferred', legalConsentRequired: false };
+  const none = render(wrap(profile()));
+  expect(none.getByText('Alex Taylor')).toBeTruthy();
+  expect(none.queryByRole('button', { name: /Terms of Service/ })).toBeNull();
+  expect(none.queryByRole('button', { name: /Privacy Policy/ })).toBeNull();
+  expect(none.queryByText('Your profile content goes here.')).toBeNull();
+  none.unmount();
+  mockPolicy = {
+    mode: 'required',
+    legalConsentRequired: true,
+    termsVersion: '1',
+    termsUrl: 'https://example.com/terms',
+    privacyVersion: '1',
+    privacyUrl: '',
+  };
+  const some = render(wrap(profile()));
+  expect(some.queryByRole('button', { name: /Privacy Policy/ })).toBeNull();
+  fireEvent.press(some.getByRole('button', { name: /Terms of Service/ }));
+  await waitFor(() => expect(openURL).toHaveBeenCalledWith('https://example.com/terms'));
+});
 
 test('Profile runs session logout once while busy and clears cached account data', async () => {
   let finish!: () => void;

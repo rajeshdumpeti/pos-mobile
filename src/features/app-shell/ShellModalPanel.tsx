@@ -70,7 +70,7 @@ export function ShellModalPanel({
           accessibilityRole="button"
           accessibilityLabel={`Dismiss ${title}`}
           onPress={close}
-          style={[StyleSheet.absoluteFill, { backgroundColor: theme.colors.modalScrim }]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: theme.daylight.colors.scrim }]}
         />
       </Animated.View>
       <Animated.View
@@ -82,11 +82,11 @@ export function ShellModalPanel({
             marginRight: insets.right + theme.spacing.sm,
             marginTop: insets.top + theme.spacing.sm,
             marginBottom: insets.bottom + theme.spacing.sm,
-            borderRadius: theme.radii.large,
-            backgroundColor: theme.colors.backgroundPrimary,
+            borderRadius: theme.daylight.radii.sheet,
+            backgroundColor: theme.daylight.colors.background,
             overflow: 'hidden',
             borderWidth: 1,
-            borderColor: theme.colors.borderDefault,
+            borderColor: theme.daylight.colors.border,
           },
           panelMotion,
         ]}

@@ -243,8 +243,8 @@ src/design-system/daylight/
   while unit tests still passed. `pressable.test.tsx` fails if a Daylight component reintroduces it.
 - **Metro watcher.** A Metro server started before new folders were added can serve a stale file map
   (the new `daylight/` folder was "unresolvable"); restart it (`--clear`) after adding files.
-- **BottomSheet** keeps its current look by default. `look="daylight"` opts in to the Daylight
-  restyle; behavior is identical. Voice switches to it in RD-M3.
+- **BottomSheet** has one look, the Daylight one (28 radius, grab handle, Pro scrim). Voice and the
+  date and time picker use it. The old look and its `look` prop were removed in RD-M3.
 - **Gallery** (`__DEV__` only): `pos://dev/component-gallery?mode=light|dark|both&section=<id>`.
   Sections: tokens, buttons, forms, header, lists, coach, rows, states, navigation, feedback, sheet, icons.
   Extra parameters: `y` scrolls, `open=1` opens the example sheet, `open=picker` opens the date picker
@@ -258,3 +258,15 @@ src/design-system/daylight/
 native splash marks, rendered from `assets/daybreak/source/*.svg` by `scripts/daybreak-assets.sh`. They
 are wired into `app.json` (RD-M2); `assets/daybreak/README.md` lists the wiring. The launch animation is
 `LaunchOverlay` in `src/design-system/daylight/components/`, mounted in `app/_layout.tsx`.
+
+## Everyday screens (RD-M3)
+
+Voice, Quick Log, the item form and detail, the date and time picker, Notifications, Notification
+permission and Profile are built only from `src/design-system/daylight/`. Added for them:
+`RoundButton` (round Back and Close), `SegmentedControl` (Notifications filter), `CheckRow`
+(checkbox row), `MicCore` and `WorkingMark` (Voice listening and working), plus `disabled` and
+`accessibilityHint` on `ListRow`, `inputRef` on `TextField`, `confirmDisabled` and `onDismissed` on
+`DateTimePickerSheet`. Removed: `PlanningCard` and `PlanningButton` (`TodayVisuals.tsx`),
+`ErrorState`, and the old `BottomSheet` look. The notification permission screen has no entry point;
+in a dev build open `pos:///dev/notification-permission-preview?state=denied` (states: not-asked,
+granted, provisional, ephemeral, denied, unsupported, busy, failed).

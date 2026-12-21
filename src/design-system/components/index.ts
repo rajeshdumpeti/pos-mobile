@@ -6,7 +6,6 @@ export * from './Card';
 export * from './Checkbox';
 export * from './Divider';
 export * from './EmptyState';
-export * from './ErrorState';
 export * from './IconButton';
 export * from './LoadingIndicator';
 export * from './Screen';

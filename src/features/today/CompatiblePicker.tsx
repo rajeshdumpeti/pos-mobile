@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Keyboard, Pressable, TextInput, View } from 'react-native';
-import { AppText, IconButton } from '@/design-system';
+import { Keyboard, TextInput, View } from 'react-native';
+import { DayPressable, DayText, RoundButton } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 export type WallSelection = { date: string; clock: string };
 export function CompatiblePicker({
@@ -14,7 +14,8 @@ export function CompatiblePicker({
   onChange: (value: WallSelection) => void;
   onValidityChange?: (valid: boolean) => void;
 }) {
-  const t = useTheme();
+  const { daylight } = useTheme();
+  const { colors, radii, sizes } = daylight;
   const initialHour = Number(selection.clock.slice(0, 2));
   const [hourText, setHourText] = useState(String(initialHour % 12 || 12).padStart(2, '0'));
   const [minuteText, setMinuteText] = useState(selection.clock.slice(3, 5));
@@ -35,26 +36,27 @@ export function CompatiblePicker({
     onPress: () => void,
     accessibilityLabel = label,
   ) => (
-    <Pressable
+    <DayPressable
       key={accessibilityLabel}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={{
-        minHeight: t.accessibility.minimumTouchTarget,
-        minWidth: t.accessibility.minimumTouchTarget,
+      style={({ pressed }) => ({
+        minHeight: sizes.minTouchTarget,
+        minWidth: sizes.minTouchTarget,
         justifyContent: 'center',
         alignItems: 'center',
-        borderRadius: t.radii.small,
-        backgroundColor: selected ? t.colors.accentSoft : t.colors.surfacePrimary,
-        padding: t.spacing.xs,
-      }}
+        borderRadius: radii.chip,
+        backgroundColor: selected ? colors.ink : 'transparent',
+        opacity: pressed ? 0.7 : 1,
+        padding: 8,
+      })}
     >
-      <AppText color={selected ? 'accent' : 'primary'} variant="label">
+      <DayText variant="label" color={selected ? 'onInk' : 'textPrimary'}>
         {label}
-      </AppText>
-    </Pressable>
+      </DayText>
+    </DayPressable>
   );
   if (mode === 'date') {
     const first = new Date(`${month}-01T12:00:00Z`),
@@ -74,28 +76,28 @@ export function CompatiblePicker({
       (_, index) => index - first.getUTCDay() + 1,
     );
     return (
-      <View style={{ gap: t.spacing.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs }}>
-          <IconButton icon="back" accessibilityLabel="Previous month" onPress={() => move(-1)} />
-          <AppText
-            variant="title"
+      <View style={{ gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <RoundButton icon="back" accessibilityLabel="Previous month" onPress={() => move(-1)} />
+          <DayText
+            variant="heading"
             accessibilityRole="header"
             style={{ flex: 1, textAlign: 'center' }}
           >
             {monthLabel}
-          </AppText>
-          <IconButton icon="chevron" accessibilityLabel="Next month" onPress={() => move(1)} />
+          </DayText>
+          <RoundButton icon="chev" accessibilityLabel="Next month" onPress={() => move(1)} />
         </View>
         <View style={{ flexDirection: 'row' }}>
           {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-            <AppText
+            <DayText
               key={day}
               variant="caption"
-              color="muted"
+              color="textTertiary"
               style={{ width: '14.2857%', textAlign: 'center' }}
             >
               {day}
-            </AppText>
+            </DayText>
           ))}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -114,7 +116,7 @@ export function CompatiblePicker({
                     }).format(new Date(`${date}T12:00:00Z`)),
                   )
                 ) : (
-                  <View style={{ minHeight: t.accessibility.minimumTouchTarget }} />
+                  <View style={{ minHeight: sizes.minTouchTarget }} />
                 )}
               </View>
             );
@@ -137,10 +139,10 @@ export function CompatiblePicker({
       });
   };
   const field = (name: 'Hour' | 'Minute', value: string) => (
-    <View style={{ flex: 1, gap: t.spacing.xs }}>
-      <AppText variant="label" color="secondary" style={{ textAlign: 'center' }}>
+    <View style={{ flex: 1, gap: 8 }}>
+      <DayText variant="label" color="textSecondary" style={{ textAlign: 'center' }}>
         {name}
-      </AppText>
+      </DayText>
       <TextInput
         accessibilityLabel={name}
         value={value}
@@ -168,34 +170,34 @@ export function CompatiblePicker({
         }}
         style={{
           minHeight: 88,
-          borderRadius: t.radii.medium,
-          backgroundColor: t.colors.accentSoft,
-          color: t.colors.accentPrimary,
+          borderRadius: radii.field,
+          backgroundColor: colors.surfaceMuted,
+          color: colors.textPrimary,
           fontSize: 44,
           fontWeight: '600',
           textAlign: 'center',
-          padding: t.spacing.sm,
+          padding: 12,
           fontVariant: ['tabular-nums'],
         }}
       />
     </View>
   );
   return (
-    <View style={{ gap: t.spacing.lg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
+    <View style={{ gap: 24 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {field('Hour', hourText)}
-        <AppText variant="heading" style={{ paddingTop: t.spacing.lg }}>
+        <DayText variant="heading" style={{ paddingTop: 24 }}>
           :
-        </AppText>
+        </DayText>
         {field('Minute', minuteText)}
       </View>
       <View
         style={{
           flexDirection: 'row',
-          padding: t.spacing.xxs,
-          gap: t.spacing.xxs,
-          borderRadius: t.radii.medium,
-          backgroundColor: t.colors.backgroundSecondary,
+          padding: 4,
+          gap: 4,
+          borderRadius: radii.chip,
+          backgroundColor: colors.surfaceMuted,
         }}
       >
         {['AM', 'PM'].map((value) => (
@@ -207,10 +209,10 @@ export function CompatiblePicker({
           </View>
         ))}
       </View>
-      <AppText color="secondary" style={{ textAlign: 'center' }}>
+      <DayText color="textSecondary" style={{ textAlign: 'center' }}>
         Tap the hour or minute to edit.
-      </AppText>
-      <View style={{ flexDirection: 'row', gap: t.spacing.xs }}>
+      </DayText>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
         {['00', '15', '30', '45'].map((value) => (
           <View key={value} style={{ flex: 1 }}>
             {option(
@@ -226,9 +228,9 @@ export function CompatiblePicker({
         ))}
       </View>
       {!valid && (
-        <AppText color="danger" accessibilityRole="alert">
+        <DayText color="danger" accessibilityRole="alert">
           Enter an hour from 1 to 12 and minutes from 00 to 59.
-        </AppText>
+        </DayText>
       )}
     </View>
   );

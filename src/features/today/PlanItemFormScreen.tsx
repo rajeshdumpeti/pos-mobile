@@ -10,7 +10,15 @@ import {
 import { Controller, useForm } from 'react-hook-form';
 import type { EntrySource } from '@/api/client';
 import { useRouter, useNavigation } from 'expo-router';
-import { AppText, Checkbox, LoadingIndicator, TextInput } from '@/design-system';
+import {
+  Banner,
+  Button,
+  CheckRow,
+  DayText,
+  Skeleton,
+  SkeletonGroup,
+  TextField,
+} from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { routes, useSafeNavigation } from '@/navigation';
 import { useAuthenticationConnectivity } from '@/features/auth/integration/useConnectivity';
@@ -28,7 +36,6 @@ import {
 } from './draft';
 import { mapPlanningFailure } from './failure';
 import { resolveTimeZone } from './time';
-import { PlanningButton as Button, PlanningCard as Card, PlanningCard } from './TodayVisuals';
 import { ScheduleFields } from './ScheduleFields';
 import { friendlyDate } from './presentation';
 import { usePreventRemove } from 'expo-router/react-navigation';
@@ -53,7 +60,7 @@ export function PlanItemFormScreen({
     router = useRouter(),
     navigation = useSafeNavigation(),
     nativeNavigation = useNavigation<NativeStackNavigationProp<Record<string, undefined>>>(),
-    theme = useTheme(),
+    { daylight } = useTheme(),
     connectivity = useAuthenticationConnectivity();
   const baseVersion = useRef<number | undefined>(undefined),
     hydrated = useRef(false),
@@ -66,6 +73,14 @@ export function PlanItemFormScreen({
     voicePrefillRead.current = true;
     if (!edit) voicePrefill.current = takeVoicePrefill();
   }
+  const cardStyle = {
+    gap: 10,
+    padding: 16,
+    borderRadius: daylight.radii.card,
+    borderWidth: 1,
+    borderColor: daylight.colors.border,
+    backgroundColor: daylight.colors.surface,
+  } as const;
   const initialDraft = (withPrefill = false): PlanDraft => ({
     ...emptyDraft(resolveTimeZone()),
     ...(context ? { date: context.selectedDate } : {}),
@@ -212,38 +227,43 @@ export function PlanItemFormScreen({
       }
     >
       {edit && !id && (
-        <AppText accessibilityRole="alert" color="danger">
+        <DayText accessibilityRole="alert" color="danger">
           Open a valid plan item from Today.
-        </AppText>
+        </DayText>
       )}
-      {edit && query.isPending && id && <LoadingIndicator label="Loading item for editing" />}
+      {edit && query.isPending && id && (
+        <SkeletonGroup accessibilityLabel="Loading item for editing">
+          <Skeleton height={54} radius="field" />
+        </SkeletonGroup>
+      )}
       {edit && query.error && (
         <>
           <FailureNotice failure={mapPlanningFailure(query.error)} />
-          <Button label="Reload item" onPress={reload} />
+          <Button label="Reload item" variant="secondary" onPress={reload} />
         </>
       )}
       {edit && query.data?.completed_at ? (
-        <AppText>This item is complete and cannot be edited.</AppText>
+        <Banner variant="notice" message="This item is complete and cannot be edited." />
       ) : (
         (!edit || query.data) && (
           <>
             {connectivity === 'offline' && (
-              <AppText accessibilityRole="alert">
-                You’re offline. Your draft is kept here until you return; it won’t send
-                automatically.
-              </AppText>
+              <Banner
+                variant="offline"
+                alert
+                message="You’re offline. Your draft is kept here until you return; it won’t send automatically."
+              />
             )}
-            <View style={{ gap: theme.spacing.sm }} key={creationRevision}>
-              <AppText variant="title" accessibilityRole="header">
+            <View style={{ gap: 12 }} key={creationRevision}>
+              <DayText variant="heading" accessibilityRole="header">
                 Essential
-              </AppText>
+              </DayText>
               <Controller
                 control={control}
                 name="title"
                 render={({ field: { value, onChange, onBlur, ref } }) => (
-                  <TextInput
-                    ref={(node) => {
+                  <TextField
+                    inputRef={(node) => {
                       ref(node);
                       titleInput.current = node;
                     }}
@@ -262,7 +282,7 @@ export function PlanItemFormScreen({
                       }
                     }}
                     error={errors.title?.message}
-                    disabled={blocked}
+                    editable={!blocked}
                     onTouchStart={() => {
                       titleInteracted.current = true;
                     }}
@@ -287,16 +307,24 @@ export function PlanItemFormScreen({
                 clearErrors(['date', 'start', 'end']);
               }}
             />
-            <View style={{ gap: theme.spacing.sm }}>
-              <AppText variant="title" accessibilityRole="header">
+            <View style={{ gap: 12 }}>
+              <DayText variant="heading" accessibilityRole="header">
                 Importance
-              </AppText>
-              <PlanningCard>
+              </DayText>
+              <View
+                style={{
+                  paddingHorizontal: 16,
+                  borderRadius: daylight.radii.card,
+                  borderWidth: 1,
+                  borderColor: daylight.colors.border,
+                  backgroundColor: daylight.colors.surface,
+                }}
+              >
                 <Controller
                   control={control}
                   name="priority"
                   render={({ field: { value, onChange } }) => (
-                    <Checkbox
+                    <CheckRow
                       label="Mark as a priority"
                       checked={value}
                       onChange={onChange}
@@ -304,28 +332,28 @@ export function PlanItemFormScreen({
                     />
                   )}
                 />
-              </PlanningCard>
+              </View>
             </View>
             {errors.timezone && (
-              <AppText accessibilityRole="alert" color="danger">
+              <DayText accessibilityRole="alert" color="danger">
                 {errors.timezone.message}
-              </AppText>
+              </DayText>
             )}
             <FailureNotice failure={mutations.failure} />
             {mutations.reviewRequired && (
-              <Card style={{ gap: theme.spacing.sm }}>
-                <AppText accessibilityRole="alert">
+              <View style={cardStyle}>
+                <DayText accessibilityRole="alert" variant="label">
                   Your draft has not overwritten the server. Review the latest item before
                   continuing.
-                </AppText>
+                </DayText>
                 {query.data && (
                   <>
-                    <AppText variant="label">Latest: {query.data.title}</AppText>
-                    <AppText color="secondary">
+                    <DayText variant="label">Latest: {query.data.title}</DayText>
+                    <DayText color="textSecondary">
                       Version {query.data.version} ·{' '}
                       {query.data.completed_at ? 'Completed' : 'Incomplete'} ·{' '}
                       {friendlyDate(query.data.scheduled_for_date, query.data.timezone)}
-                    </AppText>
+                    </DayText>
                   </>
                 )}
                 {!mutations.reviewReady && (
@@ -356,14 +384,14 @@ export function PlanItemFormScreen({
                     }
                   }}
                 />
-              </Card>
+              </View>
             )}
             {unresolved && (
-              <Card style={{ gap: theme.spacing.sm }}>
-                <AppText accessibilityRole="alert">
+              <View style={cardStyle}>
+                <DayText accessibilityRole="alert" variant="label">
                   Your earlier creation may already exist. The original key and submitted values are
                   kept for an explicit retry.
-                </AppText>
+                </DayText>
                 <Button
                   label="Retry original creation"
                   disabled={mutations.busy || connectivity === 'offline'}
@@ -378,13 +406,13 @@ export function PlanItemFormScreen({
                   variant="secondary"
                   onPress={() => router.navigate(routes.app.index)}
                 />
-                <AppText color="secondary">
+                <DayText color="textSecondary">
                   Starting another item could create a duplicate. Review Today before choosing a new
                   logical creation.
-                </AppText>
+                </DayText>
                 <Button
                   label="I reviewed Today; start a new item"
-                  variant="ghost"
+                  variant="text"
                   disabled={mutations.busy}
                   onPress={() => {
                     planning.creation.reset();
@@ -393,7 +421,7 @@ export function PlanItemFormScreen({
                     setCreationRevision((value) => value + 1);
                   }}
                 />
-              </Card>
+              </View>
             )}
           </>
         )

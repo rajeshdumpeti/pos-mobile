@@ -1,5 +1,4 @@
-import { IconButton } from '@/design-system';
-import { PlanningButton as Button } from '@/features/today/TodayVisuals';
+import { Button } from '@/design-system/daylight';
 import { localDate, resolveTimeZone } from '@/features/today/time';
 import { useVoiceAvailability } from './availability';
 import { voiceCopy } from './copy';
@@ -43,6 +42,13 @@ export function VoiceEntryButton({
   return kind === 'labeled' ? (
     <Button label={voiceCopy.micLabel} leadingIcon="mic" variant="secondary" onPress={onPress} />
   ) : (
-    <IconButton icon="mic" accessibilityLabel={voiceCopy.micLabel} onPress={onPress} />
+    <Button
+      label=""
+      accessibilityLabel={voiceCopy.micLabel}
+      leadingIcon="mic"
+      variant="secondary"
+      size="compact"
+      onPress={onPress}
+    />
   );
 }
