@@ -88,9 +88,9 @@ export function BottomSheet({
               backgroundColor: day.surface,
               borderTopLeftRadius: dayRadii.sheet,
               borderTopRightRadius: dayRadii.sheet,
-              paddingTop: theme.spacing.md,
-              paddingHorizontal: theme.spacing.md,
-              paddingBottom: Math.max(insets.bottom, theme.spacing.md),
+              paddingTop: theme.daylight.spacing.md,
+              paddingHorizontal: theme.daylight.spacing.md,
+              paddingBottom: Math.max(insets.bottom, theme.daylight.spacing.md),
               ...elevation.sheet,
             }}
           >
@@ -103,13 +103,16 @@ export function BottomSheet({
                 width: 36,
                 height: 5,
                 borderRadius: 3,
-                marginBottom: theme.spacing.sm,
+                marginBottom: theme.daylight.spacing.sm,
                 backgroundColor: day.circleRing,
               }}
             />
             <ScrollView
               keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ gap: theme.spacing.md, paddingBottom: theme.spacing.xs }}
+              contentContainerStyle={{
+                gap: theme.daylight.spacing.md,
+                paddingBottom: theme.daylight.spacing.xs,
+              }}
             >
               {children}
             </ScrollView>

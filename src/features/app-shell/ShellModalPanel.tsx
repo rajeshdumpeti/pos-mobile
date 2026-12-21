@@ -79,9 +79,9 @@ export function ShellModalPanel({
           {
             flex: 1,
             width: Math.min(width * 0.84, 420),
-            marginRight: insets.right + theme.spacing.sm,
-            marginTop: insets.top + theme.spacing.sm,
-            marginBottom: insets.bottom + theme.spacing.sm,
+            marginRight: insets.right + 12,
+            marginTop: insets.top + 12,
+            marginBottom: insets.bottom + 12,
             borderRadius: theme.daylight.radii.sheet,
             backgroundColor: theme.daylight.colors.background,
             overflow: 'hidden',

@@ -116,7 +116,6 @@ export function Button({
           <DayText
             variant={compact ? 'buttonCompact' : 'button'}
             color={look.text}
-            maxFontSizeMultiplier={1.5}
             style={{ textAlign: 'center', flexShrink: 1 }}
           >
             {label}

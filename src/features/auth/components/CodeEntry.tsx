@@ -47,7 +47,7 @@ export function CodeEntry({
                 borderColor:
                   focused && index === Math.min(code.length, 5)
                     ? daylight.colors.accent
-                    : daylight.colors.border,
+                    : daylight.colors.fieldBorder,
                 backgroundColor: daylight.colors.surface,
               }}
             >
@@ -69,6 +69,7 @@ export function CodeEntry({
             setLocalCode(digits);
             onChangeText?.(digits);
           }}
+          keyboardAppearance={daylight.mode}
           keyboardType="number-pad"
           autoComplete="one-time-code"
           textContentType="oneTimeCode"

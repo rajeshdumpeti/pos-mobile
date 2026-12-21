@@ -51,7 +51,7 @@ export function NativePicker({
         display={Platform.OS === 'ios' ? (mode === 'date' ? 'inline' : 'spinner') : 'default'}
         timeZoneName={zone}
         themeVariant={theme.mode}
-        accentColor={theme.colors.accentPrimary}
+        accentColor={theme.daylight.colors.accent}
         style={
           Platform.OS === 'ios'
             ? { alignSelf: 'stretch', height: mode === 'date' ? 360 : 216 }

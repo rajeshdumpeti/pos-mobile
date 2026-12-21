@@ -16,10 +16,9 @@ the retired violet-glass PNGs are gone and unreferenced.
 
 ## Retired set
 
-The earlier violet-glass PNGs (`assets/brand/app-icon.png`, `adaptive-icon-*.png`, `splash-icon.png`
-and `assets/brand/review/`) were deleted in RD-M2. `assets/brand/source/` and
-`scripts/generate-brand-assets.mjs` remain only until the RD-M5 clean-up; do not run
-`npm run brand:generate` for the shipped icon.
+The earlier violet-glass icon set and its generator were deleted: the PNGs in RD-M2, and
+`assets/brand/source/`, `scripts/generate-brand-assets.mjs` and the `brand:generate` script in RD-M5.
+`brand:validate` fails if `assets/brand` comes back.
 
 ## Native build
 

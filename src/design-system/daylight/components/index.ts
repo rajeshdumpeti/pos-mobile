@@ -30,3 +30,5 @@ export * from './SegmentedControl';
 export * from './TextField';
 export * from './DayScreen';
 export * from './floatingChrome';
+export * from './RestoringScreen';
+export * from './BottomSheet';

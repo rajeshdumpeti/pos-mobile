@@ -18,7 +18,7 @@ Roadmap Reset** milestone. It must not be used as a product or visual reference.
 - Expo Router root and not-found routing, because they remain the application navigation boundary.
 - App-wide safe-area, error-boundary, ThemeProvider, and React Query composition.
 - The typed semantic design system and its generic accessible primitives.
-- Environment/API configuration boundaries, Metro, TypeScript, NativeWind, formatting, linting,
+- Environment/API configuration boundaries, Metro, TypeScript, formatting, linting,
   testing, Expo configuration, and repository operational documentation.
 
 ## Temporary entry behavior

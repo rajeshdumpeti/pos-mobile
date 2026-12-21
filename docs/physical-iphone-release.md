@@ -26,7 +26,7 @@ and follows the Hermes regression fixes documented by Expo.
 Retain TypeScript 5.9.3 using the documented `expo.install.exclude` option:
 openapi-typescript 7.13.0 requires TypeScript 5 and typescript-eslint 8.46.4
 requires TypeScript below 6. This is a compiler-version choice; typecheck and
-lint remain mandatory. NativeWind 4.2.6, Tailwind 3, existing Babel/Metro
+lint remain mandatory. existing Babel/Metro
 integration, design tokens and motion behavior are preserved.
 
 ## Scene configuration and identity
@@ -90,7 +90,7 @@ Use an isolated checkout with dependencies from the reviewed lockfile.
 - Date/time picker cancellation, timezone fidelity, modal dismissal guard,
   keyboard, visible save actions and safe areas work on the phone.
 - Reanimated entrance/motion/reduced-motion behavior, light/dark appearance,
-  NativeWind styling and accessibility remain correct.
+  Daylight styling and accessibility remain correct.
 - HTTPS authentication and Today operations succeed over cellular away from
   home with the Mac off. Verify fetch timeouts, cancellation and redirect
   rejection against the actual native transport.

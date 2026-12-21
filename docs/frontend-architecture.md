@@ -14,7 +14,7 @@ src/features/                vertically owned product modules and temporary foun
 src/lib/query/               shared React Query configuration
 src/providers/               app-wide provider composition
 src/services/                future shared transport/API primitives
-src/design-system/           semantic tokens, theme, NativeWind adapter, icons, and primitives
+src/design-system/           Daylight tokens, components, icons and motion; the theme
 src/store/                   future shared temporary client state only
 src/test/                    future cross-feature fixtures, helpers, and mocks
 src/types/                   truly shared types

@@ -165,7 +165,7 @@ export function CoachCard({
             onPress={onAction}
             hitSlop={{ top: 2, bottom: 2 }}
             style={({ pressed }) => ({
-              height: sizes.compactButton,
+              minHeight: sizes.compactButton,
               minWidth: sizes.minTouchTarget,
               paddingHorizontal: 16,
               borderRadius: radii.compactButton,
@@ -190,7 +190,7 @@ export function CoachCard({
             onPress={onSecondaryAction}
             hitSlop={{ top: 2, bottom: 2 }}
             style={({ pressed }) => ({
-              height: sizes.compactButton,
+              minHeight: sizes.compactButton,
               minWidth: sizes.minTouchTarget,
               paddingHorizontal: 16,
               borderRadius: radii.compactButton,
@@ -213,7 +213,7 @@ export function CoachCard({
             onPress={onWhy}
             hitSlop={{ top: 2, bottom: 2 }}
             style={{
-              height: sizes.compactButton,
+              minHeight: sizes.compactButton,
               minWidth: sizes.minTouchTarget,
               paddingHorizontal: 10,
               justifyContent: 'center',
@@ -231,7 +231,7 @@ export function CoachCard({
             onPress={onNotNow}
             hitSlop={{ top: 2, bottom: 2 }}
             style={{
-              height: sizes.compactButton,
+              minHeight: sizes.compactButton,
               minWidth: sizes.minTouchTarget,
               paddingHorizontal: 10,
               justifyContent: 'center',

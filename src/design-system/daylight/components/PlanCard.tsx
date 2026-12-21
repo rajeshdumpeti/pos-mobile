@@ -84,7 +84,7 @@ export function PlanCard({
         ))}
       </View>
       {kind === 'priority' ? (
-        <DayText variant="tag" color="accentStrong" maxFontSizeMultiplier={1.5}>
+        <DayText variant="tag" color="accentStrong">
           {priorityLabel}
         </DayText>
       ) : null}

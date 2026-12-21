@@ -21,7 +21,7 @@ Ground colors for the native splash: light `#F4F6F8`, dark `#12161D`. Android ad
 - `expo.android.adaptiveIcon`: `adaptive-foreground.png`, `adaptive-monochrome.png`, background `#1D2430`.
 - `expo-splash-screen` plugin: `splash-mark-light.png` on `#F4F6F8`, `dark` block `splash-mark-dark.png` on `#12161D`.
 - `scripts/brand-validate.mjs` and `src/test/native-brand-assets.test.ts` check the references. The old
-  `assets/brand` PNGs are deleted; its `source/` folder and generator go in the RD-M5 clean-up.
+  `assets/brand` set and its generator are deleted (PNGs in RD-M2, the rest in RD-M5).
 
 ## Regenerating
 

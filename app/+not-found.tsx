@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
+import { View } from 'react-native';
 
-import { AppText, Button, Screen, Stack as ContentStack } from '@/design-system';
+import { StateCard } from '@/design-system/daylight';
 import {
   NavigationRestoringScreen,
   resolveUnknownRouteDestination,
@@ -16,18 +17,16 @@ export default function NotFoundRoute() {
   return (
     <>
       <Stack.Screen options={{ title: 'Not found', headerShown: true }} />
-      <Screen scroll={false}>
-        <ContentStack align="center" justify="center" style={{ flex: 1 }}>
-          <AppText variant="title" accessibilityRole="header">
-            This page is unavailable
-          </AppText>
-          <AppText color="secondary">Return to a safe POS starting point.</AppText>
-          <Button
-            label={access === 'signedIn' ? 'Return to POS' : 'Return to Welcome'}
-            onPress={() => router.replace(destination)}
-          />
-        </ContentStack>
-      </Screen>
+      <View style={{ flex: 1, justifyContent: 'center', padding: 22 }}>
+        <StateCard
+          tone="notice"
+          title="This page is unavailable"
+          body="Return to a safe POS starting point."
+          actionLabel={access === 'signedIn' ? 'Return to POS' : 'Return to Welcome'}
+          actionVariant="primary"
+          onAction={() => router.replace(destination)}
+        />
+      </View>
     </>
   );
 }

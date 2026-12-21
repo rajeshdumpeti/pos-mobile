@@ -1,7 +1,7 @@
 import { View } from 'react-native';
-import { BottomSheet } from '@/design-system';
 import {
   Banner,
+  BottomSheet,
   Button,
   DayText,
   SunArcMark,

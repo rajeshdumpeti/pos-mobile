@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -16,6 +15,8 @@ import {
   Chip,
   CoachCard,
   DayPressable,
+  RestoringScreen,
+  Skeleton,
   DayText,
   SunArcMark,
 } from '@/design-system/daylight';
@@ -125,15 +126,17 @@ export function OnboardingScreen() {
   }, [step]);
   if (query.isPending)
     return (
-      <SafeAreaView
-        edges={['top', 'bottom']}
-        style={{ flex: 1, backgroundColor: daylight.colors.background }}
-      >
-        <View style={styles.center}>
-          <ActivityIndicator color={daylight.colors.accent} />
-          <DayText>Restoring your setup…</DayText>
+      <RestoringScreen accessibilityLabel="Restoring your setup" text="Restoring your setup…">
+        <View style={[styles.progress]}>
+          {titles.map((_, i) => (
+            <Skeleton key={i} height={4} radius="chip" style={{ flex: 1 }} />
+          ))}
         </View>
-      </SafeAreaView>
+        <Skeleton height={28} width="70%" radius="chip" />
+        <Skeleton height={64} radius="card" />
+        <Skeleton height={64} radius="card" />
+        <Skeleton height={64} radius="card" />
+      </RestoringScreen>
     );
   if (query.isError || !query.data)
     return (
@@ -425,7 +428,6 @@ export function OnboardingScreen() {
   );
 }
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   progress: { flexDirection: 'row', gap: 4 },
   segment: { height: 4, flex: 1, borderRadius: 99 },
   heading: { gap: 10, marginVertical: 12 },

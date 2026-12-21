@@ -29,14 +29,6 @@ jest.mock('@/design-system/theme', () => {
   return { ...actual, useTheme: () => actual.createTheme('light') };
 });
 
-jest.mock('@/features/foundation/FoundationScreen', () => {
-  const ReactModule = jest.requireActual<typeof import('react')>('react');
-  const { Text: MockText } = jest.requireActual<typeof import('react-native')>('react-native');
-  return {
-    FoundationScreen: () => ReactModule.createElement(MockText, null, 'temporary foundation'),
-  };
-});
-
 jest.mock('expo-router', () => {
   const ReactModule = jest.requireActual<typeof import('react')>('react');
   const { Text: MockText } = jest.requireActual<typeof import('react-native')>('react-native');
