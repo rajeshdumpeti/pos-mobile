@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Keyboard, Pressable, View, findNodeHandle } from 'react-native';
-import { AppText, Checkbox, POSIcon } from '@/design-system';
+import { AccessibilityInfo, Keyboard, View, findNodeHandle } from 'react-native';
+import { Button, CheckRow, DayPressable, DayText, Icon } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
-import { PlanningCard, PlanningButton as Button } from './TodayVisuals';
 import { NativePicker } from './NativePicker';
 import {
   friendlyDate,
@@ -22,6 +21,7 @@ export function ScheduleFields({
   onChange,
   openRequest,
   onPicked,
+  layout = 'rows',
 }: {
   draft: PlanDraft;
   disabled: boolean;
@@ -31,12 +31,13 @@ export function ScheduleFields({
   openRequest?: { field: 'date' | 'start'; nonce: number };
   /** Called after a picker is confirmed, even when the chosen value did not change. */
   onPicked?: (field: 'date' | 'start' | 'end' | 'endDate') => void;
+  /** "rows" is the form's list; "chips" is the compact pill layout of the Voice review card. */
+  layout?: 'rows' | 'chips';
 }) {
   const theme = useTheme(),
     [field, setField] = useState<Field>(),
     [choices, setChoices] = useState<{ field: 'start' | 'end'; values: string[] }>(),
     [notice, setNotice] = useState(''),
-    [pressedRow, setPressedRow] = useState<Field>(),
     origin = useRef<View>(null),
     rows = useRef<Partial<Record<Field, View | null>>>({}),
     focusFrame = useRef<number>(undefined);
@@ -75,48 +76,88 @@ export function ScheduleFields({
       setChoices({ field: name, values });
     } else onChange({ [name]: values[0] });
   };
-  const row = (name: Field, label: string, value: string) => (
-    <Pressable
-      ref={(node) => {
-        rows.current[name] = node;
-      }}
-      key={name}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}, ${value}`}
-      accessibilityHint={
-        name === 'date' || name === 'endDate' ? 'Opens the calendar' : 'Opens the time picker'
-      }
-      accessibilityState={{ disabled }}
-      disabled={disabled || !validZone}
-      onPress={() => {
-        Keyboard.dismiss();
-        origin.current = rows.current[name] ?? null;
-        setField(name);
-      }}
-      onPressIn={() => setPressedRow(name)}
-      onPressOut={() => setPressedRow(undefined)}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.spacing.sm,
-        minHeight: 52,
-        paddingVertical: theme.spacing.xs,
-        opacity: pressedRow === name ? theme.opacity.pressed : 1,
-      }}
-    >
-      <POSIcon name={name === 'date' || name === 'endDate' ? 'calendar' : 'clock'} tone="muted" />
-      <View style={{ flex: 1, gap: theme.spacing.xxs }}>
-        <AppText variant="label">{label}</AppText>
-        <AppText color="secondary">{value}</AppText>
-        {name === 'date' && (
-          <AppText variant="caption" color="accent">
-            Choose date
-          </AppText>
-        )}
-      </View>
-      <POSIcon name="chevron" tone="muted" />
-    </Pressable>
-  );
+  const row = (name: Field, label: string, value: string) => {
+    const press = () => {
+      Keyboard.dismiss();
+      origin.current = rows.current[name] ?? null;
+      setField(name);
+    };
+    const hint =
+      name === 'date' || name === 'endDate' ? 'Opens the calendar' : 'Opens the time picker';
+    const ref = (node: View | null) => {
+      rows.current[name] = node;
+    };
+    if (layout === 'chips')
+      return (
+        <DayPressable
+          ref={ref}
+          key={name}
+          accessibilityRole="button"
+          accessibilityLabel={`${label}, ${value}`}
+          accessibilityHint={hint}
+          accessibilityState={{ disabled }}
+          disabled={disabled || !validZone}
+          onPress={press}
+          style={({ pressed }) => ({
+            minHeight: 44,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            paddingHorizontal: 16,
+            borderRadius: 999,
+            borderWidth: 1,
+            borderColor: theme.daylight.colors.border,
+            backgroundColor: theme.daylight.colors.surface,
+            opacity: pressed ? 0.7 : disabled ? 0.55 : 1,
+          })}
+        >
+          <Icon
+            name={name === 'date' || name === 'endDate' ? 'cal' : 'clock'}
+            size={16}
+            color="textSecondary"
+          />
+          <DayText variant="label">{value}</DayText>
+        </DayPressable>
+      );
+    return (
+      <DayPressable
+        ref={ref}
+        key={name}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, ${value}`}
+        accessibilityHint={hint}
+        accessibilityState={{ disabled }}
+        disabled={disabled || !validZone}
+        onPress={press}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          minHeight: 56,
+          paddingVertical: 8,
+          opacity: pressed ? 0.7 : disabled ? 0.55 : 1,
+        })}
+      >
+        <Icon
+          name={name === 'date' || name === 'endDate' ? 'cal' : 'clock'}
+          size={20}
+          color="textSecondary"
+        />
+        <View style={{ flex: 1, gap: 2 }}>
+          <DayText variant="caption" color="textSecondary">
+            {label}
+          </DayText>
+          <DayText variant="label">{value}</DayText>
+          {name === 'date' && (
+            <DayText variant="caption" color="accentStrong">
+              Choose date
+            </DayText>
+          )}
+        </View>
+        <Icon name="chev" size={18} color="textTertiary" />
+      </DayPressable>
+    );
+  };
   const pickerValue =
     field === 'start' && draft.start
       ? new Date(draft.start)
@@ -135,79 +176,97 @@ export function ScheduleFields({
       choose(field, field === 'end' ? endDate : draft.date, value.clock);
     if (field) onPicked?.(field);
   };
-  return (
-    <View style={{ gap: theme.spacing.sm }}>
-      <AppText variant="title" accessibilityRole="header">
-        When
-      </AppText>
-      <PlanningCard>
-        {row(
-          'date',
-          'Date',
-          validZone ? friendlyDate(draft.date, draft.timezone) : 'Choose a date',
-        )}
-        <Checkbox
-          label="Schedule a time"
-          checked={draft.scheduled}
-          disabled={disabled}
-          onChange={(value) =>
-            onChange({ scheduled: value, ...(!value ? { start: '', end: '' } : {}) })
-          }
-        />
-        {draft.scheduled && (
-          <>
-            <View style={{ height: 1, backgroundColor: theme.colors.divider }} />
-            {row(
-              'start',
-              'Start time',
-              draft.start ? friendlyTime(draft.start, draft.timezone) : 'No time selected',
-            )}
-            {row(
-              'end',
-              'End time (optional)',
-              draft.end ? friendlyTime(draft.end, draft.timezone) : 'No end time',
-            )}
-            {draft.end && (
-              <>
-                {row('endDate', 'End date', friendlyDate(endDate, draft.timezone))}
-                <Button
-                  label="Remove end time"
-                  variant="ghost"
-                  disabled={disabled}
-                  onPress={() => onChange({ end: '' })}
-                />
-              </>
-            )}
-          </>
-        )}
-        {(errors.date || errors.start || errors.end || notice) && (
-          <AppText accessibilityRole="alert" color="danger">
-            {errors.date ?? errors.start ?? errors.end ?? notice}
-          </AppText>
-        )}
-        {choices && (
-          <View style={{ gap: theme.spacing.xs }}>
-            <AppText accessibilityRole="alert">
-              This time occurs twice. Choose which one you mean.
-            </AppText>
-            {choices.values.map((value, index) => (
+  const chips = layout === 'chips';
+  const alertLine = errors.date ?? errors.start ?? errors.end ?? notice;
+  const body = (
+    <>
+      {row('date', 'Date', validZone ? friendlyDate(draft.date, draft.timezone) : 'Choose a date')}
+      <CheckRow
+        label="Schedule a time"
+        checked={draft.scheduled}
+        disabled={disabled}
+        onChange={(value) =>
+          onChange({ scheduled: value, ...(!value ? { start: '', end: '' } : {}) })
+        }
+      />
+      {draft.scheduled && (
+        <>
+          {!chips && <View style={{ height: 1, backgroundColor: theme.daylight.colors.border }} />}
+          {row(
+            'start',
+            'Start time',
+            draft.start ? friendlyTime(draft.start, draft.timezone) : 'No time selected',
+          )}
+          {row(
+            'end',
+            'End time (optional)',
+            draft.end ? friendlyTime(draft.end, draft.timezone) : 'No end time',
+          )}
+          {draft.end && (
+            <>
+              {row('endDate', 'End date', friendlyDate(endDate, draft.timezone))}
               <Button
-                key={value}
-                variant="secondary"
-                label={`${index === 0 ? 'Earlier' : 'Later'} ${friendlyTime(value, draft.timezone)} · ${new Intl.DateTimeFormat(undefined, { timeZone: draft.timezone, timeZoneName: 'short' }).formatToParts(new Date(value)).find((p) => p.type === 'timeZoneName')?.value}`}
-                onPress={() => {
-                  onChange({ [choices.field]: value });
-                  setChoices(undefined);
-                }}
+                label="Remove end time"
+                variant="text"
+                disabled={disabled}
+                onPress={() => onChange({ end: '' })}
               />
-            ))}
-          </View>
-        )}
-      </PlanningCard>
+            </>
+          )}
+        </>
+      )}
+      {alertLine ? (
+        <DayText accessibilityRole="alert" color="danger">
+          {alertLine}
+        </DayText>
+      ) : null}
+      {choices && (
+        <View style={{ gap: 8 }}>
+          <DayText accessibilityRole="alert">
+            This time occurs twice. Choose which one you mean.
+          </DayText>
+          {choices.values.map((value, index) => (
+            <Button
+              key={value}
+              variant="secondary"
+              size="compact"
+              label={`${index === 0 ? 'Earlier' : 'Later'} ${friendlyTime(value, draft.timezone)} · ${new Intl.DateTimeFormat(undefined, { timeZone: draft.timezone, timeZoneName: 'short' }).formatToParts(new Date(value)).find((p) => p.type === 'timeZoneName')?.value}`}
+              onPress={() => {
+                onChange({ [choices.field]: value });
+                setChoices(undefined);
+              }}
+            />
+          ))}
+        </View>
+      )}
+    </>
+  );
+  return (
+    <View style={{ gap: 12 }}>
+      <DayText variant="heading" accessibilityRole="header">
+        When
+      </DayText>
+      {chips ? (
+        <View style={{ gap: 8, alignItems: 'flex-start' }}>{body}</View>
+      ) : (
+        <View
+          style={{
+            gap: 4,
+            paddingHorizontal: 16,
+            paddingVertical: 8,
+            borderRadius: theme.daylight.radii.card,
+            borderWidth: 1,
+            borderColor: theme.daylight.colors.border,
+            backgroundColor: theme.daylight.colors.surface,
+          }}
+        >
+          {body}
+        </View>
+      )}
       {draft.scheduled && validZone && draft.timezone !== resolveTimeZone() && (
-        <AppText variant="caption" color="muted">
+        <DayText variant="caption" color="textTertiary">
           Times are in {friendlyZone(draft.timezone)}.
-        </AppText>
+        </DayText>
       )}
       {field && validZone && (
         <NativePicker

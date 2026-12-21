@@ -85,7 +85,7 @@ test('covers every Daylight component the milestone lists', async () => {
     'Toast · static', // Toast
     'Banners', // Banner
     'Skeleton · Today loading', // Skeleton
-    'Bottom sheet · Daylight look (opt-in)', // BottomSheet
+    'Bottom sheet', // BottomSheet
     'Screen header · status and unread', // ScreenHeader
     'Text field · focused', // TextField
     'Date strip · tap a day or an arrow', // DateStrip

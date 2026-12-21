@@ -37,6 +37,9 @@ export type ListRowProps = {
   divider?: boolean;
   unreadLabel?: string;
   accessibilityLabel?: string;
+  accessibilityHint?: string;
+  /** Dims the row and ignores presses, for example while a request is working. */
+  disabled?: boolean;
   testID?: string;
 };
 
@@ -64,6 +67,8 @@ export function ListRow({
   divider = false,
   unreadLabel = 'Unread',
   accessibilityLabel,
+  accessibilityHint,
+  disabled = false,
   testID,
 }: ListRowProps) {
   const { daylight } = useTheme();
@@ -161,9 +166,12 @@ export function ListRow({
     <DayPressable
       accessibilityRole="button"
       accessibilityLabel={spoken}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [box, { opacity: pressed ? 0.86 : 1 }]}
+      style={({ pressed }) => [box, { opacity: disabled ? 0.55 : pressed ? 0.86 : 1 }]}
     >
       {body}
     </DayPressable>

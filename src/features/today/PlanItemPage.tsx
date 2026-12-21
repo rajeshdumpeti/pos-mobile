@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
 import type { PlanContext } from '@/features/plan/calendar';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
-import { AppText, Button, Screen } from '@/design-system';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Banner, DayText, RoundButton } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { routes, useSafeNavigation } from '@/navigation';
 import type { PlanningFailure } from './failure';
@@ -19,80 +20,87 @@ export function PlanItemPage({
   footer?: ReactNode;
   context?: PlanContext;
 }) {
-  const theme = useTheme(),
+  const { daylight } = useTheme(),
     navigation = useSafeNavigation(),
     router = useRouter();
   return (
-    <Screen
-      keyboardSafe
-      header={
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: daylight.colors.background }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <View
           collapsable={false}
           style={{
-            paddingHorizontal: theme.spacing.lg,
-            paddingTop: theme.spacing.sm,
-            paddingBottom: theme.spacing.sm,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            paddingHorizontal: 22,
+            paddingTop: 8,
+            paddingBottom: 12,
           }}
         >
+          <RoundButton
+            icon="back"
+            accessibilityLabel={`Back from ${title}`}
+            disabled={busy}
+            onPress={() => {
+              if (context && !router.canGoBack())
+                router.replace({
+                  pathname: routes.app.plan,
+                  params: { selectedDate: context.selectedDate },
+                });
+              else navigation.backOrReplace(routes.app.index);
+            }}
+          />
+          <DayText
+            variant="heading"
+            accessibilityRole="header"
+            style={{ flex: 1, textAlign: 'center' }}
+          >
+            {title}
+          </DayText>
+          <View style={{ width: 44 }} />
+        </View>
+        <ScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 24, gap: 18 }}
+        >
+          {children}
+        </ScrollView>
+        {footer ? (
           <View
             style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing.xs,
-              padding: theme.spacing.xs,
-              borderRadius: theme.radii.large,
-              backgroundColor: theme.colors.backgroundPrimary,
+              paddingHorizontal: 22,
+              paddingTop: 10,
+              paddingBottom: 16,
+              backgroundColor: daylight.colors.background,
             }}
           >
-            <Button
-              label="Back"
-              leadingIcon="back"
-              variant="ghost"
-              accessibilityLabel={`Back from ${title}`}
-              disabled={busy}
-              onPress={() => {
-                if (context && !router.canGoBack())
-                  router.replace({
-                    pathname: routes.app.plan,
-                    params: { selectedDate: context.selectedDate },
-                  });
-                else navigation.backOrReplace(routes.app.index);
-              }}
-            />
-            <AppText
-              variant="title"
-              accessibilityRole="header"
-              style={{ flex: 1, textAlign: 'center' }}
-            >
-              {title}
-            </AppText>
+            {footer}
           </View>
-        </View>
-      }
-      footer={footer}
-      contentContainerStyle={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.xl }}
-    >
-      {children}
-    </Screen>
+        ) : null}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 export function FailureNotice({ failure }: { failure: PlanningFailure | undefined }) {
   if (!failure) return null;
   return (
-    <View accessibilityLiveRegion="assertive">
-      <AppText accessibilityRole="alert" color="danger">
-        {failure.message}
-      </AppText>
-      {failure.retryAfterSeconds && (
-        <AppText color="secondary">
+    <View accessibilityLiveRegion="assertive" style={{ gap: 6 }}>
+      <Banner
+        variant="error"
+        alert
+        announce={false}
+        message={failure.message}
+        detail={failure.requestId ? `Support ID: ${failure.requestId}` : undefined}
+      />
+      {failure.retryAfterSeconds ? (
+        <DayText color="textSecondary">
           Wait at least {failure.retryAfterSeconds} seconds before retrying.
-        </AppText>
-      )}
-      {failure.requestId && (
-        <AppText color="muted" variant="caption">
-          Support ID: {failure.requestId}
-        </AppText>
-      )}
+        </DayText>
+      ) : null}
     </View>
   );
 }

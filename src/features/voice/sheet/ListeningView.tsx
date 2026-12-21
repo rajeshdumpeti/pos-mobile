@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { AppText } from '@/design-system';
+import { Button, DayText, MicCore } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
-import { PlanningButton as Button } from '@/features/today/TodayVisuals';
 import { voiceCopy } from '../copy';
 import { VOICE_LIMITS } from '../session/controller';
 
 const SIZE = 132;
-const STROKE = 8;
+const STROKE = 6;
 
-/** Live words and a 30-second countdown ring. Words are shown on screen only. */
+/** Live words and a 30-second countdown ring around the breathing mic. Words stay on screen only. */
 export function ListeningView({
   started,
   words,
@@ -23,7 +22,7 @@ export function ListeningView({
   onStop: () => void;
   onCancel: () => void;
 }) {
-  const theme = useTheme();
+  const { daylight } = useTheme();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (started === null) return;
@@ -36,10 +35,10 @@ export function ListeningView({
   const radius = (SIZE - STROKE) / 2;
   const circumference = 2 * Math.PI * radius;
   return (
-    <View style={{ gap: theme.spacing.md, alignItems: 'center' }}>
-      <AppText variant="title" accessibilityRole="header">
+    <View style={{ gap: 16, alignItems: 'center' }}>
+      <DayText variant="heading" accessibilityRole="header">
         {voiceCopy.listening.label}
-      </AppText>
+      </DayText>
       <View
         accessible
         accessibilityRole="timer"
@@ -51,7 +50,7 @@ export function ListeningView({
             cx={SIZE / 2}
             cy={SIZE / 2}
             r={radius}
-            stroke={theme.colors.divider}
+            stroke={daylight.colors.track}
             strokeWidth={STROKE}
             fill="none"
           />
@@ -59,7 +58,7 @@ export function ListeningView({
             cx={SIZE / 2}
             cy={SIZE / 2}
             r={radius}
-            stroke={theme.colors.accentPrimary}
+            stroke={daylight.colors.accent}
             strokeWidth={STROKE}
             strokeLinecap="round"
             fill="none"
@@ -68,16 +67,24 @@ export function ListeningView({
             transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
           />
         </Svg>
-        <AppText variant="title">{seconds}</AppText>
+        <MicCore size={84} active={started !== null} />
       </View>
-      <View style={{ minHeight: 72, alignSelf: 'stretch' }}>
-        <AppText accessibilityLabel={words ? `Heard so far: ${words}` : voiceCopy.listening.hint}>
+      <DayText variant="caption" color="textTertiary">
+        {seconds}s
+      </DayText>
+      <View style={{ minHeight: 56, alignSelf: 'stretch', alignItems: 'center' }}>
+        <DayText
+          variant="bodyLarge"
+          color={words ? 'textPrimary' : 'textSecondary'}
+          style={{ textAlign: 'center' }}
+          accessibilityLabel={words ? `Heard so far: ${words}` : voiceCopy.listening.hint}
+        >
           {words || voiceCopy.listening.hint}
-        </AppText>
+        </DayText>
       </View>
-      <View style={{ alignSelf: 'stretch', gap: theme.spacing.xs }}>
+      <View style={{ alignSelf: 'stretch', gap: 10 }}>
         <Button label={voiceCopy.listening.stop} onPress={onStop} />
-        <Button label={voiceCopy.listening.cancel} variant="secondary" onPress={onCancel} />
+        <Button label={voiceCopy.listening.cancel} variant="text" onPress={onCancel} />
       </View>
     </View>
   );

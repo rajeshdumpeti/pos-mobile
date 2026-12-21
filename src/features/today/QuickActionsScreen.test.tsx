@@ -76,3 +76,20 @@ test('voice is a second option on Quick Log only when available', () => {
     expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
   );
 });
+
+test('"Coming later" chips are read as coming later and cannot be pressed', () => {
+  const screen = view();
+  for (const name of ['Water', 'Mood', 'Workout', 'Spend']) {
+    expect(screen.getByLabelText(`${name}, coming later`)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: new RegExp(name) })).toBeNull();
+  }
+});
+
+test('Say it and Type it keep their spoken names', () => {
+  mockVoiceEnabled = true;
+  const screen = view();
+  expect(screen.getByText('Say it')).toBeTruthy();
+  expect(screen.getByText('Type it')).toBeTruthy();
+  fireEvent.press(screen.getByRole('button', { name: 'Add by voice' }));
+  expect(mockVoiceOpen).toHaveBeenCalled();
+});

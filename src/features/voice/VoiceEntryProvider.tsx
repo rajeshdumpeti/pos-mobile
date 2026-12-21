@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { AccessibilityInfo, AppState, Linking } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { daylightHaptics } from '@/design-system/daylight';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { routes } from '@/navigation';
@@ -56,17 +56,11 @@ function announce(message: string) {
   }
 }
 
-async function haptic(kind: 'start' | 'stop' | 'success') {
-  try {
-    if (kind === 'success')
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    else
-      await Haptics.impactAsync(
-        kind === 'start' ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium,
-      );
-  } catch {
-    /* Haptics are best effort. */
-  }
+/** Pro haptics: start and stop are both light; added is the success pattern. Best effort. */
+function haptic(kind: 'start' | 'stop' | 'success') {
+  if (kind === 'success') daylightHaptics.success();
+  else if (kind === 'start') daylightHaptics.voiceStart();
+  else daylightHaptics.voiceStop();
 }
 
 /** With VoiceOver on, listening starts only after the opening announcement has been spoken. */
@@ -180,7 +174,7 @@ function VoiceEntryRuntime({
           await client.invalidateQueries({ queryKey: [...planningKeys.account(account), 'today'] });
         },
         refreshAvailability: () => refreshRef.current(),
-        haptic: (kind) => void haptic(kind),
+        haptic: (kind) => haptic(kind),
         announce,
         beforeListening: waitForOpeningAnnouncement,
       }),

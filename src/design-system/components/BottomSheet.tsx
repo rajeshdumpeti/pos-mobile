@@ -21,12 +21,8 @@ export type BottomSheetProps = {
   /** Hardware back and an optional backdrop tap. Omit to make the sheet non-dismissible. */
   onRequestClose?: () => void;
   dismissOnBackdrop?: boolean;
-  /**
-   * "current" is today's look and the default, so the Voice sheet is unchanged. "daylight" is the
-   * Daylight Pro restyle (28 radius, grab handle, Pro scrim); Voice switches in RD-M3. Behavior is
-   * identical in both.
-   */
-  look?: 'current' | 'daylight';
+  /** Called after the sheet has finished leaving (iOS), so focus can be restored then. */
+  onDismiss?: () => void;
   children: ReactNode;
   testID?: string;
 };
@@ -40,12 +36,11 @@ export function BottomSheet({
   accessibilityLabel,
   onRequestClose,
   dismissOnBackdrop = false,
-  look = 'current',
+  onDismiss,
   children,
   testID,
 }: BottomSheetProps) {
   const theme = useTheme();
-  const daylight = look === 'daylight';
   const { colors: day, radii: dayRadii, elevation } = theme.daylight;
   const insets = useSafeAreaInsets();
   // A percentage has nothing to resolve against inside the keyboard-avoiding wrapper, so the
@@ -71,6 +66,7 @@ export function BottomSheet({
       transparent
       animationType={reduceMotion ? 'fade' : 'slide'}
       onRequestClose={onRequestClose}
+      onDismiss={onDismiss}
       accessibilityViewIsModal
       statusBarTranslucent
       testID={testID}
@@ -81,10 +77,7 @@ export function BottomSheet({
           importantForAccessibility="no"
           disabled={!dismissOnBackdrop || !onRequestClose}
           onPress={onRequestClose}
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: daylight ? day.scrim : theme.colors.modalScrim },
-          ]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: day.scrim }]}
         />
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View
@@ -92,30 +85,28 @@ export function BottomSheet({
             accessibilityLabel={accessibilityLabel}
             style={{
               maxHeight: Math.round(windowHeight * 0.92),
-              backgroundColor: daylight ? day.surface : theme.colors.surfacePrimary,
-              borderTopLeftRadius: daylight ? dayRadii.sheet : theme.radii.large,
-              borderTopRightRadius: daylight ? dayRadii.sheet : theme.radii.large,
+              backgroundColor: day.surface,
+              borderTopLeftRadius: dayRadii.sheet,
+              borderTopRightRadius: dayRadii.sheet,
               paddingTop: theme.spacing.md,
               paddingHorizontal: theme.spacing.md,
               paddingBottom: Math.max(insets.bottom, theme.spacing.md),
-              ...(daylight ? elevation.sheet : theme.shadows.elevated),
+              ...elevation.sheet,
             }}
           >
-            {daylight ? (
-              <View
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                testID="bottom-sheet-grab-handle"
-                style={{
-                  alignSelf: 'center',
-                  width: 36,
-                  height: 5,
-                  borderRadius: 3,
-                  marginBottom: theme.spacing.sm,
-                  backgroundColor: day.circleRing,
-                }}
-              />
-            ) : null}
+            <View
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              testID="bottom-sheet-grab-handle"
+              style={{
+                alignSelf: 'center',
+                width: 36,
+                height: 5,
+                borderRadius: 3,
+                marginBottom: theme.spacing.sm,
+                backgroundColor: day.circleRing,
+              }}
+            />
             <ScrollView
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ gap: theme.spacing.md, paddingBottom: theme.spacing.xs }}

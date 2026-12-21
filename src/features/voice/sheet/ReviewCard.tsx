@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { TextInput as NativeTextInput, View } from 'react-native';
-import { AppText, Checkbox, TextInput } from '@/design-system';
+import { Banner, Button, Chip, DayText, TextField } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { ScheduleFields } from '@/features/today/ScheduleFields';
-import { PlanningButton as Button, PlanningCard } from '@/features/today/TodayVisuals';
 import type { Clarification } from '../parser';
 import { clarificationPrompt, hintCopy, voiceCopy } from '../copy';
 import type { VoiceSessionController } from '../session/controller';
@@ -25,7 +24,7 @@ export function ReviewCard({
   onCancel: () => void;
   onTypeInstead: () => void;
 }) {
-  const theme = useTheme();
+  const { daylight } = useTheme();
   const draft = state.draft;
   const saving = state.phase === 'saving';
   const pending = pendingClarifications(state);
@@ -50,99 +49,91 @@ export function ReviewCard({
     switch (clarification.kind) {
       case 'meridiem':
         return clarification.options.map((option, index) => (
-          <Button
+          <Chip
             key={option.label}
-            variant="secondary"
             label={option.label}
             onPress={() => controller.chooseMeridiem(index)}
           />
         ));
       case 'next_weekday':
         return clarification.options.map((option, index) => (
-          <Button
+          <Chip
             key={option.date}
-            variant="secondary"
             label={option.label}
             onPress={() => controller.chooseWeekday(index)}
           />
         ));
       case 'time_ambiguous_offset':
         return clarification.options.map((option, index) => (
-          <Button
+          <Chip
             key={option.offset}
-            variant="secondary"
             label={`${index === 0 ? 'Earlier' : 'Later'} · ${option.label}`}
             onPress={() => controller.chooseOffset(index)}
           />
         ));
       case 'time_passed':
         return [
-          <Button
+          <Chip
             key="keep"
-            variant="secondary"
             label={clarification.options[0].label}
             onPress={() => controller.keepToday()}
           />,
-          <Button
+          <Chip
             key="move"
-            variant="secondary"
             label={clarification.options[1].label}
             onPress={() => controller.moveToTomorrow()}
           />,
         ];
       case 'midnight':
       case 'time_nonexistent':
-        return [
-          <Button
-            key="time"
-            variant="secondary"
-            label="Pick a time"
-            onPress={() => pick('start')}
-          />,
-        ];
+        return [<Chip key="time" label="Pick a time" onPress={() => pick('start')} />];
       case 'date_invalid':
       case 'date_unsupported':
-        return [
-          <Button
-            key="date"
-            variant="secondary"
-            label="Pick a date"
-            onPress={() => pick('date')}
-          />,
-        ];
+        return [<Chip key="date" label="Pick a date" onPress={() => pick('date')} />];
       case 'title_missing':
         return [];
     }
   };
 
   return (
-    <View style={{ gap: theme.spacing.md }}>
-      <AppText variant="title" accessibilityRole="header">
+    <View style={{ gap: 16 }}>
+      <DayText variant="heading" accessibilityRole="header">
         Review the task
-      </AppText>
-      <TextInput
-        ref={titleInput}
+      </DayText>
+      <DayText variant="caption" color="textSecondary" accessibilityLabel={`Heard: ${state.heard}`}>
+        {voiceCopy.review.heard}: “{state.heard}”
+      </DayText>
+      <TextField
+        inputRef={titleInput}
         label="Title"
         value={draft.title}
         onChangeText={(title) => controller.edit({ title })}
         error={state.fieldErrors.title}
-        disabled={saving}
+        editable={!saving}
         maxLength={200}
         autoCapitalize="sentences"
         returnKeyType="done"
       />
       {pending.map((clarification) => (
-        <PlanningCard key={clarification.kind} tier="support">
-          <AppText accessibilityRole="alert" variant="label">
+        <View
+          key={clarification.kind}
+          style={{
+            gap: 10,
+            padding: 14,
+            borderRadius: daylight.radii.banner,
+            backgroundColor: daylight.colors.accentSoft,
+          }}
+        >
+          <DayText accessibilityRole="alert" variant="label" color="accentStrong">
             {clarificationPrompt(clarification)}
-          </AppText>
-          {choices(clarification)}
-        </PlanningCard>
+          </DayText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {choices(clarification)}
+          </View>
+        </View>
       ))}
       {state.hints.map((hint) => (
-        <AppText key={hint} variant="caption" color="muted">
-          {hintCopy[hint]}
-        </AppText>
+        <Banner key={hint} variant="notice" announce={false} message={hintCopy[hint]} />
       ))}
       <ScheduleFields
         draft={draft}
@@ -150,32 +141,28 @@ export function ReviewCard({
         errors={state.fieldErrors}
         onChange={(patch) => controller.edit(patch)}
         openRequest={openRequest}
+        layout="chips"
         onPicked={(field) => {
           if (field === 'date' || field === 'endDate') controller.markDatePicked();
         }}
       />
-      <PlanningCard>
-        <Checkbox
-          label="Mark as a priority"
-          checked={draft.priority}
+      <View style={{ alignItems: 'flex-start' }}>
+        <Chip
+          role="checkbox"
+          label={draft.priority ? 'Priority on' : 'Priority off'}
+          accessibilityLabel="Mark as a priority"
+          selected={draft.priority}
           disabled={saving}
-          onChange={(priority) => controller.edit({ priority })}
+          onPress={() => controller.edit({ priority: !draft.priority })}
         />
-      </PlanningCard>
-      <AppText variant="caption" color="muted" accessibilityLabel={`Heard: ${state.heard}`}>
-        {voiceCopy.review.heard}: “{state.heard}”
-      </AppText>
-      {state.notice && (
-        <AppText accessibilityRole="alert" color="danger">
-          {state.notice}
-        </AppText>
-      )}
+      </View>
+      {state.notice && <Banner variant="error" alert announce={false} message={state.notice} />}
       {saving && state.replays > 0 && (
-        <AppText variant="caption" color="muted">
+        <DayText variant="caption" color="textTertiary">
           {voiceCopy.stillTrying}
-        </AppText>
+        </DayText>
       )}
-      <View style={{ gap: theme.spacing.xs }}>
+      <View style={{ gap: 10 }}>
         <Button
           label={saving ? voiceCopy.saving : voiceCopy.review.add}
           accessibilityLabel={saving ? voiceCopy.saving : voiceCopy.review.add}
@@ -185,8 +172,8 @@ export function ReviewCard({
         />
         {!saving && (
           <>
-            <Button label={voiceCopy.review.cancel} variant="secondary" onPress={onCancel} />
-            <Button label={voiceCopy.typeInstead} variant="ghost" onPress={onTypeInstead} />
+            <Button label={voiceCopy.review.cancel} variant="text" onPress={onCancel} />
+            <Button label={voiceCopy.typeInstead} variant="text" onPress={onTypeInstead} />
           </>
         )}
       </View>

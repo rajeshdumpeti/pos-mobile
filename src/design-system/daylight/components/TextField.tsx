@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, type Ref } from 'react';
 import {
   AccessibilityInfo,
   TextInput,
@@ -19,6 +19,8 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColo
   /** Message under the field. Turns the border danger-red and is announced. */
   error?: string;
   style?: StyleProp<ViewStyle>;
+  /** Reaches the text input, so a screen can focus it. */
+  inputRef?: Ref<TextInput>;
 };
 
 /**
@@ -33,6 +35,7 @@ export function TextField({
   onFocus,
   onBlur,
   editable = true,
+  inputRef,
   ...inputProps
 }: TextFieldProps) {
   const { daylight } = useTheme();
@@ -53,6 +56,7 @@ export function TextField({
       </DayText>
       <TextInput
         {...inputProps}
+        ref={inputRef}
         editable={editable}
         accessibilityLabel={label}
         accessibilityHint={error}

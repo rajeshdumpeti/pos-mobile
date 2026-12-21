@@ -1,8 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ApiError } from '@/api';
-import { AppText, Button, Card, IconButton, POSIcon, Screen, Skeleton } from '@/design-system';
+import {
+  Banner,
+  Button,
+  DayText,
+  EmptyState,
+  ListRow,
+  RoundButton,
+  SegmentedControl,
+  Skeleton,
+  SkeletonGroup,
+} from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { ShellModalPanel } from '@/features/app-shell/ShellModalPanel';
 import { routes, useSafeNavigation } from '@/navigation';
@@ -26,7 +36,7 @@ export function InboxContent({ close }: { close: () => void }) {
   const [source, setSource] = useState<InboxFilter>('all'),
     [notice, setNotice] = useState<string>();
   const inbox = useInbox(source),
-    theme = useTheme(),
+    { daylight } = useTheme(),
     router = useRouter(),
     planning = usePlanning();
   const opening = useRef(false),
@@ -93,122 +103,123 @@ export function InboxContent({ close }: { close: () => void }) {
   const invalidCursor =
     inbox.query.isFetchNextPageError && error instanceof ApiError && error.metadata.status === 422;
   return (
-    <Screen
-      contentContainerStyle={{ paddingHorizontal: theme.spacing.md }}
+    <ScrollView
+      style={{ flex: 1, backgroundColor: daylight.colors.background }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}
+      keyboardShouldPersistTaps="handled"
       refreshControl={
         <RefreshControl
           refreshing={
             inbox.refreshBusy || (inbox.query.isRefetching && !inbox.query.isFetchingNextPage)
           }
           onRefresh={() => void inbox.refresh()}
+          tintColor={daylight.colors.accent}
         />
       }
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
-        <IconButton icon="back" accessibilityLabel="Back from Notifications" onPress={close} />
-        <AppText variant="title" accessibilityRole="header" style={{ flex: 1 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
+        <RoundButton icon="back" accessibilityLabel="Back from Notifications" onPress={close} />
+        <DayText
+          variant="heading"
+          accessibilityRole="header"
+          style={{ flex: 1, textAlign: 'center' }}
+        >
           Notifications
-        </AppText>
+        </DayText>
+        <View style={{ width: 44 }} />
       </View>
-      <View
-        accessibilityRole="tablist"
-        style={{
-          flexDirection: 'row',
-          backgroundColor: theme.colors.accentSoft,
-          borderRadius: theme.radii.medium,
-          padding: theme.spacing.xxs,
+      <SegmentedControl
+        disabled={inbox.busy}
+        selectedKey={source}
+        onSelect={(filter) => {
+          setSource(filter);
+          setNotice(undefined);
         }}
-      >
-        {(['all', 'today', 'plan'] as const).map((filter) => (
-          <Pressable
-            key={filter}
-            accessibilityRole="tab"
-            accessibilityLabel={`${filter === 'all' ? 'All' : filter === 'today' ? 'Today' : 'Plan'} notifications`}
-            accessibilityState={{ selected: source === filter, disabled: inbox.busy }}
-            disabled={inbox.busy}
-            onPress={() => {
-              setSource(filter);
-              setNotice(undefined);
-            }}
-            style={{
-              flex: 1,
-              minHeight: theme.accessibility.minimumTouchTarget,
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: theme.spacing.xs,
-              borderRadius: theme.radii.medium,
-              backgroundColor: source === filter ? theme.colors.accentPrimary : 'transparent',
-            }}
-          >
-            <AppText
-              style={{
-                color: source === filter ? theme.colors.onAccent : theme.colors.textPrimary,
-              }}
-            >
-              {filter === 'all' ? 'All' : filter === 'today' ? 'Today' : 'Plan'}
-            </AppText>
-          </Pressable>
-        ))}
-      </View>
-      {inbox.unreadCount !== undefined && (
-        <View accessibilityLiveRegion="polite">
-          <AppText color="secondary">
-            {inbox.unreadCount} unread
-            {inbox.query.isError || inbox.connectivity === 'offline' ? ' · may be out of date' : ''}
-          </AppText>
-        </View>
-      )}
-      <Button
-        label="Mark all as read"
-        accessibilityLabel={`Mark all ${source} notifications as read`}
-        variant="ghost"
-        loading={inbox.busy}
-        disabled={
-          inbox.busy ||
-          inbox.connectivity === 'offline' ||
-          inbox.unreadCount === undefined ||
-          inbox.unreadCount === 0
-        }
-        onPress={() => void inbox.operation()}
+        options={[
+          { key: 'all', label: 'All', accessibilityLabel: 'All notifications' },
+          { key: 'today', label: 'Today', accessibilityLabel: 'Today notifications' },
+          { key: 'plan', label: 'Plan', accessibilityLabel: 'Plan notifications' },
+        ]}
       />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View accessibilityLiveRegion="polite" style={{ flexShrink: 1 }}>
+          {inbox.unreadCount !== undefined && (
+            <DayText variant="caption" color="textSecondary">
+              {inbox.unreadCount} unread
+              {inbox.query.isError || inbox.connectivity === 'offline'
+                ? ' · may be out of date'
+                : ''}
+            </DayText>
+          )}
+        </View>
+        <Button
+          label="Mark all as read"
+          accessibilityLabel={`Mark all ${source} notifications as read`}
+          variant="text"
+          size="compact"
+          loading={inbox.busy}
+          disabled={
+            inbox.busy ||
+            inbox.connectivity === 'offline' ||
+            inbox.unreadCount === undefined ||
+            inbox.unreadCount === 0
+          }
+          onPress={() => void inbox.operation()}
+        />
+      </View>
       {inbox.context.timezoneFailed && (
         <>
-          <AppText color="secondary">
-            Your notification timezone hasn’t been synchronized. Available history is still shown.
-          </AppText>
+          <Banner
+            variant="notice"
+            message="Your notification timezone hasn’t been synchronized. Available history is still shown."
+          />
           <Button
             label="Retry timezone synchronization"
-            variant="ghost"
+            variant="text"
             onPress={inbox.context.sync}
           />
         </>
       )}
       {!inbox.context.zone && (
-        <AppText accessibilityRole="alert">
-          A device timezone is required to load notifications.
-        </AppText>
+        <Banner
+          variant="notice"
+          alert
+          message="A device timezone is required to load notifications."
+        />
       )}
       {inbox.connectivity === 'offline' && (
-        <AppText accessibilityRole="alert">
-          You’re offline. Confirmed notifications may be out of date. Retry when connected.
-        </AppText>
+        <Banner
+          variant="offline"
+          alert
+          message="You’re offline. Confirmed notifications may be out of date. Retry when connected."
+        />
       )}
       {inbox.query.isPending && inbox.query.isFetching && (
-        <View accessibilityLabel="Loading notifications">
+        <SkeletonGroup accessibilityLabel="Loading notifications" style={{ gap: 14 }}>
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} height={90} />
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Skeleton height={48} width={48} radius="row" />
+              <View style={{ flex: 1, gap: 6 }}>
+                <Skeleton height={14} width="60%" radius="chip" />
+                <Skeleton height={12} width="85%" radius="chip" />
+              </View>
+            </View>
           ))}
-        </View>
+        </SkeletonGroup>
       )}
       {error != null && (
-        <View accessibilityLiveRegion="polite">
-          <AppText accessibilityRole="alert">{inboxFailure(error)}</AppText>
-          {error instanceof ApiError && error.metadata.requestId && (
-            <AppText variant="caption">Support ID: {error.metadata.requestId}</AppText>
-          )}
-        </View>
+        <Banner
+          variant="error"
+          alert
+          message={inboxFailure(error)}
+          detail={
+            error instanceof ApiError && error.metadata.requestId
+              ? `Support ID: ${error.metadata.requestId}`
+              : undefined
+          }
+        />
       )}
-      {notice && <AppText accessibilityLiveRegion="polite">{notice}</AppText>}
+      {notice && <Banner variant="notice" message={notice} />}
       {(inbox.query.isError || inbox.cursorLoop) && (
         <Button
           label={
@@ -228,30 +239,35 @@ export function InboxContent({ close }: { close: () => void }) {
         />
       )}
       {inbox.query.isSuccess && inbox.items.length === 0 && (
-        <Card>
-          <POSIcon name="notifications" tone="muted" size={36} />
-          <AppText variant="title">You’re all caught up</AppText>
-          <AppText color="secondary">
-            {source === 'all'
+        <EmptyState
+          title="You’re all caught up"
+          body={
+            source === 'all'
               ? 'Notifications from Today and Plan will appear here.'
-              : `Notifications from ${source === 'today' ? 'Today' : 'Plan'} will appear here.`}
-          </AppText>
-        </Card>
+              : `Notifications from ${source === 'today' ? 'Today' : 'Plan'} will appear here.`
+          }
+        />
       )}
       {(['today', 'earlier'] as const).map((group) => {
         const rows = inbox.items.filter((item) => item.group === group);
         return (
           rows.length > 0 && (
-            <View key={group} style={{ gap: theme.spacing.sm }}>
-              <AppText variant="label" accessibilityRole="header">
+            <View key={group} style={{ gap: 4 }}>
+              <DayText
+                variant="overline"
+                color="textSecondary"
+                accessibilityRole="header"
+                style={{ textTransform: 'uppercase' }}
+              >
                 {group === 'today' ? 'Today' : 'Earlier'}
-              </AppText>
-              {rows.map((item) => (
+              </DayText>
+              {rows.map((item, index) => (
                 <InboxRow
                   key={item.notification_id}
                   item={item}
                   zone={inbox.context.zone!}
                   busy={inbox.busy || inbox.connectivity === 'offline'}
+                  divider={index < rows.length - 1}
                   onOpen={open}
                 />
               ))}
@@ -268,25 +284,26 @@ export function InboxContent({ close }: { close: () => void }) {
           onPress={() => void inbox.loadMore()}
         />
       )}
-    </Screen>
+    </ScrollView>
   );
 }
 function InboxRow({
   item,
   zone,
   busy,
+  divider,
   onOpen,
 }: {
   item: InboxItem;
   zone: string;
   busy: boolean;
+  divider: boolean;
   onOpen: (
     item: InboxItem,
     origin: Parameters<ReturnType<typeof useReturnFocus>>[0],
   ) => Promise<void>;
 }) {
-  const theme = useTheme(),
-    origin = useRef<View>(null);
+  const origin = useRef<View>(null);
   const target = destination(item, zone);
   const timestamp = new Intl.DateTimeFormat(undefined, {
     timeZone: zone,
@@ -296,59 +313,29 @@ function InboxRow({
     hour: 'numeric',
     minute: '2-digit',
   }).format(new Date(item.created_at));
+  const source = item.source === 'today' ? 'Today' : 'Plan';
   return (
-    <Pressable
-      ref={origin}
-      accessibilityRole="button"
-      accessibilityLabel={`${item.is_read ? 'Read' : 'Unread'}. ${item.source === 'today' ? 'Today' : 'Plan'}. ${item.title}. ${item.message}. ${timestamp}`}
-      accessibilityHint={
-        target.kind === 'plan' || target.kind === 'today'
-          ? 'Marks as read and opens the source.'
-          : 'Marks as read and explains source availability.'
-      }
-      accessibilityState={{ disabled: busy }}
-      disabled={busy}
-      onPress={() => void onOpen(item, origin)}
-      style={{
-        minHeight: theme.accessibility.minimumTouchTarget,
-        flexDirection: 'row',
-        alignItems: 'flex-start',
-        gap: theme.spacing.sm,
-        padding: theme.spacing.md,
-        borderWidth: 1,
-        borderColor: theme.colors.borderDefault,
-        borderRadius: theme.radii.large,
-        backgroundColor: theme.colors.surfacePrimary,
-      }}
-    >
-      <View
-        style={{
-          padding: theme.spacing.xs,
-          borderRadius: theme.radii.medium,
-          backgroundColor: theme.colors.accentSoft,
-        }}
-      >
-        <POSIcon
-          name={
-            item.source === 'plan' ? 'calendar' : item.category === 'attention' ? 'alert' : 'today'
-          }
-          tone="accent"
-          size={24}
-        />
-      </View>
-      <View style={{ flex: 1, gap: theme.spacing.xxs }}>
-        <AppText variant="label">{item.title}</AppText>
-        <AppText color="secondary">{item.message}</AppText>
-        <AppText variant="caption" color="muted">
-          {item.source === 'today' ? 'Today' : 'Plan'} · {timestamp}
-        </AppText>
-        <AppText variant="caption" color={item.is_read ? 'muted' : 'accent'}>
-          {item.is_read ? 'Read' : 'Unread'}
-        </AppText>
-      </View>
-      {(target.kind === 'plan' || target.kind === 'today') && (
-        <POSIcon name="chevron" tone="muted" />
-      )}
-    </Pressable>
+    <View ref={origin} collapsable={false}>
+      <ListRow
+        title={item.title}
+        subtitle={item.message}
+        meta={`${source} · ${timestamp}`}
+        leadingIcon={
+          item.source === 'plan' ? 'cal' : item.category === 'attention' ? 'alert' : 'sun'
+        }
+        leadingTone={item.source === 'plan' ? 'dusk' : 'accent'}
+        unread={!item.is_read}
+        trailing={target.kind === 'plan' || target.kind === 'today' ? 'chevron' : 'none'}
+        divider={divider}
+        disabled={busy}
+        accessibilityLabel={`${item.is_read ? 'Read' : 'Unread'}. ${source}. ${item.title}. ${item.message}. ${timestamp}`}
+        accessibilityHint={
+          target.kind === 'plan' || target.kind === 'today'
+            ? 'Marks as read and opens the source.'
+            : 'Marks as read and explains source availability.'
+        }
+        onPress={() => void onOpen(item, origin)}
+      />
+    </View>
   );
 }

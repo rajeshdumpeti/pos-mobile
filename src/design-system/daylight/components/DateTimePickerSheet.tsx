@@ -20,6 +20,10 @@ export type DateTimePickerSheetProps = {
   onConfirm: () => void;
   /** Replaces the spoken name of the confirm button, for example "Done". */
   confirmAccessibilityLabel?: string;
+  /** Dims the confirm button, for example while a typed time is not valid. */
+  confirmDisabled?: boolean;
+  /** Called after the sheet has finished leaving, so the screen can restore focus. */
+  onDismissed?: () => void;
   /** The platform's date or time picker. This container only restyles what is around it. */
   children: ReactNode;
   testID?: string;
@@ -38,6 +42,8 @@ export function DateTimePickerSheet({
   confirmLabel,
   onConfirm,
   confirmAccessibilityLabel,
+  confirmDisabled,
+  onDismissed,
   children,
   testID,
 }: DateTimePickerSheetProps) {
@@ -46,10 +52,10 @@ export function DateTimePickerSheet({
   return (
     <BottomSheet
       visible={visible}
-      look="daylight"
       accessibilityLabel={title}
       onRequestClose={onClose}
       dismissOnBackdrop
+      onDismiss={onDismissed}
       testID={testID}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -77,6 +83,7 @@ export function DateTimePickerSheet({
       <Button
         label={confirmLabel}
         accessibilityLabel={confirmAccessibilityLabel}
+        disabled={confirmDisabled}
         onPress={onConfirm}
       />
     </BottomSheet>

@@ -1,7 +1,13 @@
 import { View } from 'react-native';
-import { AppText, BottomSheet, LoadingIndicator } from '@/design-system';
-import { useTheme } from '@/design-system/theme';
-import { PlanningButton as Button } from '@/features/today/TodayVisuals';
+import { BottomSheet } from '@/design-system';
+import {
+  Banner,
+  Button,
+  DayText,
+  SunArcMark,
+  WorkingMark,
+  type ButtonProps,
+} from '@/design-system/daylight';
 import { failureCopy, voiceCopy } from '../copy';
 import type { VoiceSessionController } from '../session/controller';
 import type { VoiceSessionState } from '../session/types';
@@ -13,6 +19,14 @@ export type VoiceSheetActions = {
   typeInstead: () => void;
   viewToday: () => void;
 };
+
+function Actions({ children }: { children: React.ReactNode }) {
+  return <View style={{ gap: 10 }}>{children}</View>;
+}
+
+function Choice(props: ButtonProps) {
+  return <Button {...props} />;
+}
 
 /** One shared sheet for every entry point. Content depends only on the session phase. */
 export function VoiceSheet({
@@ -26,7 +40,6 @@ export function VoiceSheet({
   controller: VoiceSessionController;
   actions: VoiceSheetActions;
 }) {
-  const theme = useTheme();
   const cancellable = !['saving', 'unknown_outcome'].includes(state.phase);
   const close = () => (cancellable ? controller.cancel() : undefined);
   return (
@@ -36,24 +49,30 @@ export function VoiceSheet({
       onRequestClose={cancellable ? close : undefined}
     >
       {state.phase === 'consent' && (
-        <View style={{ gap: theme.spacing.md }}>
-          <AppText variant="title" accessibilityRole="header">
+        <View style={{ gap: 16 }}>
+          <DayText variant="heading" accessibilityRole="header">
             {voiceCopy.consent.heading}
-          </AppText>
-          <AppText>{voiceCopy.consent.body}</AppText>
-          <View style={{ gap: theme.spacing.xs }}>
-            <Button
+          </DayText>
+          <DayText color="textSecondary">{voiceCopy.consent.body}</DayText>
+          <Actions>
+            <Choice
               label={voiceCopy.consent.continue}
               onPress={() => controller.continueConsent()}
             />
-            <Button label={voiceCopy.consent.notNow} variant="secondary" onPress={close} />
-          </View>
+            <Choice label={voiceCopy.consent.notNow} variant="text" onPress={close} />
+          </Actions>
         </View>
       )}
       {state.phase === 'requesting_permission' && (
-        <View style={{ gap: theme.spacing.md }}>
-          <LoadingIndicator label="Starting the microphone" />
-          <Button label={voiceCopy.listening.cancel} variant="secondary" onPress={close} />
+        <View style={{ gap: 16, alignItems: 'center' }}>
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel="Starting the microphone"
+          >
+            <WorkingMark />
+          </View>
+          <Choice label={voiceCopy.listening.cancel} variant="text" onPress={close} />
         </View>
       )}
       {state.phase === 'listening' && (
@@ -64,7 +83,19 @@ export function VoiceSheet({
           onCancel={close}
         />
       )}
-      {state.phase === 'parsing' && <LoadingIndicator label={voiceCopy.parsing} />}
+      {state.phase === 'parsing' && (
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={voiceCopy.parsing}
+          style={{ alignItems: 'center', gap: 12, paddingVertical: 16 }}
+        >
+          <WorkingMark />
+          <DayText variant="label" color="textSecondary">
+            {voiceCopy.parsing}
+          </DayText>
+        </View>
+      )}
       {(state.phase === 'review' || state.phase === 'clarifying' || state.phase === 'saving') && (
         <ReviewCard
           state={state}
@@ -74,26 +105,32 @@ export function VoiceSheet({
         />
       )}
       {state.phase === 'unknown_outcome' && (
-        <View style={{ gap: theme.spacing.md }}>
-          <AppText variant="title" accessibilityRole="header">
-            {voiceCopy.unknownOutcome}
-          </AppText>
-          <View style={{ gap: theme.spacing.xs }}>
-            <Button label={voiceCopy.tryAgain} onPress={() => controller.retryUnknown()} />
-            <Button label={voiceCopy.viewToday} variant="secondary" onPress={actions.viewToday} />
+        <View style={{ gap: 16 }}>
+          <View style={{ alignItems: 'center' }}>
+            <SunArcMark />
           </View>
+          <DayText variant="heading" accessibilityRole="header">
+            {voiceCopy.unknownOutcome}
+          </DayText>
+          <Actions>
+            <Choice label={voiceCopy.tryAgain} onPress={() => controller.retryUnknown()} />
+            <Choice label={voiceCopy.viewToday} variant="secondary" onPress={actions.viewToday} />
+          </Actions>
         </View>
       )}
       {state.phase === 'failed' && state.failure && (
-        <View style={{ gap: theme.spacing.md }}>
-          <AppText accessibilityRole="alert" variant="title">
-            {failureCopy(state.failure)}
-          </AppText>
-          <View style={{ gap: theme.spacing.xs }}>
+        <View style={{ gap: 16 }}>
+          <Banner
+            variant={state.failure.kind === 'rejection' ? 'notice' : 'error'}
+            alert
+            announce={false}
+            message={failureCopy(state.failure)}
+          />
+          <Actions>
             {state.failure.kind === 'permission_denied' ? (
               <>
-                <Button label={voiceCopy.openSettings} onPress={actions.openSettings} />
-                <Button
+                <Choice label={voiceCopy.openSettings} onPress={actions.openSettings} />
+                <Choice
                   label={voiceCopy.typeInstead}
                   variant="secondary"
                   onPress={actions.typeInstead}
@@ -103,20 +140,20 @@ export function VoiceSheet({
               state.failure.kind === 'save_unavailable' ||
               state.failure.kind === 'no_timezone' ? (
               <>
-                <Button label={voiceCopy.viewToday} onPress={actions.viewToday} />
-                <Button label={voiceCopy.close} variant="secondary" onPress={close} />
+                <Choice label={voiceCopy.viewToday} onPress={actions.viewToday} />
+                <Choice label={voiceCopy.close} variant="secondary" onPress={close} />
               </>
             ) : (
               <>
-                <Button label={voiceCopy.tryAgain} onPress={() => controller.tryAgain()} />
-                <Button
+                <Choice label={voiceCopy.tryAgain} onPress={() => controller.tryAgain()} />
+                <Choice
                   label={voiceCopy.typeInstead}
                   variant="secondary"
                   onPress={actions.typeInstead}
                 />
               </>
             )}
-          </View>
+          </Actions>
         </View>
       )}
     </BottomSheet>

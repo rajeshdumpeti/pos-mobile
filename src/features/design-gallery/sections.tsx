@@ -902,16 +902,14 @@ function SheetSection() {
   }, [params.open]);
   return (
     <View style={{ gap: daylight.spacing.md }}>
-      <Block title="Bottom sheet · Daylight look (opt-in)">
+      <Block title="Bottom sheet">
         <DayText variant="body" color="textSecondary">
-          The sheet keeps today’s behavior. Only its look changes with look="daylight". Voice
-          switches in RD-M3.
+          Used by Voice and the date and time picker.
         </DayText>
         <Button label="Open sheet" variant="secondary" onPress={() => setOpen(true)} />
       </Block>
       <BottomSheet
         visible={open}
-        look="daylight"
         accessibilityLabel="Example sheet"
         onRequestClose={() => setOpen(false)}
         dismissOnBackdrop
