@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { type Ref } from 'react';
 import {
   ActivityIndicator,
   View,
@@ -29,6 +29,10 @@ export type ButtonProps = {
   leadingIcon?: DaylightIconName;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  /** For a button that shows or hides something: tells VoiceOver whether it is open. */
+  expanded?: boolean;
+  /** Reaches the button, so a screen can restore focus when you come back. */
+  pressableRef?: Ref<View>;
   accessibilityRole?: AccessibilityRole;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -46,6 +50,8 @@ export function Button({
   leadingIcon,
   accessibilityLabel,
   accessibilityHint,
+  expanded,
+  pressableRef,
   accessibilityRole = 'button',
   style,
   testID,
@@ -72,10 +78,11 @@ export function Button({
 
   return (
     <DayPressable
+      ref={pressableRef}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: unavailable, busy: loading }}
+      accessibilityState={{ disabled: unavailable, busy: loading, expanded }}
       disabled={unavailable}
       onPress={onPress}
       hitSlop={compact ? { top: 2, bottom: 2 } : undefined}

@@ -21,4 +21,7 @@ export * from './ProgressBar';
 export * from './ScreenHeader';
 export * from './StateCard';
 export * from './SunArcMark';
+export * from './LaunchOverlay';
 export * from './TextField';
+export * from './DayScreen';
+export * from './floatingChrome';

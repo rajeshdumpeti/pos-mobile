@@ -2,17 +2,27 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { AppText, Button, IconButton, Screen } from '@/design-system';
+import { DayScreen, StateCard, type DaylightIconName } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { ShellHeader } from './ShellHeader';
 import { ShellModalPanel } from './ShellModalPanel';
 import { routes, useSafeNavigation } from '@/navigation';
 import { useAuthenticationCapabilities } from '@/features/auth/integration';
-export function PrimaryScreen({ title, body }: { title: string; body: string }) {
+/** A tab that is not built yet: its name, and one short "coming soon" card. */
+export function ComingSoonScreen({
+  title,
+  body,
+  icon,
+}: {
+  title: string;
+  body: string;
+  icon: DaylightIconName;
+}) {
   return (
-    <Screen>
+    <DayScreen testID={`${title.toLowerCase()}-screen`}>
       <ShellHeader title={title} />
-      <AppText color="secondary">{body}</AppText>
-    </Screen>
+      <StateCard tone="notice" icon={icon} title="Coming soon" body={body} />
+    </DayScreen>
   );
 }
 export function SecondaryScreen({

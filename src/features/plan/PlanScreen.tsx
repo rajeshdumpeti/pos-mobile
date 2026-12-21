@@ -1,22 +1,38 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, AppState, Pressable, RefreshControl, View } from 'react-native';
+import { Animated, AppState, RefreshControl, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { AppText, ErrorState, POSIcon, Screen, Skeleton } from '@/design-system';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  Banner,
+  Button,
+  Chip,
+  CoachCard,
+  DateStrip,
+  DayScreen,
+  DayText,
+  EmptyState,
+  FloatingActions,
+  PlanCard,
+  Skeleton,
+  SkeletonGroup,
+  StateCard,
+  floatingChromeLayout,
+  type DateStripDay,
+} from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { ShellHeader } from '@/features/app-shell/ShellHeader';
-import { PlanningCard as Card, PlanningButton as Button } from '@/features/today/TodayVisuals';
 import { usePlanAction } from '@/features/today/usePlanAction';
-import { VoiceEntryButton } from '@/features/voice/VoiceEntryButton';
+import { useVoiceEntryAction } from '@/features/voice/VoiceEntryButton';
 import { useReturnFocus } from '@/features/today/useReturnFocus';
 import { useReducedMotion } from '@/features/today/motion';
 import { NativePicker } from '@/features/today/NativePicker';
 import { friendlyTime, friendlyCompletion, pickerDate } from '@/features/today/presentation';
 import { localDate, resolveTimeZone } from '@/features/today/time';
-import { mapPlanningFailure } from '@/features/today/failure';
-import { FailureNotice } from '@/features/today/PlanItemPage';
+import { mapPlanningFailure, type PlanningFailure } from '@/features/today/failure';
 import { adjacentDate, validCalendarDate } from './calendar';
 import { usePlanDate } from './usePlanDate';
 import type { PlanDayItem, PlanDateResource } from './validation';
+
 function Transition({ children, duration = 230 }: { children: ReactNode; duration?: number }) {
   const { reduced } = useReducedMotion(),
     opacity = useRef(new Animated.Value(1)).current;
@@ -27,8 +43,22 @@ function Transition({ children, duration = 230 }: { children: ReactNode; duratio
     animation.start();
     return () => animation.stop();
   }, [opacity, reduced, duration]);
-  return <Animated.View style={{ opacity, gap: 16 }}>{children}</Animated.View>;
+  return <Animated.View style={{ opacity, gap: 14 }}>{children}</Animated.View>;
 }
+
+function statusLabel(item: PlanDayItem, relation: PlanDateResource['date_relation']) {
+  if (item.completed_at) return 'Currently completed';
+  if (relation === 'current' && item.scheduled_start_at)
+    return {
+      ongoing: 'Ongoing',
+      upcoming: 'Upcoming',
+      past: 'Past scheduled time',
+      unscheduled: 'Unscheduled',
+      completed: 'Currently completed',
+    }[item.timing_state];
+  return relation === 'past' ? 'Still incomplete' : 'Planned';
+}
+
 function Row({
   item,
   relation,
@@ -40,76 +70,69 @@ function Row({
   zone: string;
   open: () => void;
 }) {
-  const theme = useTheme(),
-    origin = useRef<View>(null),
+  const origin = useRef<View>(null),
     mark = useReturnFocus();
-  const label = item.completed_at
-    ? 'Currently completed'
-    : relation === 'current' && item.scheduled_start_at
-      ? {
-          ongoing: 'Ongoing',
-          upcoming: 'Upcoming',
-          past: 'Past scheduled time',
-          unscheduled: 'Unscheduled',
-          completed: 'Currently completed',
-        }[item.timing_state]
-      : relation === 'past'
-        ? 'Still incomplete'
-        : 'Planned';
+  const label = statusLabel(item, relation);
+  const lines: string[] = [];
+  if (item.timezone !== zone && item.scheduled_start_at) lines.push(`Times in ${item.timezone}`);
+  if (item.completed_at)
+    lines.push(`Confirmed ${friendlyCompletion(item.completed_at, item.timezone)}`);
   return (
-    <Pressable
-      ref={origin}
-      accessibilityRole="button"
+    <PlanCard
+      title={item.title}
+      time={
+        item.scheduled_start_at
+          ? `${friendlyTime(item.scheduled_start_at, item.timezone)}${item.scheduled_end_at ? ` – ${friendlyTime(item.scheduled_end_at, item.timezone)}` : ''}`
+          : 'No time scheduled'
+      }
+      status={label}
+      lines={lines}
+      kind={item.is_priority ? 'priority' : item.scheduled_start_at ? 'timed' : 'untimed'}
+      pressableRef={origin}
       accessibilityLabel={`View ${item.title}, ${label}${item.is_priority ? ', Priority' : ''}`}
       onPress={() => {
         mark(origin);
         open();
       }}
-      style={{
-        minHeight: theme.accessibility.minimumTouchTarget,
-        flexDirection: 'row',
-        gap: theme.spacing.sm,
-        paddingVertical: theme.spacing.md,
-        borderBottomWidth: 1,
-        borderBottomColor: theme.colors.divider,
-        alignItems: 'flex-start',
-      }}
-    >
-      <POSIcon
-        name={item.completed_at ? 'check' : item.scheduled_start_at ? 'clock' : 'calendar'}
-        tone="accent"
-      />
-      <View style={{ flex: 1, gap: theme.spacing.xxs }}>
-        <AppText variant="label">{item.title}</AppText>
-        <AppText variant="caption" color="secondary">
-          {item.scheduled_start_at
-            ? `${friendlyTime(item.scheduled_start_at, item.timezone)}${item.scheduled_end_at ? ` – ${friendlyTime(item.scheduled_end_at, item.timezone)}` : ''}`
-            : 'No time scheduled'}
-        </AppText>
-        <AppText
-          variant="caption"
-          color={item.timing_state === 'ongoing' && relation === 'current' ? 'accent' : 'muted'}
-        >
-          {label}
-          {item.is_priority ? ' · Priority' : ''}
-        </AppText>
-        {item.timezone !== zone && item.scheduled_start_at && (
-          <AppText variant="caption" color="secondary">
-            Times in {item.timezone}
-          </AppText>
-        )}
-        {item.completed_at && (
-          <AppText variant="caption" color="muted">
-            Confirmed {friendlyCompletion(item.completed_at, item.timezone)}
-          </AppText>
-        )}
-      </View>
-      <POSIcon name="chevron" tone="muted" />
-    </Pressable>
+    />
   );
 }
+
+const weekdayFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
+const dayFormat = new Intl.DateTimeFormat('en-US', { day: 'numeric', timeZone: 'UTC' });
+const longFormat = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+function stripDays(date: string): DateStripDay[] {
+  return [-2, -1, 0, 1, 2].map((offset) => {
+    let key = date;
+    for (let i = 0; i < Math.abs(offset); i += 1) key = adjacentDate(key, offset < 0 ? -1 : 1);
+    const at = new Date(`${key}T12:00:00Z`);
+    return {
+      key,
+      weekday: weekdayFormat.format(at),
+      day: dayFormat.format(at),
+      accessibilityLabel: `Show ${longFormat.format(at)}`,
+    };
+  });
+}
+
+function SectionHeading({ children }: { children: string }) {
+  return (
+    <DayText variant="heading" accessibilityRole="header">
+      {children}
+    </DayText>
+  );
+}
+
 export function PlanScreen() {
-  const theme = useTheme(),
+  const { daylight } = useTheme(),
+    insets = useSafeAreaInsets(),
+    chrome = floatingChromeLayout(insets.bottom),
     params = useLocalSearchParams<{ selectedDate?: string }>(),
     [timezone, setTimezone] = useState(resolveTimeZone);
   const [date, setDate] = useState(() =>
@@ -123,6 +146,7 @@ export function PlanScreen() {
     [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const { query, data, items, connectivity, refresh, loadMore } = usePlanDate(date, timezone);
   const open = usePlanAction({ origin: 'plan', selectedDate: date }),
+    voice = useVoiceEntryAction('plan', date),
     dateButton = useRef<View>(null),
     addButton = useRef<View>(null),
     mark = useReturnFocus(dateButton);
@@ -135,20 +159,23 @@ export function PlanScreen() {
     });
     return () => subscription.remove();
   }, []);
-  const failure = query.error ? mapPlanningFailure(query.error) : undefined;
+  const failure: PlanningFailure | undefined = query.error
+    ? mapPlanningFailure(query.error)
+    : undefined;
   const completed = items.filter((i) => i.section === 'completed'),
     isExpanded =
       expanded[date] ?? Boolean(data && data.summary.total > 0 && data.summary.remaining === 0);
-  const heading = (label: string) => (
-    <AppText variant="title" accessibilityRole="header">
-      {label}
-    </AppText>
-  );
+  const supportId = failure?.requestId ? `Support ID: ${failure.requestId}` : undefined;
+  const goToday = () => {
+    const zone = resolveTimeZone();
+    setTimezone(zone);
+    if (zone) setDate(localDate(new Date(), zone));
+  };
   const section = (label: string, bucket: PlanDayItem['section']) => {
     const values = items.filter((i) => i.section === bucket);
     return (
-      <Card tier="support">
-        {heading(label)}
+      <View style={{ gap: 10 }}>
+        <SectionHeading>{label}</SectionHeading>
         {values.length ? (
           values.map((item) => (
             <Row
@@ -160,88 +187,99 @@ export function PlanScreen() {
             />
           ))
         ) : (
-          <AppText color="secondary">
+          <DayText color="textSecondary">
             {query.hasNextPage
               ? 'No items from this section loaded yet.'
               : 'No items in this section.'}
-          </AppText>
+          </DayText>
         )}
-      </Card>
+      </View>
     );
   };
+  const empty = Boolean(data && data.summary.total === 0);
+  const card = {
+    gap: 6,
+    padding: 16,
+    borderRadius: daylight.radii.card,
+    borderWidth: 1,
+    borderColor: daylight.colors.border,
+    backgroundColor: daylight.colors.surface,
+  } as const;
   return (
-    <Screen
+    <DayScreen
       testID="plan-screen"
-      contentContainerStyle={{
-        paddingHorizontal: theme.spacing.lg,
-        gap: theme.spacing.lg,
-        paddingBottom: theme.spacing.huge,
-      }}
+      floatingActions={Boolean(data)}
       refreshControl={
         <RefreshControl
           refreshing={query.isFetching && !query.isPending && !query.isFetchingNextPage}
           onRefresh={() => void refresh()}
-          tintColor={theme.colors.accentPrimary}
+          tintColor={daylight.colors.accent}
         />
+      }
+      overlay={
+        data ? (
+          <FloatingActions
+            bottom={chrome.actionsBottom}
+            showVoice={voice.available}
+            onVoice={voice.open}
+            addButtonRef={addButton}
+            onAdd={() => {
+              mark(addButton);
+              open('plan_item.create');
+            }}
+            addLabel="Add plan item"
+          />
+        ) : undefined
       }
     >
       <ShellHeader title="Plan" />
-      <View style={{ gap: theme.spacing.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
-          <Button
-            label=""
-            accessibilityLabel="Previous calendar day"
-            leadingIcon="back"
-            variant="ghost"
-            disabled={!date || date === '0001-01-01'}
-            onPress={() => setDate(adjacentDate(date, -1))}
-          />
-          <Button
-            ref={dateButton}
-            label={
-              date
-                ? new Intl.DateTimeFormat(undefined, {
-                    weekday: 'short',
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                    timeZone: 'UTC',
-                  }).format(new Date(`${date}T12:00:00Z`))
-                : 'Choose date'
-            }
-            accessibilityLabel={`Choose Plan date, ${date}`}
-            variant="secondary"
-            style={{ flex: 1 }}
-            onPress={() => {
-              mark(dateButton);
-              setPicker(true);
-            }}
-            disabled={!timezone}
-          />
-          <Button
-            label=""
-            leadingIcon="chevron"
-            accessibilityLabel="Next calendar day"
-            variant="ghost"
-            disabled={!date || date === '9999-12-31'}
-            onPress={() => setDate(adjacentDate(date, 1))}
-          />
+      <View style={{ gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <Button
+              pressableRef={dateButton}
+              label={
+                date
+                  ? new Intl.DateTimeFormat(undefined, {
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                      timeZone: 'UTC',
+                    }).format(new Date(`${date}T12:00:00Z`))
+                  : 'Choose date'
+              }
+              accessibilityLabel={`Choose Plan date, ${date}`}
+              leadingIcon="clock"
+              variant="secondary"
+              onPress={() => {
+                mark(dateButton);
+                setPicker(true);
+              }}
+              disabled={!timezone}
+            />
+          </View>
+          <Chip label="Today" onPress={goToday} />
         </View>
-        <Button
-          label="Today"
-          variant="ghost"
-          onPress={() => {
-            const zone = resolveTimeZone();
-            setTimezone(zone);
-            if (zone) setDate(localDate(new Date(), zone));
-          }}
-        />
+        {date ? (
+          <DateStrip
+            days={stripDays(date)}
+            selectedKey={date}
+            onSelect={setDate}
+            onPrevious={() => date !== '0001-01-01' && setDate(adjacentDate(date, -1))}
+            onNext={() => date !== '9999-12-31' && setDate(adjacentDate(date, 1))}
+            previousLabel="Previous calendar day"
+            nextLabel="Next calendar day"
+          />
+        ) : null}
       </View>
       {!timezone && (
-        <ErrorState
+        <StateCard
+          tone="notice"
           title="Timezone unavailable"
-          message="Check your device timezone to load Plan."
-          onRetry={() => {
+          body="Check your device timezone to load Plan."
+          actionLabel="Try again"
+          onAction={() => {
             const zone = resolveTimeZone();
             setTimezone(zone);
             if (zone && !date) setDate(localDate(new Date(), zone));
@@ -249,105 +287,105 @@ export function PlanScreen() {
         />
       )}
       {timezone && !data && query.isPending && connectivity !== 'offline' && (
-        <>
-          <Skeleton height={140} accessibilityLabel="Loading Plan Insight" />
-          <Skeleton height={80} accessibilityLabel="Loading daily summary" />
-          <Skeleton height={180} accessibilityLabel="Loading selected-date items" />
-        </>
+        <View style={{ gap: 14 }}>
+          <SkeletonGroup accessibilityLabel="Loading Plan Insight">
+            <Skeleton height={140} radius="coach" />
+          </SkeletonGroup>
+          <SkeletonGroup accessibilityLabel="Loading daily summary">
+            <Skeleton height={80} radius="summary" />
+          </SkeletonGroup>
+          <SkeletonGroup accessibilityLabel="Loading selected-date items">
+            <Skeleton height={180} radius="coach" />
+          </SkeletonGroup>
+        </View>
       )}
       {!data && (failure || connectivity === 'offline') && (
-        <>
-          <ErrorState
-            title={connectivity === 'offline' ? 'You’re offline' : 'Plan is unavailable'}
-            message={
-              connectivity === 'offline' ? 'Connect and retry to load this date.' : failure!.message
-            }
-            onRetry={() => void refresh()}
-          />
-          <FailureNotice failure={failure} />
-        </>
+        <StateCard
+          tone={connectivity === 'offline' ? 'notice' : 'error'}
+          icon={connectivity === 'offline' ? 'wifi' : undefined}
+          title={connectivity === 'offline' ? 'You’re offline' : 'Plan is unavailable'}
+          body={
+            connectivity === 'offline' ? 'Connect and retry to load this date.' : failure!.message
+          }
+          actionLabel="Try again"
+          onAction={() => void refresh()}
+          referenceText={connectivity === 'offline' ? undefined : supportId}
+        />
       )}
       {data && (
         <Transition key={date}>
           {(failure || connectivity === 'offline' || query.isFetching) && (
-            <Card>
-              <AppText accessibilityRole="alert">
-                {connectivity === 'offline'
+            <Banner
+              variant={connectivity === 'offline' ? 'offline' : failure ? 'error' : 'notice'}
+              alert={Boolean(failure) && connectivity !== 'offline'}
+              message={
+                connectivity === 'offline'
                   ? 'Offline · showing confirmed information for this date'
                   : failure
                     ? 'Refresh failed · showing confirmed information for this date'
-                    : 'Refreshing this date…'}
-              </AppText>
-              <FailureNotice failure={failure} />
-              {!query.isFetching && (
-                <Button
-                  label={
-                    query.isFetchNextPageError && failure?.kind === 'validation'
-                      ? 'Reload date from first page'
-                      : 'Retry refresh'
-                  }
-                  variant="secondary"
-                  onPress={() => void refresh()}
-                />
-              )}
-            </Card>
+                    : 'Refreshing this date…'
+              }
+              detail={supportId}
+              actionLabel={
+                !query.isFetching
+                  ? query.isFetchNextPageError && failure?.kind === 'validation'
+                    ? 'Reload date from first page'
+                    : 'Retry refresh'
+                  : undefined
+              }
+              onAction={() => void refresh()}
+            />
           )}
-          <Card tier="intelligence">
-            {heading('Plan Insight')}
-            <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
-              <POSIcon name="calendar" tone="accent" />
-              <View style={{ flex: 1, gap: theme.spacing.sm }}>
-                <AppText variant="title">{data.insight.recommendation}</AppText>
-                <AppText color="secondary">{data.insight.reason}</AppText>
-              </View>
-            </View>
-            {data.insight.state !== 'unavailable' &&
-              data.insight.state !== 'error' &&
-              data.insight.action && (
-                <Button
-                  label={
+          <CoachCard
+            label="Plan Insight"
+            headline={data.insight.recommendation}
+            reason={data.insight.reason}
+            {...(data.insight.state !== 'unavailable' &&
+            data.insight.state !== 'error' &&
+            data.insight.action
+              ? {
+                  actionLabel:
                     data.insight.action === 'plan_item.create'
                       ? 'Add an item to this day'
-                      : 'View recommended item'
-                  }
-                  onPress={() => {
+                      : 'View recommended item',
+                  onAction: () => {
                     mark(addButton);
                     open(data.insight.action!, data.insight.plan_item_id);
-                  }}
-                />
-              )}
-          </Card>
-          <Card>
-            {heading('Daily Summary')}
-            <AppText variant="caption" color="muted">
+                  },
+                }
+              : {})}
+          />
+          <View style={card}>
+            <SectionHeading>Daily Summary</SectionHeading>
+            <DayText variant="caption" color="textTertiary">
               {data.date_relation === 'past'
                 ? 'Items currently assigned to this date'
                 : 'All items assigned to this date'}
-            </AppText>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.lg }}>
-              <AppText>{data.summary.completed} currently completed</AppText>
-              <AppText>{data.summary.remaining} remaining</AppText>
-              <AppText variant="title">
+            </DayText>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
+              <DayText>{data.summary.completed} currently completed</DayText>
+              <DayText>{data.summary.remaining} remaining</DayText>
+              <DayText variant="heading">
                 {data.summary.completion_percentage === null
                   ? 'No items yet'
                   : `${data.summary.completion_percentage}%`}
-              </AppText>
+              </DayText>
             </View>
-          </Card>
-          {data.summary.total === 0 && (
-            <Card>
-              <AppText variant="title">No items assigned to this date</AppText>
-              <AppText color="secondary">Add a plan item when you’re ready.</AppText>
-            </Card>
+          </View>
+          {empty && (
+            <EmptyState
+              title="No items assigned to this date"
+              body="Add a plan item when you’re ready."
+            />
           )}
           {section('Scheduled', 'scheduled_incomplete')}
           {section('Unscheduled', 'unscheduled_incomplete')}
-          <Card tier="support">
-            {heading('Completed')}
-            <AppText variant="caption" color="secondary">
+          <View style={{ gap: 10 }}>
+            <SectionHeading>Completed</SectionHeading>
+            <DayText variant="caption" color="textSecondary">
               {completed.length} loaded · {data.summary.completed} currently completed across this
               date
-            </AppText>
+            </DayText>
             <Transition key={`completed:${isExpanded}`} duration={230}>
               {(isExpanded ? completed : completed.slice(0, 3)).map((item) => (
                 <Transition key={`${item.id}:${item.version}`} duration={300}>
@@ -367,15 +405,16 @@ export function PlanScreen() {
                     ? 'Show fewer completed items'
                     : `Show all ${completed.length} loaded completed items`
                 }
-                variant="ghost"
-                accessibilityState={{ expanded: isExpanded }}
+                variant="text"
+                expanded={isExpanded}
                 onPress={() => setExpanded((old) => ({ ...old, [date]: !isExpanded }))}
               />
             )}
-          </Card>
+          </View>
           {query.hasNextPage && (
             <Button
               label={query.isFetchingNextPage ? 'Loading more items…' : 'Load more items'}
+              variant="secondary"
               loading={query.isFetchingNextPage}
               disabled={
                 query.isFetching ||
@@ -385,24 +424,10 @@ export function PlanScreen() {
               onPress={() => void loadMore()}
             />
           )}
-          <AppText variant="caption" color="muted">
+          <DayText variant="caption" color="textTertiary">
             {items.length} loaded of {data.summary.total} assigned items. Changes between pages can
             change this list.
-          </AppText>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
-            <View style={{ flex: 1 }}>
-              <Button
-                ref={addButton}
-                label="Add plan item"
-                leadingIcon="add"
-                onPress={() => {
-                  mark(addButton);
-                  open('plan_item.create');
-                }}
-              />
-            </View>
-            <VoiceEntryButton entry="plan" contextDate={date} />
-          </View>
+          </DayText>
         </Transition>
       )}
       {picker && timezone && (
@@ -416,6 +441,6 @@ export function PlanScreen() {
           onClose={() => setPicker(false)}
         />
       )}
-    </Screen>
+    </DayScreen>
   );
 }

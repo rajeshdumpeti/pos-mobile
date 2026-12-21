@@ -19,6 +19,17 @@ jest.mock('./useToday', () => ({
     refresh: mockRefresh,
   }),
 }));
+jest.mock('./useRowComplete', () => ({
+  useRowComplete: () => ({
+    complete: jest.fn(),
+    completing: false,
+    failure: null,
+    reviewRequired: false,
+    reviewReady: false,
+    loadLatest: jest.fn(),
+    acknowledgeReview: jest.fn(),
+  }),
+}));
 jest.mock('./useReturnFocus', () => ({ useReturnFocus: () => jest.fn() }));
 jest.mock('./usePlanAction', () => ({ usePlanAction: () => mockOpen }));
 jest.mock('@/features/app-shell/ShellHeader', () => ({ ShellHeader: () => null }));
@@ -128,7 +139,7 @@ test('zero remains 0%; backend chronology and labels are not reranked', () => {
   };
   mockData = data;
   const view = render(wrap());
-  expect(view.getByText('0%')).toBeTruthy();
+  expect(view.getByLabelText(/^View score breakdown, 0 percent/)).toBeTruthy();
   expect(view.queryByText('No score yet')).toBeNull();
   expect(view.getAllByRole('button').map((button) => button.props.accessibilityLabel)).toEqual(
     expect.arrayContaining(['View First from backend, NEXT', 'View Second from backend, LATER']),

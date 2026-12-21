@@ -36,7 +36,7 @@ describe.each(daylightModes)('PlanRow, %s', (mode) => {
     expect(circle.props.accessibilityState).toMatchObject({ checked: false, disabled: false });
   });
 
-  test('completing runs the action and plays the light haptic, then success at 240 ms', () => {
+  test('pressing the circle runs the action with a light tap; success is not played by the circle', () => {
     jest.useFakeTimers();
     const onComplete = jest.fn();
     const view = renderDaylight(
@@ -46,9 +46,8 @@ describe.each(daylightModes)('PlanRow, %s', (mode) => {
     fireEvent.press(view.getByRole('button', { name: 'Complete Run' }));
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(Haptics.impactAsync).toHaveBeenCalledWith('light');
+    jest.advanceTimersByTime(1000);
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
-    jest.advanceTimersByTime(240);
-    expect(Haptics.notificationAsync).toHaveBeenCalledWith('success');
   });
 
   test('NOW, NEXT and LATER tags use their colors', () => {

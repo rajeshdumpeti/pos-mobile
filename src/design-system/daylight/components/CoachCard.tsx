@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, type Ref } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -24,8 +24,19 @@ export type CoachCardProps = {
   headline: string;
   /** One line of why. Never invents numbers; the screen supplies true text. */
   reason: string;
-  actionLabel: string;
+  /** A quiet line under the reason, for example "Based on 4 eligible items; 3 remaining." */
+  evidenceLine?: string;
+  /** The primary action. Leave out when the server did not offer one. */
+  actionLabel?: string;
+  /** Replaces the spoken name of the action when it differs from the visible words. */
+  actionAccessibilityLabel?: string;
   onAction?: () => void;
+  /** Reaches the primary action, so the screen can restore focus when you come back. */
+  actionButtonRef?: Ref<View>;
+  /** A second action beside the first, for example "Type it" next to "Say it". */
+  secondaryActionLabel?: string;
+  secondaryActionAccessibilityLabel?: string;
+  onSecondaryAction?: () => void;
   /** Dims the action, for example offline, when it would save. */
   actionDisabled?: boolean;
   whyLabel?: string;
@@ -54,8 +65,14 @@ export function CoachCard({
   label,
   headline,
   reason,
+  evidenceLine,
   actionLabel,
+  actionAccessibilityLabel,
   onAction,
+  actionButtonRef,
+  secondaryActionLabel,
+  secondaryActionAccessibilityLabel,
+  onSecondaryAction,
   actionDisabled = false,
   whyLabel = 'Why this?',
   onWhy,
@@ -129,33 +146,64 @@ export function CoachCard({
         <DayText variant="support" color="coachTextSecondary">
           {shown.reason}
         </DayText>
+        {evidenceLine ? (
+          <DayText variant="caption" color="coachTextTertiary" style={{ fontSize: 11 }}>
+            {evidenceLine}
+          </DayText>
+        ) : null}
       </Animated.View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <DayPressable
-          accessibilityRole="button"
-          accessibilityLabel={shown.actionLabel}
-          accessibilityState={{ disabled: actionDisabled }}
-          disabled={actionDisabled}
-          onPress={onAction}
-          hitSlop={{ top: 2, bottom: 2 }}
-          style={({ pressed }) => ({
-            height: sizes.compactButton,
-            minWidth: sizes.minTouchTarget,
-            paddingHorizontal: 16,
-            borderRadius: radii.compactButton,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: actionDisabled ? colors.coachActionDisabled : colors.accent,
-            opacity: pressed ? 0.86 : 1,
-          })}
-        >
-          <DayText
-            variant="buttonCompact"
-            color={actionDisabled ? 'coachTextTertiary' : 'onAccent'}
+        {shown.actionLabel ? (
+          <DayPressable
+            ref={actionButtonRef}
+            accessibilityRole="button"
+            accessibilityLabel={actionAccessibilityLabel ?? shown.actionLabel}
+            accessibilityState={{ disabled: actionDisabled }}
+            disabled={actionDisabled}
+            onPress={onAction}
+            hitSlop={{ top: 2, bottom: 2 }}
+            style={({ pressed }) => ({
+              height: sizes.compactButton,
+              minWidth: sizes.minTouchTarget,
+              paddingHorizontal: 16,
+              borderRadius: radii.compactButton,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: actionDisabled ? colors.coachActionDisabled : colors.accent,
+              opacity: pressed ? 0.86 : 1,
+            })}
           >
-            {shown.actionLabel}
-          </DayText>
-        </DayPressable>
+            <DayText
+              variant="buttonCompact"
+              color={actionDisabled ? 'coachTextTertiary' : 'onAccent'}
+            >
+              {shown.actionLabel}
+            </DayText>
+          </DayPressable>
+        ) : null}
+        {secondaryActionLabel ? (
+          <DayPressable
+            accessibilityRole="button"
+            accessibilityLabel={secondaryActionAccessibilityLabel ?? secondaryActionLabel}
+            onPress={onSecondaryAction}
+            hitSlop={{ top: 2, bottom: 2 }}
+            style={({ pressed }) => ({
+              height: sizes.compactButton,
+              minWidth: sizes.minTouchTarget,
+              paddingHorizontal: 16,
+              borderRadius: radii.compactButton,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderWidth: 1,
+              borderColor: colors.coachTextTertiary,
+              opacity: pressed ? 0.86 : 1,
+            })}
+          >
+            <DayText variant="buttonCompact" color="coachText">
+              {secondaryActionLabel}
+            </DayText>
+          </DayPressable>
+        ) : null}
         {onWhy ? (
           <DayPressable
             accessibilityRole="button"

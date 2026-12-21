@@ -50,14 +50,21 @@ test('resolved Expo inputs preserve identity and use separate platform assets', 
     name: 'POS',
     slug: 'personal-operating-system',
     scheme: 'pos',
-    icon: './assets/brand/app-icon.png',
-    ios: { bundleIdentifier: 'com.personaloperatingsystem.mobile' },
+    icon: './assets/daybreak/icon-default.png',
+    ios: {
+      bundleIdentifier: 'com.personaloperatingsystem.mobile',
+      icon: {
+        light: './assets/daybreak/icon-default.png',
+        dark: './assets/daybreak/icon-dark.png',
+        tinted: './assets/daybreak/icon-tinted.png',
+      },
+    },
     android: {
       package: 'com.personaloperatingsystem.mobile',
       adaptiveIcon: {
-        foregroundImage: './assets/brand/adaptive-icon-foreground.png',
-        monochromeImage: './assets/brand/adaptive-icon-monochrome.png',
-        backgroundColor: '#302344',
+        foregroundImage: './assets/daybreak/adaptive-foreground.png',
+        monochromeImage: './assets/daybreak/adaptive-monochrome.png',
+        backgroundColor: '#1D2430',
       },
     },
     extra: { eas: { projectId: '7eda4110-a762-4d91-b02e-646e9ff2c1fa' } },
@@ -65,10 +72,11 @@ test('resolved Expo inputs preserve identity and use separate platform assets', 
   expect(app.plugins).toContainEqual([
     'expo-splash-screen',
     {
-      image: './assets/brand/splash-icon.png',
-      backgroundColor: '#F4F3EF',
+      image: './assets/daybreak/splash-mark-light.png',
+      imageWidth: 260,
+      backgroundColor: '#F4F6F8',
       resizeMode: 'contain',
-      enableFullScreenImage_legacy: true,
+      dark: { image: './assets/daybreak/splash-mark-dark.png', backgroundColor: '#12161D' },
     },
   ]);
   expect(app.ios.infoPlist.ITSAppUsesNonExemptEncryption).toBe(false);
@@ -77,10 +85,10 @@ test('resolved Expo inputs preserve identity and use separate platform assets', 
 });
 
 test('native raster assets have platform-correct dimensions and alpha', () => {
-  const appIcon = png('assets/brand/app-icon.png');
-  const foreground = png('assets/brand/adaptive-icon-foreground.png');
-  const monochrome = png('assets/brand/adaptive-icon-monochrome.png');
-  const splash = png('assets/brand/splash-icon.png');
+  const appIcon = png('assets/daybreak/icon-default.png');
+  const foreground = png('assets/daybreak/adaptive-foreground.png');
+  const monochrome = png('assets/daybreak/adaptive-monochrome.png');
+  const splash = png('assets/daybreak/splash-mark-light.png');
   for (const image of [appIcon, foreground, monochrome, splash]) {
     expect([image.width, image.height]).toEqual([1024, 1024]);
   }
@@ -95,12 +103,40 @@ test('native raster assets have platform-correct dimensions and alpha', () => {
         `${monochrome.data[offset]},${monochrome.data[offset + 1]},${monochrome.data[offset + 2]}`,
       );
   }
-  expect([...colors]).toEqual(['255,255,255']);
+  expect([...colors]).toEqual(['0,0,0']);
 });
 
-test.each([256, 128, 64, 48, 32])('review export is exactly %d pixels', (size) => {
-  const image = png(`assets/brand/review/app-icon-${size}.png`);
-  expect([image.width, image.height]).toEqual([size, size]);
+test('the retired native brand PNGs are gone and nothing in the app or tests refers to them', () => {
+  for (const file of [
+    'assets/brand/app-icon.png',
+    'assets/brand/adaptive-icon-foreground.png',
+    'assets/brand/adaptive-icon-monochrome.png',
+    'assets/brand/splash-icon.png',
+    'assets/brand/review',
+  ]) {
+    expect({ file, exists: fs.existsSync(path.join(root, file)) }).toEqual({ file, exists: false });
+  }
+  const retired = [
+    'app-icon.png',
+    'adaptive-icon-foreground.png',
+    'adaptive-icon-monochrome.png',
+    'splash-icon.png',
+  ];
+  const configuration = fs.readFileSync(path.join(root, 'app.json'), 'utf8');
+  for (const name of retired) expect(configuration).not.toContain(name);
+  const walk = (dir: string): string[] =>
+    fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((entry) => {
+      const relative = path.join(dir, entry.name);
+      return entry.isDirectory() ? walk(relative) : [relative];
+    });
+  for (const file of walk('src')
+    .concat(walk('app'))
+    .filter((f) => /\.(tsx?|json)$/.test(f))) {
+    if (file.endsWith('native-brand-assets.test.ts')) continue;
+    const text = fs.readFileSync(path.join(root, file), 'utf8');
+    for (const name of retired)
+      expect({ file, refers: text.includes(name) }).toEqual({ file, refers: false });
+  }
 });
 
 test('branding creates no native project and retains separate source models', () => {

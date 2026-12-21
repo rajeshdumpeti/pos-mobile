@@ -8,9 +8,9 @@ import { DayPressable } from './DayPressable';
 import { DayText } from './DayText';
 
 export type ScreenHeaderProps = {
-  /** For example "Wednesday, Dec 16". */
-  dateText: string;
-  /** For example "Good afternoon, Razz". */
+  /** For example "Wednesday, Dec 16". Leave out for a title-only header (Plan, Focus, Review). */
+  dateText?: string;
+  /** The title: "Good afternoon, Razz" on Today, the tab name elsewhere. */
   greeting: string;
   /** Optional status after the date, for example "On track". Shown with a green dot. */
   statusText?: string;
@@ -62,23 +62,27 @@ export function ScreenHeader({
       }}
     >
       <View style={{ flex: 1, gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <DayText variant="support" color="textSecondary">
-            {dateText}
-          </DayText>
-          {statusText ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <View
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success }}
-              />
-              <DayText variant="buttonCompact" color="success" style={{ fontSize: 13 }}>
-                {statusText}
+        {dateText || statusText ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {dateText ? (
+              <DayText variant="support" color="textSecondary">
+                {dateText}
               </DayText>
-            </View>
-          ) : null}
-        </View>
+            ) : null}
+            {statusText ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.success }}
+                />
+                <DayText variant="buttonCompact" color="success" style={{ fontSize: 13 }}>
+                  {statusText}
+                </DayText>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
         <DayText variant="title" accessibilityRole="header" maxFontSizeMultiplier={1.5}>
           {greeting}
         </DayText>

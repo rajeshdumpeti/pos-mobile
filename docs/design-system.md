@@ -256,4 +256,5 @@ src/design-system/daylight/
 
 `assets/daybreak/` holds the Pro app icon (default, dark, tinted), the Android adaptive layers and the
 native splash marks, rendered from `assets/daybreak/source/*.svg` by `scripts/daybreak-assets.sh`. They
-are **not** wired into `app.json` yet; `assets/daybreak/README.md` lists what RD-M2 changes to use them.
+are wired into `app.json` (RD-M2); `assets/daybreak/README.md` lists the wiring. The launch animation is
+`LaunchOverlay` in `src/design-system/daylight/components/`, mounted in `app/_layout.tsx`.

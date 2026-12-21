@@ -1,8 +1,8 @@
 # Daybreak app icon and splash (RD-M1)
 
 Prepared in RD-M1 from `docs/design/pro/png/pro-00-direction-icon--board.jpg` and `pro-01-launch--*`.
-**Not wired into `app.json`.** RD-M2 wires them with the launch animation, and that needs a new native
-build (Expo Go cannot show an app icon).
+**Wired into `app.json` in RD-M2**, together with the launch animation. A native rebuild is needed to see
+them (Expo Go cannot show an app icon).
 
 | File                                            | Use                             | Notes                                                        |
 | ----------------------------------------------- | ------------------------------- | ------------------------------------------------------------ |
@@ -15,16 +15,13 @@ build (Expo Go cannot show an app icon).
 
 Ground colors for the native splash: light `#F4F6F8`, dark `#12161D`. Android adaptive background: `#1D2430`.
 
-## Wiring in RD-M2 (do not do it in RD-M1)
+## Wiring (done in RD-M2)
 
-- `expo.icon`: an object with `light`, `dark` and `tinted` paths (Expo SDK 57 icon variants), pointing at the three
-  `icon-*.png` files.
-- `expo.android.adaptiveIcon`: `foregroundImage` = `adaptive-foreground.png`, `monochromeImage` =
-  `adaptive-monochrome.png`, `backgroundColor` = `#1D2430`.
-- `expo-splash-screen` plugin: `image` = `splash-mark-light.png`, `backgroundColor` = `#F4F6F8`, and a `dark` block
-  with `splash-mark-dark.png` and `#12161D`.
-- Update `scripts/brand-validate.mjs` and `src/test/native-brand-assets.test.ts`, which currently pin the
-  `assets/brand/*` files. Delete the old `assets/brand` set when nothing refers to it (RD-M5 clean-up).
+- `expo.icon` and `expo.ios.icon`: `icon-default.png` with `dark` and `tinted` variants.
+- `expo.android.adaptiveIcon`: `adaptive-foreground.png`, `adaptive-monochrome.png`, background `#1D2430`.
+- `expo-splash-screen` plugin: `splash-mark-light.png` on `#F4F6F8`, `dark` block `splash-mark-dark.png` on `#12161D`.
+- `scripts/brand-validate.mjs` and `src/test/native-brand-assets.test.ts` check the references. The old
+  `assets/brand` PNGs are deleted; its `source/` folder and generator go in the RD-M5 clean-up.
 
 ## Regenerating
 

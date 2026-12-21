@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, type Ref } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -23,7 +23,7 @@ export type DayArcItem = {
 
 export type DaySummaryProps = {
   /** Whole percent, from the app's score. The component shows it and never computes it. */
-  scorePercent: number;
+  scorePercent: number | null;
   scoreLabel?: string;
   /** Now, in minutes after midnight in the user's time zone. Moves the sun. */
   nowMinutes: number;
@@ -33,10 +33,18 @@ export type DaySummaryProps = {
   winText?: string;
   /** For example "1 of 4". */
   winCount?: string;
+  /** "success" shows a green check; "neutral" a quiet grey one (nothing completed yet). */
+  winTone?: 'success' | 'neutral';
+  /** Text shown instead of the number when there is no score, for example "No score yet". */
+  noScoreText?: string;
+  /** A link-styled end of the footer line, for example "View breakdown →". */
+  footerLinkText?: string;
   /** Draw the arc fill in over 600 ms. Use on the first open of the day. */
   animateDraw?: boolean;
   /** Opens the score breakdown. Without it the card is not a button. */
   onPress?: () => void;
+  /** Reaches the card's pressable, so the screen can restore focus when the sheet closes. */
+  pressableRef?: Ref<View>;
   accessibilityLabel?: string;
   testID?: string;
 };
@@ -55,8 +63,12 @@ export function DaySummary({
   items = [],
   winText,
   winCount,
+  winTone = 'success',
+  noScoreText = 'No score yet',
+  footerLinkText,
   animateDraw = false,
   onPress,
+  pressableRef,
   accessibilityLabel,
   testID,
 }: DaySummaryProps) {
@@ -95,20 +107,28 @@ export function DaySummary({
     priority: colors.accentStrong,
     upcoming: colors.circleRing,
   };
-  const label = accessibilityLabel ?? `View score breakdown, ${scorePercent} percent`;
+  const label =
+    accessibilityLabel ??
+    `View score breakdown, ${scorePercent === null ? 'no score yet' : `${scorePercent} percent`}`;
 
   const content = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ minWidth: 74 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-            <DayText variant="metric" maxFontSizeMultiplier={1.5}>
-              {scorePercent}
+          {scorePercent === null ? (
+            <DayText variant="cardTitle" maxFontSizeMultiplier={1.5}>
+              {noScoreText}
             </DayText>
-            <DayText variant="heading" style={{ lineHeight: 28, fontSize: 18 }}>
-              %
-            </DayText>
-          </View>
+          ) : (
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+              <DayText variant="metric" maxFontSizeMultiplier={1.5}>
+                {scorePercent}
+              </DayText>
+              <DayText variant="heading" style={{ lineHeight: 28, fontSize: 18 }}>
+                %
+              </DayText>
+            </View>
+          )}
           <DayText variant="caption" color="textSecondary" style={{ marginTop: 4, fontSize: 11 }}>
             {scoreLabel}
           </DayText>
@@ -170,10 +190,28 @@ export function DaySummary({
             paddingTop: 8,
           }}
         >
-          <Icon name="check" size={14} strokeWidth={2.6} color="success" />
-          <DayText variant="caption" color="success" style={{ flexShrink: 1 }}>
+          <Icon
+            name="check"
+            size={14}
+            strokeWidth={2.6}
+            color={winTone === 'success' ? 'success' : 'textTertiary'}
+          />
+          <DayText
+            variant="caption"
+            color={winTone === 'success' ? 'success' : 'textSecondary'}
+            style={{ flexShrink: 1 }}
+          >
             {winText}
           </DayText>
+          {footerLinkText ? (
+            <DayText
+              variant="caption"
+              color="accentStrong"
+              style={{ marginLeft: 'auto', fontFamily: daylight.type.tab.fontFamily }}
+            >
+              {footerLinkText}
+            </DayText>
+          ) : null}
           {winCount ? (
             <DayText
               variant="caption"
@@ -212,6 +250,7 @@ export function DaySummary({
   }
   return (
     <DayPressable
+      ref={pressableRef}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}

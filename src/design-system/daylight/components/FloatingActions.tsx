@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Ref } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/design-system/theme';
@@ -11,6 +12,8 @@ export type FloatingActionsProps = {
   showVoice?: boolean;
   onVoice?: () => void;
   onAdd?: () => void;
+  /** Reaches the Add button, so the screen can restore focus when you come back. */
+  addButtonRef?: Ref<View>;
   voiceLabel?: string;
   /** Names what it adds to, for example "Add plan item to Thursday". */
   addLabel?: string;
@@ -25,6 +28,7 @@ export function FloatingActions({
   showVoice = true,
   onVoice,
   onAdd,
+  addButtonRef,
   voiceLabel = 'Add by voice',
   addLabel = 'Add plan item',
   bottom = 96,
@@ -61,6 +65,7 @@ export function FloatingActions({
         </DayPressable>
       ) : null}
       <DayPressable
+        ref={addButtonRef}
         accessibilityRole="button"
         accessibilityLabel={addLabel}
         onPress={onAdd}
