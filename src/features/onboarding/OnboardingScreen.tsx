@@ -140,10 +140,7 @@ export function OnboardingScreen() {
     );
   if (query.isError || !query.data)
     return (
-      <SafeAreaView
-        edges={['top', 'bottom']}
-        style={{ flex: 1, backgroundColor: daylight.colors.background }}
-      >
+      <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1 }}>
         <View style={{ padding: 22, gap: 14, flex: 1, justifyContent: 'center' }}>
           <SunArcMark width={96} />
           <DayText variant="title" accessibilityRole="header">
@@ -233,11 +230,7 @@ export function OnboardingScreen() {
             ? data.configuration.notification_identifiers
             : [];
   return (
-    <SafeAreaView
-      edges={['top', 'bottom']}
-      testID="onboarding-screen"
-      style={{ flex: 1, backgroundColor: daylight.colors.background }}
-    >
+    <SafeAreaView edges={['top', 'bottom']} testID="onboarding-screen" style={{ flex: 1 }}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' && step === 4 ? 'padding' : undefined}

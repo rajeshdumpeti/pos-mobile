@@ -46,7 +46,7 @@ export function todayFixture(): TodayResource {
     },
     score: { state: 'no_score', percentage: null, numerator: 0, denominator: 0, breakdown: [] },
     progress: { state: 'unavailable', reason: 'no_supported_measurement_sources', metrics: [] },
-    up_next: { state: 'empty', items: [], action: 'plan_item.create' },
+    up_next: { state: 'empty', items: [], action: 'plan_item.create', hidden_count: 0 },
     top_priorities: { state: 'empty', items: [], action: 'plan_item.create' },
     wins: { state: 'empty', items: [], action: 'plan_item.create' },
     capabilities: {

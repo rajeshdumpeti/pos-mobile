@@ -7,6 +7,9 @@ jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams }));
 jest.mock('@/features/today/PlanItemFormScreen', () => ({
   PlanItemFormScreen: (props: unknown) => mockScreen(props),
 }));
+jest.mock('@/design-system/daylight', () => ({
+  ModalGlassField: ({ children }: { children: React.ReactNode }) => children,
+}));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
 }));

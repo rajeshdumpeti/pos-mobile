@@ -143,20 +143,21 @@ export function ReviewCard({
         onChange={(patch) => controller.edit(patch)}
         openRequest={openRequest}
         layout="chips"
+        trailingChip={
+          <Chip
+            role="checkbox"
+            label={draft.priority ? 'Priority on' : 'Priority off'}
+            accessibilityLabel="Mark as a priority"
+            selected={draft.priority}
+            disabled={saving}
+            compact
+            onPress={() => controller.edit({ priority: !draft.priority })}
+          />
+        }
         onPicked={(field) => {
           if (field === 'date' || field === 'endDate') controller.markDatePicked();
         }}
       />
-      <View style={{ alignItems: 'flex-start' }}>
-        <Chip
-          role="checkbox"
-          label={draft.priority ? 'Priority on' : 'Priority off'}
-          accessibilityLabel="Mark as a priority"
-          selected={draft.priority}
-          disabled={saving}
-          onPress={() => controller.edit({ priority: !draft.priority })}
-        />
-      </View>
       {state.notice && <Banner variant="error" alert announce={false} message={state.notice} />}
       {saving && state.replays > 0 && (
         <DayText variant="caption" color="textTertiary">
@@ -172,10 +173,14 @@ export function ReviewCard({
           onPress={() => controller.save()}
         />
         {!saving && (
-          <>
-            <Button label={voiceCopy.review.cancel} variant="text" onPress={onCancel} />
-            <Button label={voiceCopy.typeInstead} variant="text" onPress={onTypeInstead} />
-          </>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
+            <View style={{ flex: 1, minWidth: 140 }}>
+              <Button label={voiceCopy.review.cancel} variant="text" onPress={onCancel} />
+            </View>
+            <View style={{ flex: 1, minWidth: 140 }}>
+              <Button label={voiceCopy.typeInstead} variant="text" onPress={onTypeInstead} />
+            </View>
+          </View>
         )}
       </View>
     </View>

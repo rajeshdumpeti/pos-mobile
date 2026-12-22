@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, AppState, RefreshControl, View, useWindowDimensions } from 'react-native';
+import { Animated, AppState, RefreshControl, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Banner,
   Button,
-  Chip,
   CoachCard,
   DateStrip,
+  DayPressable,
   DayScreen,
   DayText,
   EmptyState,
   FloatingActions,
+  Icon,
   PlanCard,
   Skeleton,
   SkeletonGroup,
@@ -132,10 +133,8 @@ function SectionHeading({ children }: { children: string }) {
 export function PlanScreen() {
   const { daylight } = useTheme(),
     insets = useSafeAreaInsets(),
-    { fontScale } = useWindowDimensions(),
-    stacked = fontScale > 1.4,
     chrome = floatingChromeLayout(insets.bottom),
-    params = useLocalSearchParams<{ selectedDate?: string }>(),
+    params = useLocalSearchParams<{ selectedDate?: string; jump?: string }>(),
     [timezone, setTimezone] = useState(resolveTimeZone);
   const [date, setDate] = useState(() =>
       validCalendarDate(params.selectedDate)
@@ -154,7 +153,7 @@ export function PlanScreen() {
     mark = useReturnFocus(dateButton);
   useEffect(() => {
     if (validCalendarDate(params.selectedDate)) setDate(params.selectedDate);
-  }, [params.selectedDate]);
+  }, [params.selectedDate, params.jump]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') setTimezone(resolveTimeZone());
@@ -168,6 +167,7 @@ export function PlanScreen() {
     isExpanded =
       expanded[date] ?? Boolean(data && data.summary.total > 0 && data.summary.remaining === 0);
   const supportId = failure?.requestId ? `Support ID: ${failure.requestId}` : undefined;
+  const awayFromToday = Boolean(date && timezone && date !== localDate(new Date(), timezone));
   const goToday = () => {
     const zone = resolveTimeZone();
     setTimezone(zone);
@@ -210,6 +210,7 @@ export function PlanScreen() {
   return (
     <DayScreen
       testID="plan-screen"
+      headerOrnament
       floatingActions={Boolean(data)}
       refreshControl={
         <RefreshControl
@@ -234,43 +235,95 @@ export function PlanScreen() {
         ) : undefined
       }
     >
-      <ShellHeader title="Plan" />
-      <View style={{ gap: 12 }}>
-        <View
-          style={{
-            flexDirection: stacked ? 'column' : 'row',
-            alignItems: stacked ? 'stretch' : 'center',
-            gap: 10,
-          }}
-        >
-          <View style={{ flex: stacked ? 0 : 1 }}>
-            <Button
-              pressableRef={dateButton}
-              label={
-                date
-                  ? new Intl.DateTimeFormat(undefined, {
-                      weekday: 'short',
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                      timeZone: 'UTC',
-                    }).format(new Date(`${date}T12:00:00Z`))
-                  : 'Choose date'
-              }
-              accessibilityLabel={`Choose Plan date, ${date}`}
-              leadingIcon="clock"
-              variant="secondary"
-              onPress={() => {
-                mark(dateButton);
-                setPicker(true);
+      <ShellHeader
+        title="Plan"
+        hideTitle
+        titleAccessory={
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
+            <View
+              style={{
+                minHeight: 40,
+                flexDirection: 'row',
+                alignItems: 'center',
+                borderRadius: daylight.radii.chip,
+                borderWidth: 1,
+                borderColor: daylight.colors.border,
+                backgroundColor: daylight.colors.surface,
+                opacity: !timezone ? 0.5 : 1,
               }}
-              disabled={!timezone}
-            />
+            >
+              <DayPressable
+                accessibilityRole="button"
+                accessibilityLabel="Previous day"
+                disabled={!timezone || !date || date === '0001-01-01'}
+                hitSlop={{ top: 2, bottom: 2, left: 4 }}
+                onPress={() => date && date !== '0001-01-01' && setDate(adjacentDate(date, -1))}
+                style={{ width: 34, height: 40, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Icon name="back" size={18} color="textSecondary" />
+              </DayPressable>
+              <DayPressable
+                ref={dateButton}
+                accessibilityRole="button"
+                accessibilityLabel={`Choose Plan date, ${date}`}
+                disabled={!timezone}
+                hitSlop={{ top: 2, bottom: 2 }}
+                onPress={() => {
+                  mark(dateButton);
+                  setPicker(true);
+                }}
+                style={({ pressed }) => ({
+                  minHeight: 40,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  paddingHorizontal: 6,
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <Icon name="cal" size={16} />
+                <DayText variant="label">
+                  {date
+                    ? new Intl.DateTimeFormat(undefined, {
+                        month: 'short',
+                        day: 'numeric',
+                        timeZone: 'UTC',
+                      }).format(new Date(`${date}T12:00:00Z`))
+                    : 'Choose date'}
+                </DayText>
+              </DayPressable>
+              <DayPressable
+                accessibilityRole="button"
+                accessibilityLabel="Next day"
+                disabled={!timezone || !date || date === '9999-12-31'}
+                hitSlop={{ top: 2, bottom: 2, right: 4 }}
+                onPress={() => date && date !== '9999-12-31' && setDate(adjacentDate(date, 1))}
+                style={{ width: 34, height: 40, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Icon name="chev" size={18} color="textSecondary" />
+              </DayPressable>
+            </View>
+            {awayFromToday ? (
+              <DayPressable
+                accessibilityRole="button"
+                accessibilityLabel="Today"
+                onPress={goToday}
+                style={({ pressed }) => ({
+                  minHeight: 44,
+                  paddingHorizontal: 8,
+                  justifyContent: 'center',
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <DayText variant="label" color="accentStrong">
+                  Today
+                </DayText>
+              </DayPressable>
+            ) : null}
           </View>
-          <View style={{ alignSelf: stacked ? 'flex-start' : 'auto' }}>
-            <Chip label="Today" onPress={goToday} />
-          </View>
-        </View>
+        }
+      />
+      <View style={{ gap: 12 }}>
         {date ? (
           <DateStrip
             days={stripDays(date)}

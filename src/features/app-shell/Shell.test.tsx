@@ -145,7 +145,8 @@ test.each(['light', 'dark'] as const)(
     expect(navigate).toHaveBeenCalledWith('focus');
     const add = view.getByRole('button', { name: 'Open Quick Log' });
     expect(StyleSheet.flatten(add.props.style)).toEqual(
-      expect.objectContaining({ width: 44, height: 44, borderRadius: 22 }),
+      // The raised orb: 58 pt with a 5 pt ring, lifted 14 pt (RD-M6).
+      expect.objectContaining({ width: 68, height: 68, borderRadius: 34 }),
     );
     expect(add.props.accessibilityState?.selected).toBeUndefined();
     fireEvent.press(add);

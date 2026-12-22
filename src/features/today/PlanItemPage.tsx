@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Banner, DayText, RoundButton } from '@/design-system/daylight';
-import { useTheme } from '@/design-system/theme';
 import { routes, useSafeNavigation } from '@/navigation';
 import type { PlanningFailure } from './failure';
 export function PlanItemPage({
@@ -26,8 +25,7 @@ export function PlanItemPage({
   footer?: ReactNode;
   context?: PlanContext;
 }) {
-  const { daylight } = useTheme(),
-    navigation = useSafeNavigation(),
+  const navigation = useSafeNavigation(),
     router = useRouter(),
     { fontScale } = useWindowDimensions();
   // With very large text the header scrolls with the form, so the fields keep the screen.
@@ -68,7 +66,7 @@ export function PlanItemPage({
     </View>
   );
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: daylight.colors.background }}>
+    <SafeAreaView edges={['top']} style={{ flex: 1 }}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -88,7 +86,6 @@ export function PlanItemPage({
               paddingHorizontal: 22,
               paddingTop: 10,
               paddingBottom: 16,
-              backgroundColor: daylight.colors.background,
             }}
           >
             {footer}

@@ -9373,6 +9373,13 @@
           },
           "action": {
             "$ref": "#/components/schemas/ActionIdentifier"
+          },
+          "hidden_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Hidden Count",
+            "description": "How many more upcoming scheduled items today did not fit in the four shown.",
+            "default": 0
           }
         },
         "additionalProperties": false,

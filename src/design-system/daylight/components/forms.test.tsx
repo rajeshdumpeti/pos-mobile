@@ -215,7 +215,7 @@ describe.each(daylightModes)('DateStrip, %s', (mode) => {
       (n) =>
         typeof n.type === 'string' &&
         style(n as never)?.backgroundColor === colors.accent &&
-        style(n as never)?.width === 6,
+        style(n as never)?.width === 4,
     );
     expect(dots).toHaveLength(1);
   });

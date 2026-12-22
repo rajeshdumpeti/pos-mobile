@@ -59,7 +59,7 @@ export function NotificationPermissionView({
     backgroundColor: colors.surface,
   } as const;
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', padding: 16 }}>
         <RoundButton
           icon="close"

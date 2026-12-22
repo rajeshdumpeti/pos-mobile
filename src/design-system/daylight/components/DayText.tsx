@@ -10,6 +10,9 @@ export type DayTextProps = TextProps & {
   color?: DaylightColorToken;
 };
 
+/** Headings of 28 pt and larger stop growing at 2x (RD-M6): at the largest sizes they would break mid-word. */
+const largeHeadings: ReadonlySet<DaylightTypeToken> = new Set(['display', 'title', 'metric']);
+
 /** Text in a Daylight type style and color token. Scales with Dynamic Type. */
 export function DayText({
   variant = 'body',
@@ -21,6 +24,7 @@ export function DayText({
   return (
     <Text
       allowFontScaling
+      maxFontSizeMultiplier={largeHeadings.has(variant) ? 2 : undefined}
       style={[daylight.type[variant], { color: daylight.colors[color] }, style]}
       {...props}
     />

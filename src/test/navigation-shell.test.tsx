@@ -39,6 +39,8 @@ jest.mock('expo-router', () => {
   };
   return {
     Stack,
+    DefaultTheme: { colors: {} },
+    ThemeProvider: ({ children }: React.PropsWithChildren) => children,
     Slot: () => ReactModule.createElement(MockText, null, 'slot'),
     Redirect: ({ href }: { href: string }) =>
       ReactModule.createElement(MockText, null, `redirect:${href}`),

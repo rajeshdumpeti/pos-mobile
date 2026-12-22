@@ -30,7 +30,7 @@ export function ComingSoonScreen({
   icon: DaylightIconName;
 }) {
   return (
-    <DayScreen testID={`${title.toLowerCase()}-screen`}>
+    <DayScreen testID={`${title.toLowerCase()}-screen`} headerOrnament>
       <ShellHeader title={title} />
       <StateCard tone="notice" icon={icon} title="Coming soon" body={body} />
     </DayScreen>

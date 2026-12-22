@@ -132,6 +132,8 @@ export const todaySchema: z.ZodType<TodayResource> = z
         .array(z.strictObject({ item: summary, label: z.enum(['NOW', 'NEXT', 'LATER']) }))
         .max(4),
       action,
+      // Added later; an older backend that omits it reads as 0 (nothing hidden).
+      hidden_count: z.number().int().min(0).default(0),
     }),
     top_priorities: itemSection,
     wins: itemSection,

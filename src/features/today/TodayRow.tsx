@@ -20,6 +20,7 @@ export function TodayRow({
   canComplete,
   onOpen,
   divider = true,
+  glass = false,
 }: {
   item: PlanSummary;
   label?: 'NOW' | 'NEXT' | 'LATER';
@@ -30,6 +31,8 @@ export function TodayRow({
   canComplete: boolean;
   onOpen: () => void;
   divider?: boolean;
+  /** Layered Glass: the row sits in a glass card; the NOW row is lifted. */
+  glass?: boolean;
 }) {
   const origin = useRef<View>(null);
   const row = useRowComplete(item.plan_item_id);
@@ -61,6 +64,8 @@ export function TodayRow({
         when={label ? (label.toLowerCase() as PlanRowWhen) : undefined}
         priority={priority}
         done={done}
+        glass={glass}
+        raised={glass && label === 'NOW'}
         divider={divider && !failure}
         accessibilityLabel={`View ${item.title}${label ? `, ${label}` : ''}`}
         disabled={!canOpen}

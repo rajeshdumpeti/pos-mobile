@@ -67,3 +67,14 @@ export const sectionCopy: Record<Exclude<SectionState, 'available'>, string> = {
   stale: 'This information may be out of date.',
   error: 'We couldn’t load this section.',
 };
+
+/**
+ * The extra last row of the Up Next card when more upcoming items exist than the four shown.
+ * `count` comes from the backend (`up_next.hidden_count`); the app never works it out itself.
+ */
+export function moreInPlanCopy(count: number) {
+  return {
+    text: `+${count} more in Plan`,
+    accessibilityLabel: `${count} more ${count === 1 ? 'item' : 'items'} today. Open Plan.`,
+  };
+}

@@ -5,6 +5,7 @@ import { SessionProvider } from '@/features/auth/session';
 import { TodayScreen } from './TodayScreen';
 import { todayFixture, itemId } from './testFixtures';
 import type { TodayResource } from './types';
+import { requireToday } from './validation';
 const mockOpen = jest.fn(),
   mockRefresh = jest.fn();
 let mockData: TodayResource | undefined,
@@ -31,7 +32,11 @@ jest.mock('./useRowComplete', () => ({
   }),
 }));
 jest.mock('./useReturnFocus', () => ({ useReturnFocus: () => jest.fn() }));
+const mockOpenPlanTab = jest.fn();
 jest.mock('./usePlanAction', () => ({ usePlanAction: () => mockOpen }));
+jest.mock('@/features/app-shell/useShellDestination', () => ({
+  useShellDestination: () => mockOpenPlanTab,
+}));
 jest.mock('@/features/app-shell/ShellHeader', () => ({ ShellHeader: () => null }));
 const mockVoiceOpen = jest.fn();
 let mockVoiceEnabled = false;
@@ -104,6 +109,7 @@ test('zero remains 0%; backend chronology and labels are not reranked', () => {
   data.up_next = {
     state: 'available',
     action: 'plan_item.create',
+    hidden_count: 0,
     items: [
       {
         label: 'NEXT',
@@ -159,6 +165,7 @@ test('a Coach with too little data shows the learning card with the existing tex
   data.up_next = {
     state: 'available',
     action: 'plan_item.create',
+    hidden_count: 0,
     items: [
       {
         label: 'NEXT',
@@ -217,4 +224,63 @@ test('the mic is absent unless voice is available, and then sits next to Add pla
   expect(view.getByRole('button', { name: 'Add plan item' })).toBeTruthy();
   fireEvent.press(view.getByRole('button', { name: 'Add by voice' }));
   expect(mockVoiceOpen).toHaveBeenCalledWith('today', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
+});
+
+function withUpNext(hidden: number) {
+  const data = todayFixture();
+  data.up_next = {
+    state: 'available',
+    action: 'plan_item.create',
+    hidden_count: hidden,
+    items: [
+      {
+        label: 'NEXT',
+        item: {
+          plan_item_id: itemId,
+          title: 'First from backend',
+          scheduled_start_at: '2026-10-02T22:00:00Z',
+          scheduled_end_at: '2026-10-02T22:30:00Z',
+          scheduled_for_date: '2026-10-02',
+          timezone: 'America/New_York',
+          domain: 'plan_item',
+          state: 'incomplete',
+          action: 'plan_item.view',
+          completed_at: null,
+        },
+      },
+    ],
+  };
+  return data;
+}
+test.each([
+  [3, '+3 more in Plan', '3 more items today. Open Plan.'],
+  [1, '+1 more in Plan', '1 more item today. Open Plan.'],
+])('Up Next shows the backend hidden count (%i) and opens Plan on today', (count, text, label) => {
+  mockData = withUpNext(count);
+  const view = render(wrap());
+  expect(view.getByText(text)).toBeTruthy();
+  fireEvent.press(view.getByRole('button', { name: label }));
+  expect(mockOpenPlanTab).toHaveBeenCalledWith({
+    pathname: '/(app)/(tabs)/plan',
+    params: { selectedDate: mockData.local_date, jump: expect.any(String) },
+  });
+});
+test('the more-in-Plan row is absent when nothing is hidden, offline, or not loaded', () => {
+  mockData = withUpNext(0);
+  expect(render(wrap()).queryByText(/more in Plan/)).toBeNull();
+  mockData = withUpNext(3);
+  mockConnectivity = 'offline';
+  const offline = render(wrap());
+  expect(offline.queryByText(/more in Plan/)).toBeNull();
+  offline.unmount();
+  mockConnectivity = 'online';
+  mockData = undefined;
+  expect(render(wrap()).queryByText(/more in Plan/)).toBeNull();
+});
+test('an older backend that leaves hidden_count out reads as nothing hidden', () => {
+  const parsed = requireToday({
+    ...todayFixture(),
+    up_next: { state: 'empty', items: [], action: 'plan_item.create' },
+  });
+  expect(parsed.up_next.hidden_count).toBe(0);
 });

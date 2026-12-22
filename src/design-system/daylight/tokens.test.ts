@@ -94,10 +94,11 @@ test('light and dark define exactly the same token names', () => {
 });
 
 test('the Pro token additions match the spec table', () => {
-  // Dark is #8B96A3, one step lighter than the Pro source (#8A95A2 measures 4.498:1 on surfaceMuted).
+  // RD-M7: both are one step stronger than before so they hold 4.5:1 on the worst point of the
+  // shared colour field (light #606B78, dark #8B96A3 before).
   expect([daylightLightColors.textTertiary, daylightDarkColors.textTertiary]).toEqual([
-    '#606B78',
-    '#8B96A3',
+    '#545E6A',
+    '#929CA9',
   ]);
   expect([daylightLightColors.onInk, daylightDarkColors.onInk]).toEqual(['#FFFFFF', '#12161D']);
   expect([daylightLightColors.coachBorder, daylightDarkColors.coachBorder]).toEqual([
@@ -112,10 +113,11 @@ test('the Pro token additions match the spec table', () => {
     '#FDECEA',
     '#3A1F1E',
   ]);
-  // Founder decision: ring is #808B97 / #6C7785 (Pro source #AAB3BD / #5C6775 was under 3:1).
+  // Founder decision: ring was #808B97 / #6C7785 (Pro source #AAB3BD / #5C6775 was under 3:1).
+  // RD-M7 moved it to hold 3:1 on the worst point of the shared colour field.
   expect([daylightLightColors.circleRing, daylightDarkColors.circleRing]).toEqual([
-    '#808B97',
-    '#6C7785',
+    '#6F7983',
+    '#737E8B',
   ]);
   expect([daylightLightColors.track, daylightDarkColors.track]).toEqual(['#E3E8ED', '#2A323E']);
   expect([daylightLightColors.glass, daylightDarkColors.glass]).toEqual([
@@ -128,21 +130,21 @@ test('the Pro token additions match the spec table', () => {
   ]);
 });
 
-test('the original Daylight tokens are unchanged', () => {
+test('the original Daylight tokens are unchanged (RD-M7 strengthened four light ones)', () => {
   expect(daylightLightColors).toMatchObject({
     background: '#F4F6F8',
     surface: '#FFFFFF',
     surfaceMuted: '#ECEFF2',
     border: '#E1E6EB',
     textPrimary: '#1D2430',
-    textSecondary: '#55606E',
+    textSecondary: '#535E6C',
     ink: '#1D2430',
     coach: '#1D2430',
     accent: '#F2994A',
-    accentStrong: '#A4500F',
+    accentStrong: '#94480E',
     accentSoft: '#FCEBDD',
     dusk: '#3B3F8F',
-    success: '#2F7A4F',
+    success: '#286944',
     successSoft: '#E7F2EC',
     danger: '#B42318',
   });
@@ -190,8 +192,9 @@ describe.each(['light', 'dark'] as const)('non-text contrast, %s', (mode) => {
 });
 
 test('the founder-approved ring and check colors', () => {
-  expect(daylightLightColors.circleRing).toBe('#808B97');
-  expect(daylightDarkColors.circleRing).toBe('#6C7785');
+  // RD-M7: darker / lighter so the ring holds 3:1 on the worst point of the shared colour field.
+  expect(daylightLightColors.circleRing).toBe('#6F7983');
+  expect(daylightDarkColors.circleRing).toBe('#737E8B');
   expect(daylightLightColors.onSuccess).toBe('#FFFFFF');
   expect(daylightDarkColors.onSuccess).toBe('#12161D');
 });

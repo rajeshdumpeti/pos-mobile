@@ -12,6 +12,7 @@ import { daylightDuration } from '../motion/tokens';
 import { daylightArcDuskStartMinutes } from '../tokens';
 import { DayPressable } from './DayPressable';
 import { DayText } from './DayText';
+import { GlassCard } from './GlassCard';
 import { arcLength, arcPath, arcPoint, dayProgress, sunArc } from './sunArc';
 
 export type DayArcItemState = 'done' | 'priority' | 'upcoming';
@@ -47,6 +48,8 @@ export type DaySummaryProps = {
   pressableRef?: Ref<View>;
   accessibilityLabel?: string;
   testID?: string;
+  /** Layered Glass: frosted card, larger score number and a soft glow under the arc. */
+  glass?: boolean;
 };
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -71,6 +74,7 @@ export function DaySummary({
   pressableRef,
   accessibilityLabel,
   testID,
+  glass = false,
 }: DaySummaryProps) {
   const { daylight } = useTheme();
   const { colors, radii } = daylight;
@@ -119,7 +123,12 @@ export function DaySummary({
             <DayText variant="cardTitle">{noScoreText}</DayText>
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-              <DayText variant="metric">{scorePercent}</DayText>
+              <DayText
+                variant="metric"
+                style={glass ? { fontSize: 46, lineHeight: 50, letterSpacing: -0.92 } : undefined}
+              >
+                {scorePercent}
+              </DayText>
               <DayText variant="heading" style={{ lineHeight: 28, fontSize: 18 }}>
                 %
               </DayText>
@@ -134,7 +143,12 @@ export function DaySummary({
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          <Svg width="100%" height={58} viewBox={`0 0 ${sunArc.width} ${sunArc.height}`}>
+          <Svg
+            width="100%"
+            height={58}
+            viewBox={`0 0 ${sunArc.width} ${sunArc.height}`}
+            style={{ overflow: 'visible' }}
+          >
             <Path
               d={arcPath(1)}
               fill="none"
@@ -142,6 +156,16 @@ export function DaySummary({
               strokeWidth={5}
               strokeLinecap="round"
             />
+            {glass && t > 0 ? (
+              <Path
+                d={arcPath(t)}
+                fill="none"
+                stroke={arcColor}
+                strokeOpacity={0.3}
+                strokeWidth={15}
+                strokeLinecap="round"
+              />
+            ) : null}
             {t > 0 ? (
               <AnimatedPath
                 d={arcPath(t)}
@@ -238,6 +262,29 @@ export function DaySummary({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   };
+  if (glass) {
+    const inner = { gap: 8, paddingTop: 13, paddingBottom: 13, paddingHorizontal: 16 };
+    const text = `${scoreLabel}, ${scorePercent} percent${winText ? `. ${winText}${winCount ? `, ${winCount}` : ''}` : ''}`;
+    return (
+      <GlassCard radius={radii.summary} testID={testID}>
+        {onPress ? (
+          <DayPressable
+            ref={pressableRef}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={onPress}
+            style={({ pressed }) => [inner, { opacity: pressed ? 0.9 : 1 }]}
+          >
+            {content}
+          </DayPressable>
+        ) : (
+          <View accessible accessibilityLabel={text} style={inner}>
+            {content}
+          </View>
+        )}
+      </GlassCard>
+    );
+  }
   if (!onPress) {
     return (
       <View

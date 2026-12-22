@@ -12,14 +12,18 @@ export default function AuthLayout() {
         screenOptions={{
           headerShown: false,
           animation: reduced ? 'none' : 'fade',
-          contentStyle: { backgroundColor: theme.daylight.colors.background },
+          contentStyle: { backgroundColor: 'transparent' },
           gestureEnabled: true,
         }}
       >
         <Stack.Screen name="welcome" />
         <Stack.Screen
           name="forgot-password"
-          options={{ presentation: 'modal', animation: reduced ? 'none' : 'slide_from_bottom' }}
+          options={{
+            presentation: 'modal',
+            animation: reduced ? 'none' : 'slide_from_bottom',
+            contentStyle: { backgroundColor: theme.daylight.colors.background },
+          }}
         />
       </Stack>
     </AuthRouteBoundary>
