@@ -73,6 +73,7 @@ export function PlanItemPage({
       >
         {scrollsWithContent ? null : header}
         <ScrollView
+          showsVerticalScrollIndicator={false}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 24, gap: 18 }}

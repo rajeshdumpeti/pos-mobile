@@ -14,6 +14,7 @@ export function TodayRow({
   item,
   label,
   priority = false,
+  starred = false,
   referenceDate,
   markOrigin,
   canOpen,
@@ -25,13 +26,15 @@ export function TodayRow({
   item: PlanSummary;
   label?: 'NOW' | 'NEXT' | 'LATER';
   priority?: boolean;
+  /** Star chip, for a priority task shown in Up Next. */
+  starred?: boolean;
   referenceDate?: string;
   markOrigin: ReturnType<typeof useReturnFocus>;
   canOpen: boolean;
   canComplete: boolean;
   onOpen: () => void;
   divider?: boolean;
-  /** Layered Glass: the row sits in a glass card; the NOW row is lifted. */
+  /** Layered Glass: the row sits in a glass card; the NOW row gets an accent bar. */
   glass?: boolean;
 }) {
   const origin = useRef<View>(null);
@@ -63,11 +66,11 @@ export function TodayRow({
         }
         when={label ? (label.toLowerCase() as PlanRowWhen) : undefined}
         priority={priority}
+        starred={starred}
         done={done}
         glass={glass}
-        raised={glass && label === 'NOW'}
         divider={divider && !failure}
-        accessibilityLabel={`View ${item.title}${label ? `, ${label}` : ''}`}
+        accessibilityLabel={`View ${item.title}${label ? `, ${label}` : ''}${starred && !done ? ', Priority' : ''}`}
         disabled={!canOpen}
         pressableRef={origin}
         onPress={() => {

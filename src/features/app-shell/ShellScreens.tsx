@@ -91,6 +91,7 @@ export function SecondaryScreen({
     );
     return modal ? (
       <ScrollView
+        showsVerticalScrollIndicator={false}
         style={{ flex: 1, backgroundColor: daylight.colors.background }}
         contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}
         keyboardShouldPersistTaps="handled"

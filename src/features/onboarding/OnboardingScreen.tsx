@@ -236,6 +236,7 @@ export function OnboardingScreen() {
         behavior={Platform.OS === 'ios' && step === 4 ? 'padding' : undefined}
       >
         <ScrollView
+          showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingBottom: 24, gap: 14 }}
         >
