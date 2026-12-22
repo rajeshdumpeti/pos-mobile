@@ -4,8 +4,8 @@ import { daylightModes, renderDaylight, tokensFor } from '../testSupport';
 import { Icon } from './Icon';
 import { daylightIconNames, iconShapes } from './iconShapes';
 
-test('the set has the 26 Pro icons plus the chevron-down used by "Done today"', () => {
-  expect(daylightIconNames).toHaveLength(27);
+test('the set has the 26 Pro icons plus the chevron-down used by "Done today" and the Review tab check-circle', () => {
+  expect(daylightIconNames).toHaveLength(29);
   for (const name of [
     'bell',
     'mic',

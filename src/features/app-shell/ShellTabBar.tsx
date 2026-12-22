@@ -1,3 +1,4 @@
+import type { DaylightIconName } from '@/design-system/daylight';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DayPressable, FloatingTabBar, Icon, floatingChromeLayout } from '@/design-system/daylight';
@@ -9,6 +10,13 @@ import { useShellDestination } from './useShellDestination';
  * The glass tab bar: Today, Plan, Focus, Review, with the round "Open Quick Log" button in the
  * centre slot between Plan and Focus (the only way into Quick Log, as before).
  */
+const tabIcons: Record<string, DaylightIconName> = {
+  index: 'sun',
+  plan: 'cal',
+  focus: 'target',
+  review: 'checkCircle',
+};
+
 export function ShellTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets(),
     chrome = floatingChromeLayout(insets.bottom),
@@ -17,6 +25,7 @@ export function ShellTabBar({ state, descriptors, navigation }: BottomTabBarProp
   const tabs = state.routes.map((route) => ({
     key: route.key,
     label: descriptors[route.key]?.options.title ?? route.name,
+    icon: tabIcons[route.name],
   }));
   return (
     <FloatingTabBar

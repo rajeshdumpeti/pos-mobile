@@ -143,6 +143,14 @@ test.each(['light', 'dark'] as const)(
     expect(navigate).not.toHaveBeenCalled();
     fireEvent.press(view.getByRole('tab', { name: 'Focus' }));
     expect(navigate).toHaveBeenCalledWith('focus');
+    const iconFor = (key: string) =>
+      view.getByTestId(`tab-icon-${key}`, { includeHiddenElements: true }).props.testID;
+    expect(['index', 'plan', 'focus', 'review'].map(iconFor)).toEqual([
+      'tab-icon-index',
+      'tab-icon-plan',
+      'tab-icon-focus',
+      'tab-icon-review',
+    ]);
     const add = view.getByRole('button', { name: 'Open Quick Log' });
     expect(StyleSheet.flatten(add.props.style)).toEqual(
       // The raised orb: 58 pt with a 5 pt ring, lifted 14 pt (RD-M6).

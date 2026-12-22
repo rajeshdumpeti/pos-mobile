@@ -143,6 +143,7 @@ export function BottomSheet({
               }}
             />
             <ScrollView
+              showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{
                 gap: theme.daylight.spacing.md,

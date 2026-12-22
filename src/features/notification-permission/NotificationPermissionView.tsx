@@ -69,6 +69,7 @@ export function NotificationPermissionView({
         />
       </View>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 16, gap: 22, flexGrow: 1 }}
       >
         <View

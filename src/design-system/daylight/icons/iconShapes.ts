@@ -47,6 +47,10 @@ export const iconShapes = {
   doc: [p('M6 3h8l4 4v14H6z'), p('M14 3v4h4M9 12h6M9 16h6')],
   out: [p('M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M10 16l4-4-4-4M14 12H4')],
   target: [c(12, 12, 8.5), c(12, 12, 4.5), c(12, 12, 0.8)],
+  /** Review tab: a circled tick, built from the circle and tick shapes above. */
+  checkCircle: [c(12, 12, 8.5), p('M8.5 12.5l2.5 2.5 4.5-5')],
+  /** Priority marker on Today rows. */
+  star: [p('M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8-4.2-4.1 5.9-.9z')],
   grid: [r(4, 4, 7, 7, 2), r(13, 4, 7, 7, 2), r(4, 13, 7, 7, 2), r(13, 13, 7, 7, 2)],
   heart: [
     p('M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z'),

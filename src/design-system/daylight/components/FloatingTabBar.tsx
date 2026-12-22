@@ -16,6 +16,7 @@ import { useTheme } from '@/design-system/theme';
 import { withFade, withMove } from '../motion/animation';
 import { daylightHaptics } from '../motion/haptics';
 import { useReduceTransparency, useReducedMotion } from '../motion/hooks';
+import { Icon, type DaylightIconName } from '../icons';
 import { DayText } from './DayText';
 
 export type FloatingTab = {
@@ -23,6 +24,8 @@ export type FloatingTab = {
   label: string;
   accessibilityLabel?: string;
   testID?: string;
+  /** A decorative icon above the label. The tab is still named by its label. */
+  icon?: DaylightIconName;
 };
 
 export type FloatingTabBarProps = {
@@ -137,11 +140,22 @@ export function FloatingTabBar({
           minHeight: sizes.minTouchTarget,
           minWidth: sizes.minTouchTarget,
           paddingHorizontal: spacing.md,
+          paddingVertical: tab.icon ? 4 : 0,
+          gap: 2,
           borderRadius: radii.chip,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
+        {tab.icon ? (
+          <Icon
+            name={tab.icon}
+            size={22}
+            strokeWidth={selected ? 2.2 : 1.9}
+            color={selected ? 'accentStrong' : 'textSecondary'}
+            testID={`tab-icon-${tab.key}`}
+          />
+        ) : null}
         <DayText
           variant="tab"
           color={selected ? 'accentStrong' : 'textSecondary'}

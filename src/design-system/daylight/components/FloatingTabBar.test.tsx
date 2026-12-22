@@ -87,6 +87,48 @@ describe.each(daylightModes)('FloatingTabBar, %s', (mode) => {
     }
   });
 
+  test('icons sit above the labels, are decorative, and follow the selected colour', () => {
+    const withIcons = [
+      { key: 'today', label: 'Today', icon: 'sun' },
+      { key: 'plan', label: 'Plan', icon: 'cal' },
+      { key: 'focus', label: 'Focus', icon: 'target' },
+      { key: 'review', label: 'Review', icon: 'checkCircle' },
+    ] as const;
+    const view = renderDaylight(
+      <FloatingTabBar tabs={withIcons} selectedKey="plan" onSelect={jest.fn()} />,
+      mode,
+    );
+    // Every tab keeps its visible label and its spoken name.
+    for (const tab of withIcons) {
+      expect(view.getByText(tab.label)).toBeTruthy();
+      expect(view.getByRole('tab', { name: tab.label })).toBeTruthy();
+      const icon = view.getByTestId(`tab-icon-${tab.key}`, { includeHiddenElements: true });
+      expect(icon.props.importantForAccessibility).toBe('no-hide-descendants');
+      expect(icon.props.accessible).toBe(false);
+      expect(icon.props.width).toBe(22);
+    }
+    expect(view.getByTestId('tab-icon-plan', { includeHiddenElements: true }).props.stroke).toBe(
+      colors.accentStrong,
+    );
+    expect(view.getByTestId('tab-icon-today', { includeHiddenElements: true }).props.stroke).toBe(
+      colors.textSecondary,
+    );
+    // Still 44 pt targets.
+    for (const tab of view.getAllByRole('tab')) {
+      const flat = Object.assign({}, ...[tab.props.style].flat(2));
+      expect(flat.minHeight).toBe(44);
+      expect(flat.minWidth).toBe(44);
+    }
+  });
+
+  test('a tab without an icon still renders as before', () => {
+    const view = renderDaylight(
+      <FloatingTabBar tabs={tabs} selectedKey="today" onSelect={jest.fn()} />,
+      mode,
+    );
+    expect(view.queryByTestId('tab-icon-today', { includeHiddenElements: true })).toBeNull();
+  });
+
   test('glass: blur under the glass tint, with the glass border', () => {
     const view = renderDaylight(
       <FloatingTabBar tabs={tabs} selectedKey="today" onSelect={jest.fn()} />,

@@ -284,3 +284,94 @@ test('an older backend that leaves hidden_count out reads as nothing hidden', ()
   });
   expect(parsed.up_next.hidden_count).toBe(0);
 });
+
+const S = (n: number, extra: object = {}) => ({
+  plan_item_id: `20000000-0000-4000-8000-00000000001${n}`,
+  title: `Task ${n}`,
+  scheduled_start_at: null,
+  scheduled_end_at: null,
+  scheduled_for_date: '2026-10-02',
+  timezone: 'America/New_York',
+  domain: 'plan_item' as const,
+  state: 'incomplete' as const,
+  action: 'plan_item.view' as const,
+  completed_at: null,
+  ...extra,
+});
+function stackDay(upNext: number[], priorities: number[], wins: number[] = []) {
+  const data = todayFixture();
+  data.up_next = {
+    state: upNext.length ? 'available' : 'empty',
+    action: 'plan_item.create',
+    hidden_count: 0,
+    items: upNext.map((n) => ({
+      label: 'NEXT' as const,
+      item: S(n, { scheduled_start_at: '2026-10-02T22:00:00Z' }),
+    })),
+  };
+  data.top_priorities = {
+    state: priorities.length ? 'available' : 'empty',
+    action: 'plan_item.create',
+    items: priorities.map((n) => S(n)),
+  };
+  data.wins = {
+    state: wins.length ? 'available' : 'empty',
+    action: 'plan_item.create',
+    items: wins.map((n) => S(n, { state: 'completed', completed_at: '2026-10-02T15:00:00Z' })),
+  };
+  return data;
+}
+test('a priority task in Up Next appears once, starred, and not again in Top Priorities', () => {
+  mockData = stackDay([1, 2], [2, 3]);
+  const view = render(wrap());
+  expect(view.getAllByRole('button', { name: /^View Task 2/ })).toHaveLength(1);
+  expect(view.getByRole('button', { name: 'View Task 2, NEXT, Priority' })).toBeTruthy();
+  expect(view.getByRole('button', { name: 'View Task 1, NEXT' })).toBeTruthy();
+  expect(view.getAllByTestId('plan-row-star', { includeHiddenElements: true })).toHaveLength(1);
+  expect(view.getByText('Top Priorities')).toBeTruthy();
+  expect(view.getByRole('button', { name: 'View Task 3' })).toBeTruthy();
+});
+test('sections with nothing in them are hidden', () => {
+  mockData = stackDay([1], [1]);
+  const view = render(wrap());
+  expect(view.getByText('Up Next')).toBeTruthy();
+  expect(view.queryByText('Top Priorities')).toBeNull();
+  expect(view.queryByText('Today’s Wins')).toBeNull();
+  view.unmount();
+  mockData = stackDay([], []);
+  const empty = render(wrap());
+  expect(empty.queryByText('Up Next')).toBeNull();
+  expect(empty.queryByText('Top Priorities')).toBeNull();
+  expect(empty.queryByText('Nothing scheduled next')).toBeNull();
+  // The progress note is not an item list and stays.
+  expect(empty.getByText('No measurable progress yet')).toBeTruthy();
+});
+test('a section that reports an error keeps its message even with no items', () => {
+  const data = stackDay([], []);
+  data.top_priorities.state = 'error';
+  mockData = data;
+  const view = render(wrap());
+  expect(view.getByText('Top Priorities')).toBeTruthy();
+  expect(view.getByText('We couldn’t load this section.')).toBeTruthy();
+});
+test('two or three wins fold into one "N completed" row that expands', () => {
+  mockData = stackDay([], [], [1, 2, 3]);
+  const view = render(wrap());
+  expect(view.getByText('Today’s Wins')).toBeTruthy();
+  const fold = view.getByRole('button', { name: '3 completed' });
+  expect(fold.props.accessibilityState.expanded).toBe(false);
+  expect(view.queryByRole('button', { name: /^View Task 1/ })).toBeNull();
+  fireEvent.press(fold);
+  expect(view.getByRole('button', { name: '3 completed' }).props.accessibilityState.expanded).toBe(
+    true,
+  );
+  expect(view.getAllByRole('button', { name: /^View Task/ })).toHaveLength(3);
+  fireEvent.press(view.getByRole('button', { name: '3 completed' }));
+  expect(view.queryByRole('button', { name: /^View Task 1/ })).toBeNull();
+});
+test('a single win is shown as it was, with no fold', () => {
+  mockData = stackDay([], [], [1]);
+  const view = render(wrap());
+  expect(view.queryByRole('button', { name: /^\d+ completed$/ })).toBeNull();
+  expect(view.getByRole('button', { name: 'View Task 1' })).toBeTruthy();
+});

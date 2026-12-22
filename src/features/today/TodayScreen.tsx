@@ -32,6 +32,7 @@ import { dayArcItems } from './dayArc';
 import { formatInstant, minutesInZone } from './time';
 import { Settle } from './motion';
 import { TodayRow } from './TodayRow';
+import { hideSection, smartStack, winsFold } from './smartStack';
 import { useReturnFocus } from './useReturnFocus';
 import type { SectionState, TodayResource } from './types';
 const statusCopy: Record<TodayResource['daily_status']['code'], string> = {
@@ -68,6 +69,7 @@ export function TodayScreen() {
     chrome = floatingChromeLayout(insets.bottom),
     voice = useVoiceEntryAction('today');
   const { query, confirmedData, timezone, connectivity, refresh } = useToday();
+  const [winsOpen, setWinsOpen] = useState(false);
   const [breakdown, setBreakdown] = useState(false),
     scoreButton = useRef<View>(null),
     heroButton = useRef<View>(null),
@@ -82,6 +84,7 @@ export function TodayScreen() {
   const permitted = (action: TodayResource['next_best_action']['action']) =>
     actions.includes(action);
   const canCreate = permitted('plan_item.create');
+  const stack = data ? smartStack(data) : undefined;
   const hero = data ? recommendationCopy[data.next_best_action.code] : undefined;
   // An empty day: the recommendation is to create the first item and nothing is planned.
   const emptyDay = Boolean(
@@ -312,120 +315,146 @@ export function TodayScreen() {
               )}
             </View>
           </Settle>
-          <Settle delay={160}>
-            <View style={{ gap: 6 }}>
-              <Heading>Up Next</Heading>
-              {data.up_next.state === 'empty' ? (
-                <EmptyState
-                  glass
-                  title="Nothing scheduled next"
-                  body="Your day is clear for now."
-                />
-              ) : (
+          {!hideSection(data.up_next.state, data.up_next.items.length) && (
+            <Settle delay={160}>
+              <View style={{ gap: 6 }}>
+                <Heading>Up Next</Heading>
                 <SectionMessage state={data.up_next.state} empty="Nothing scheduled next" />
-              )}
-              {data.up_next.items.length > 0 && (
-                <GlassCard style={listCard}>
-                  {data.up_next.items.map((entry, index) => (
-                    <TodayRow
-                      glass
-                      key={entry.item.plan_item_id}
-                      item={entry.item}
-                      label={entry.label}
-                      referenceDate={data.local_date}
-                      markOrigin={markOrigin}
-                      canOpen={permitted(entry.item.action)}
-                      canComplete={permitted('plan_item.complete')}
-                      onOpen={openFor(entry.item.action, entry.item.plan_item_id)}
-                      divider={index < data.up_next.items.length - 1}
-                    />
-                  ))}
-                  {hiddenUpNext > 0 && (
-                    <DayPressable
-                      accessibilityRole="button"
-                      accessibilityLabel={moreInPlanCopy(hiddenUpNext).accessibilityLabel}
-                      onPress={() =>
-                        openPlanTab({
-                          pathname: routes.app.plan,
-                          params: { selectedDate: data.local_date, jump: String(Date.now()) },
-                        })
-                      }
-                      style={({ pressed }) => ({
-                        minHeight: 44,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 8,
-                        paddingHorizontal: 14,
-                        paddingVertical: 8,
-                        borderTopWidth: StyleSheet.hairlineWidth,
-                        borderTopColor: daylight.layered.divider,
-                        opacity: pressed ? 0.7 : 1,
-                      })}
-                    >
-                      <DayText variant="label" color="textSecondary" style={{ flexShrink: 1 }}>
-                        {moreInPlanCopy(hiddenUpNext).text}
-                      </DayText>
-                      <Icon name="chev" size={16} color="textSecondary" />
-                    </DayPressable>
-                  )}
-                </GlassCard>
-              )}
-            </View>
-          </Settle>
-          <Settle delay={200}>
-            <View style={{ gap: 6 }}>
-              <Heading>Top Priorities</Heading>
-              <SectionMessage
-                state={data.top_priorities.state}
-                empty="No active priorities for this day."
-              />
-              {data.top_priorities.items.length > 0 && (
-                <GlassCard style={listCard}>
-                  {data.top_priorities.items.map((item, index) => (
-                    <TodayRow
-                      glass
-                      key={item.plan_item_id}
-                      item={item}
-                      priority={!item.completed_at}
-                      referenceDate={data.local_date}
-                      markOrigin={markOrigin}
-                      canOpen={permitted(item.action)}
-                      canComplete={permitted('plan_item.complete')}
-                      onOpen={openFor(item.action, item.plan_item_id)}
-                      divider={index < data.top_priorities.items.length - 1}
-                    />
-                  ))}
-                </GlassCard>
-              )}
-            </View>
-          </Settle>
-          <Settle delay={240}>
-            <View style={{ gap: 6 }}>
-              <Heading>Today’s Wins</Heading>
-              <SectionMessage
-                state={data.wins.state}
-                empty="Confirmed completions will appear here."
-              />
-              {data.wins.items.length > 0 && (
-                <GlassCard variant="success" style={listCard}>
-                  {data.wins.items.map((item, index) => (
-                    <TodayRow
-                      glass
-                      key={item.plan_item_id}
-                      item={item}
-                      referenceDate={data.local_date}
-                      markOrigin={markOrigin}
-                      canOpen={permitted(item.action)}
-                      canComplete={false}
-                      onOpen={openFor(item.action, item.plan_item_id)}
-                      divider={index < data.wins.items.length - 1}
-                    />
-                  ))}
-                </GlassCard>
-              )}
-            </View>
-          </Settle>
+                {data.up_next.items.length > 0 && (
+                  <GlassCard style={listCard}>
+                    {data.up_next.items.map((entry, index) => (
+                      <TodayRow
+                        glass
+                        key={entry.item.plan_item_id}
+                        item={entry.item}
+                        label={entry.label}
+                        priority={stack!.priorityIds.has(entry.item.plan_item_id)}
+                        starred={stack!.priorityIds.has(entry.item.plan_item_id)}
+                        referenceDate={data.local_date}
+                        markOrigin={markOrigin}
+                        canOpen={permitted(entry.item.action)}
+                        canComplete={permitted('plan_item.complete')}
+                        onOpen={openFor(entry.item.action, entry.item.plan_item_id)}
+                        divider={index < data.up_next.items.length - 1}
+                      />
+                    ))}
+                    {hiddenUpNext > 0 && (
+                      <DayPressable
+                        accessibilityRole="button"
+                        accessibilityLabel={moreInPlanCopy(hiddenUpNext).accessibilityLabel}
+                        onPress={() =>
+                          openPlanTab({
+                            pathname: routes.app.plan,
+                            params: { selectedDate: data.local_date, jump: String(Date.now()) },
+                          })
+                        }
+                        style={({ pressed }) => ({
+                          minHeight: 44,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          paddingHorizontal: 14,
+                          paddingVertical: 8,
+                          borderTopWidth: StyleSheet.hairlineWidth,
+                          borderTopColor: daylight.layered.divider,
+                          opacity: pressed ? 0.7 : 1,
+                        })}
+                      >
+                        <DayText variant="label" color="textSecondary" style={{ flexShrink: 1 }}>
+                          {moreInPlanCopy(hiddenUpNext).text}
+                        </DayText>
+                        <Icon name="chev" size={16} color="textSecondary" />
+                      </DayPressable>
+                    )}
+                  </GlassCard>
+                )}
+              </View>
+            </Settle>
+          )}
+          {!hideSection(data.top_priorities.state, stack!.priorities.length) && (
+            <Settle delay={200}>
+              <View style={{ gap: 6 }}>
+                <Heading>Top Priorities</Heading>
+                <SectionMessage
+                  state={data.top_priorities.state}
+                  empty="No active priorities for this day."
+                />
+                {stack!.priorities.length > 0 && (
+                  <GlassCard style={listCard}>
+                    {stack!.priorities.map((item, index) => (
+                      <TodayRow
+                        glass
+                        key={item.plan_item_id}
+                        item={item}
+                        priority={!item.completed_at}
+                        referenceDate={data.local_date}
+                        markOrigin={markOrigin}
+                        canOpen={permitted(item.action)}
+                        canComplete={permitted('plan_item.complete')}
+                        onOpen={openFor(item.action, item.plan_item_id)}
+                        divider={index < stack!.priorities.length - 1}
+                      />
+                    ))}
+                  </GlassCard>
+                )}
+              </View>
+            </Settle>
+          )}
+          {!hideSection(data.wins.state, data.wins.items.length) && (
+            <Settle delay={240}>
+              <View style={{ gap: 6 }}>
+                <Heading>Today’s Wins</Heading>
+                <SectionMessage
+                  state={data.wins.state}
+                  empty="Confirmed completions will appear here."
+                />
+                {data.wins.items.length > 0 && (
+                  <GlassCard variant="success" style={listCard}>
+                    {winsFold(data.wins.items.length) && (
+                      <DayPressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${data.wins.items.length} completed`}
+                        accessibilityState={{ expanded: winsOpen }}
+                        onPress={() => setWinsOpen((open) => !open)}
+                        style={({ pressed }) => ({
+                          minHeight: 44,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          paddingHorizontal: 14,
+                          paddingVertical: 8,
+                          opacity: pressed ? 0.7 : 1,
+                        })}
+                      >
+                        <DayText variant="label">{data.wins.items.length} completed</DayText>
+                        <Icon
+                          name={winsOpen ? 'chevDown' : 'chev'}
+                          size={16}
+                          color="textSecondary"
+                        />
+                      </DayPressable>
+                    )}
+                    {(!winsFold(data.wins.items.length) || winsOpen) &&
+                      data.wins.items.map((item, index) => (
+                        <TodayRow
+                          glass
+                          key={item.plan_item_id}
+                          item={item}
+                          referenceDate={data.local_date}
+                          markOrigin={markOrigin}
+                          canOpen={permitted(item.action)}
+                          canComplete={false}
+                          onOpen={openFor(item.action, item.plan_item_id)}
+                          divider={index < data.wins.items.length - 1}
+                        />
+                      ))}
+                  </GlassCard>
+                )}
+              </View>
+            </Settle>
+          )}
           <Settle delay={280}>
             <GlassCard style={{ gap: 8, padding: 18 }}>
               <DayText variant="label" accessibilityRole="header">

@@ -1,4 +1,11 @@
-import { backdropAt, parseHex } from './components/glassMesh';
+import {
+  backdropAt,
+  parseHex,
+  ringFadeEnd,
+  ringFadeIn,
+  ringFadeStops,
+  ringVisibilityAt,
+} from './components/glassMesh';
 import {
   daylightTimeOfDay,
   getDaylightTokens,
@@ -97,6 +104,48 @@ describe.each(modes)('Layered Glass contrast, %s', (mode) => {
       }
     });
 
+    test('tab icons are at least 3:1 on the bar, the selected pill and the solid fallback', () => {
+      const bar = over(layered.tabBarFill, back);
+      const capsule = over(layered.tabCapsule, bar);
+      const flat = over(layered.solidFill, solid(colors.background));
+      const flatCapsule = over(layered.tabCapsule, flat);
+      expect(contrast(solid(colors.textSecondary), bar)).toBeGreaterThanOrEqual(3);
+      expect(contrast(solid(colors.accentStrong), capsule)).toBeGreaterThanOrEqual(3);
+      expect(contrast(solid(colors.textSecondary), flat)).toBeGreaterThanOrEqual(3);
+      expect(contrast(solid(colors.accentStrong), flatCapsule)).toBeGreaterThanOrEqual(3);
+      // The labels keep the stricter 4.5:1 on the same surfaces.
+      expect(contrast(solid(colors.textSecondary), flat)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(solid(colors.accentStrong), flatCapsule)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    test('the priority star is at least 3:1 on its chip and the chip on the glass card', () => {
+      const chip = solid(colors.accentSoft);
+      expect(contrast(solid(colors.accentStrong), chip)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(chip, glassCard)).toBeGreaterThanOrEqual(1);
+      expect(contrast(solid(colors.accentStrong), glassCard)).toBeGreaterThanOrEqual(3);
+      expect(
+        contrast(solid(colors.accentStrong), over(layered.solidFill, back)),
+      ).toBeGreaterThanOrEqual(3);
+    });
+
+    test('the NOW accent bar is at least 3:1 on a glass card, also with Reduce Transparency', () => {
+      const bar = solid(colors.accentStrong);
+      expect(contrast(bar, glassCard)).toBeGreaterThanOrEqual(3);
+      expect(contrast(bar, over(layered.solidFill, back))).toBeGreaterThanOrEqual(3);
+    });
+
+    test('text on a card stays at least 4.5:1 with a ring at full strength under it', () => {
+      // The rings are drawn behind the glass. Worst case: a ring at its full alpha under the
+      // stacked backdrop, then the card on top (or the solid fallback, which hides it).
+      const ring = over([...parseHex(layered.ring.color), layered.ring.alpha], back);
+      const underRing = over(layered.cardFill, ring);
+      for (const [token, color] of Object.entries(textColors))
+        expect({ token, ok: contrast(solid(color), underRing) >= 4.5 }).toEqual({
+          token,
+          ok: true,
+        });
+    });
+
     test('empty completion circles are at least 3:1 on cards and rows', () => {
       expect(contrast(solid(colors.circleRing), glassCard)).toBeGreaterThanOrEqual(3);
       expect(contrast(solid(colors.circleRing), raisedRow)).toBeGreaterThanOrEqual(3);
@@ -152,6 +201,39 @@ describe.each(modes)('Layered Glass contrast, %s', (mode) => {
       }
       expect(worst).toBeGreaterThanOrEqual(stackedRatio - 0.001);
     }
+  });
+});
+
+describe('header ornament rings fade out below the header', () => {
+  test.each([115, 127, 140])('with the header ending at %i pt', (bottom) => {
+    expect(ringVisibilityAt(0, bottom)).toBe(0);
+    expect(ringVisibilityAt(bottom, bottom)).toBe(0);
+    expect(ringVisibilityAt(bottom - 30, bottom)).toBe(0);
+    expect(ringVisibilityAt(bottom + ringFadeIn, bottom)).toBe(1);
+    expect(ringVisibilityAt(ringFadeEnd, bottom)).toBe(0);
+    expect(ringVisibilityAt(ringFadeEnd + 100, bottom)).toBe(0);
+    for (let y = bottom + 1; y < ringFadeEnd; y++) {
+      expect(ringVisibilityAt(y, bottom)).toBeGreaterThan(0);
+      expect(ringVisibilityAt(y, bottom)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('the gradient stops follow the same curve', () => {
+    const bottom = 120;
+    const stops = ringFadeStops(bottom)!;
+    expect(stops[0]).toEqual({ offset: 0, visibility: 0 });
+    expect(stops[stops.length - 1]).toEqual({ offset: 1, visibility: 0 });
+    for (const stop of stops)
+      expect(ringVisibilityAt(bottom + stop.offset * (ringFadeEnd - bottom), bottom)).toBeCloseTo(
+        stop.visibility,
+        5,
+      );
+  });
+
+  test('a header that reaches the fade end leaves no rings at all', () => {
+    expect(ringFadeStops(ringFadeEnd - ringFadeIn)).toBeUndefined();
+    expect(ringFadeStops(260)).toBeUndefined();
+    expect(ringVisibilityAt(210, 260)).toBe(0);
   });
 });
 

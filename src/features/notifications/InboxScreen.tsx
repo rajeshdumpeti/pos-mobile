@@ -104,6 +104,7 @@ export function InboxContent({ close }: { close: () => void }) {
     inbox.query.isFetchNextPageError && error instanceof ApiError && error.metadata.status === 422;
   return (
     <ScrollView
+      showsVerticalScrollIndicator={false}
       style={{ flex: 1, backgroundColor: daylight.colors.background }}
       contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}
       keyboardShouldPersistTaps="handled"

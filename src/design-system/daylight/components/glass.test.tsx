@@ -120,15 +120,61 @@ describe.each(daylightModes)('Layered Glass components, %s', (mode) => {
     expect(view.getByText('100')).toBeTruthy();
   });
 
-  test('a raised row is lifted, a plain glass row is not', () => {
-    const lifted = renderDaylight(
-      <PlanRow glass raised title="Design review" meta="3:00 PM" when="now" />,
+  test('the NOW row has an accent bar and no plate; other rows have no bar', () => {
+    const now = renderDaylight(
+      <PlanRow glass title="Design review" meta="3:00 PM" when="now" />,
       mode,
     );
-    expect(lifted.getByTestId('plan-row-raised')).toBeTruthy();
-    lifted.unmount();
+    expect(now.getByTestId('plan-row-now-bar', { includeHiddenElements: true })).toBeTruthy();
+    expect(now.queryByTestId('plan-row-raised')).toBeNull();
+    expect(now.queryByTestId('glass-card-blur')).toBeNull();
+    expect(now.queryByTestId('glass-card-solid')).toBeNull();
+    now.unmount();
+    const next = renderDaylight(<PlanRow glass title="Run" meta="6:00 PM" when="next" />, mode);
+    expect(next.queryByTestId('plan-row-now-bar', { includeHiddenElements: true })).toBeNull();
+    next.unmount();
+    const done = renderDaylight(
+      <PlanRow glass done title="Run" meta="Completed at 6:00 PM" when="now" />,
+      mode,
+    );
+    expect(done.queryByTestId('plan-row-now-bar', { includeHiddenElements: true })).toBeNull();
+  });
+
+  test('a NOW row has the same divider as any glass row and keeps its 44 pt targets', () => {
+    const view = renderDaylight(
+      <PlanRow
+        glass
+        testID="now-row"
+        title="Design review"
+        meta="3:00 PM"
+        when="now"
+        onComplete={() => undefined}
+        onPress={() => undefined}
+      />,
+      mode,
+    );
+    const flat = (node: { props: { style?: unknown } }) =>
+      Object.assign({}, ...[node.props.style].flat(3).filter(Boolean));
+    const row = flat(view.getByTestId('now-row'));
+    expect(row.borderBottomWidth).toBe(1);
+    expect(row.borderBottomColor).toBe(layered.divider);
+    expect(row.paddingVertical).toBe(4);
+    expect(view.getByRole('button', { name: 'Complete Design review' })).toBeTruthy();
+  });
+
+  test('a starred row shows a decorative star chip, and only while it is open', () => {
+    const view = renderDaylight(
+      <PlanRow glass starred priority title="Design review" meta="3:00 PM" when="next" />,
+      mode,
+    );
+    const star = view.getByTestId('plan-row-star', { includeHiddenElements: true });
+    expect(star.props.importantForAccessibility).toBe('no-hide-descendants');
+    view.unmount();
     const plain = renderDaylight(<PlanRow glass title="Run" meta="6:00 PM" when="next" />, mode);
-    expect(plain.queryByTestId('plan-row-raised')).toBeNull();
+    expect(plain.queryByTestId('plan-row-star', { includeHiddenElements: true })).toBeNull();
+    plain.unmount();
+    const done = renderDaylight(<PlanRow glass starred done title="Run" meta="Done" />, mode);
+    expect(done.queryByTestId('plan-row-star', { includeHiddenElements: true })).toBeNull();
   });
 
   test('the glass empty state keeps its title, body and actions', () => {

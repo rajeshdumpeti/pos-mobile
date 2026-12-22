@@ -9,10 +9,10 @@ import { daylightTimingConfig } from '../motion/animation';
 import { useReducedMotion } from '../motion/hooks';
 import { daylightDuration } from '../motion/tokens';
 import type { DaylightColorToken } from '../tokens';
+import { Icon } from '../icons';
 import { CompletionCircle } from './CompletionCircle';
 import { DayPressable } from './DayPressable';
 import { DayText } from './DayText';
-import { GlassCard } from './GlassCard';
 
 export type PlanRowWhen = 'now' | 'next' | 'later';
 
@@ -25,6 +25,8 @@ export type PlanRowProps = {
   /** Words for the tag. Defaults to NOW / NEXT / LATER. */
   whenLabels?: Record<PlanRowWhen, string>;
   priority?: boolean;
+  /** A small star chip beside the tag. Decorative: the row's spoken name carries "Priority". */
+  starred?: boolean;
   done?: boolean;
   /** Glow accent-soft and fade over 1.2 s, for a row that was just added. */
   highlighted?: boolean;
@@ -48,8 +50,6 @@ export type PlanRowProps = {
   testID?: string;
   /** Layered Glass: the row sits inside a glass card (side padding, soft divider). */
   glass?: boolean;
-  /** Layered Glass: the lifted row (the NOW row). */
-  raised?: boolean;
 };
 
 const defaultWhenLabels: Record<PlanRowWhen, string> = { now: 'NOW', next: 'NEXT', later: 'LATER' };
@@ -66,6 +66,7 @@ export function PlanRow({
   when,
   whenLabels = defaultWhenLabels,
   priority = false,
+  starred = false,
   done = false,
   highlighted = false,
   onComplete,
@@ -79,7 +80,6 @@ export function PlanRow({
   divider = true,
   testID,
   glass = false,
-  raised = false,
 }: PlanRowProps) {
   const { daylight } = useTheme();
   const { colors, radii, sizes, layered } = daylight;
@@ -125,6 +125,23 @@ export function PlanRow({
           </DayText>
         ) : null}
       </View>
+      {starred && !done ? (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          testID="plan-row-star"
+          style={{
+            width: 22,
+            height: 22,
+            borderRadius: 11,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.accentSoft,
+          }}
+        >
+          <Icon name="star" size={13} color="accentStrong" strokeWidth={2} />
+        </View>
+      ) : null}
       {tag && when ? (
         <DayText variant="tag" color={whenColor[when]}>
           {tag}
@@ -140,7 +157,7 @@ export function PlanRow({
     minHeight: sizes.minTouchTarget,
   };
 
-  const row = (
+  return (
     <View
       testID={testID}
       style={{
@@ -149,10 +166,27 @@ export function PlanRow({
         gap: 6,
         paddingVertical: 4,
         paddingHorizontal: glass ? 14 : 0,
-        borderBottomWidth: divider && !raised ? 1 : 0,
+        borderBottomWidth: divider ? 1 : 0,
         borderBottomColor: glass ? layered.divider : colors.border,
       }}
     >
+      {glass && when === 'now' && !done ? (
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          testID="plan-row-now-bar"
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 8,
+            bottom: 8,
+            width: 3,
+            borderRadius: 1.5,
+            backgroundColor: colors.accentStrong,
+          }}
+        />
+      ) : null}
       <Animated.View
         pointerEvents="none"
         style={[
@@ -193,12 +227,5 @@ export function PlanRow({
         </View>
       )}
     </View>
-  );
-  return raised ? (
-    <GlassCard variant="raised" radius={21} testID="plan-row-raised">
-      {row}
-    </GlassCard>
-  ) : (
-    row
   );
 }

@@ -1,4 +1,4 @@
-import React, { type ReactNode } from 'react';
+import React, { useCallback, useState, type ReactNode } from 'react';
 import {
   ScrollView,
   View,
@@ -13,6 +13,7 @@ import { useTheme } from '@/design-system/theme';
 
 import { useFloatingChrome } from './floatingChrome';
 import { GlassOrnament } from './GlassBackground';
+import { HeaderBottomContext } from './headerBottom';
 
 export type DayScreenProps = {
   children: ReactNode;
@@ -53,6 +54,13 @@ export function DayScreen({
   const headerCenter = headerOrnament
     ? { x: width - daylight.spacing.screen - 22, y: insets.top + daylight.spacing.sm + 22 }
     : undefined;
+  // Where the header ends on screen. Until it has been measured, assume one row of avatar height.
+  const [measured, setMeasured] = useState<number>();
+  const reportHeaderBottom = useCallback(
+    (contentY: number) => setMeasured(insets.top + contentY + 8),
+    [insets.top],
+  );
+  const headerBottom = measured ?? (headerCenter ? headerCenter.y + 22 : 0);
   const bottom = !tabBar
     ? daylight.spacing.xxl
     : floatingActions
@@ -60,10 +68,13 @@ export function DayScreen({
       : chrome.contentBottom;
   return (
     <View style={{ flex: 1 }}>
-      {headerCenter ? <GlassOrnament headerCenter={headerCenter} /> : null}
+      {headerCenter ? (
+        <GlassOrnament headerCenter={headerCenter} headerBottom={headerBottom} />
+      ) : null}
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
         <View style={{ flex: 1 }}>
           <ScrollView
+            showsVerticalScrollIndicator={false}
             testID={testID}
             refreshControl={refreshControl}
             keyboardShouldPersistTaps="handled"
@@ -80,7 +91,9 @@ export function DayScreen({
               contentContainerStyle,
             ]}
           >
-            {children}
+            <HeaderBottomContext.Provider value={reportHeaderBottom}>
+              {children}
+            </HeaderBottomContext.Provider>
           </ScrollView>
           {overlay}
         </View>

@@ -7,6 +7,7 @@ import { Icon } from '../icons';
 import { DayPressable } from './DayPressable';
 import { DayText } from './DayText';
 import { useGlassBlur } from './GlassCard';
+import { useReportHeaderBottom } from './headerBottom';
 
 export type ScreenHeaderProps = {
   /** For example "Wednesday, Dec 16". Leave out for a title-only header (Plan, Focus, Review). */
@@ -61,6 +62,7 @@ export function ScreenHeader({
   const bellFill = glass ? (blur ? layered.cardFill : layered.solidFill) : colors.surface;
   const bellBorder = glass ? layered.cardBorder : colors.fieldBorder;
   const { fontScale } = useWindowDimensions();
+  const reportHeaderBottom = useReportHeaderBottom();
   // With very large text the bell and avatar sit on their own row so the title gets the full width.
   const stacked = fontScale > 1.4;
   const round = {
@@ -73,6 +75,10 @@ export function ScreenHeader({
   return (
     <View
       testID={testID}
+      onLayout={(event) => {
+        const { y, height } = event.nativeEvent.layout;
+        reportHeaderBottom?.(y + height);
+      }}
       style={{
         flexDirection: stacked ? 'column-reverse' : 'row',
         // Title-only headers centre the title, the date control, the bell and the avatar on one line.

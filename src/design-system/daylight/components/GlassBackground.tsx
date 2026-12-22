@@ -6,11 +6,11 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/design-system/theme';
 
-import { blobFadeStop, haloRadius, ringRadii } from './glassMesh';
+import { blobFadeStop, haloRadius, ringFadeEnd, ringFadeStops, ringRadii } from './glassMesh';
 import type { DaylightTimeOfDay } from '../tokens';
 
 export type GlassBackgroundProps = {
@@ -65,7 +65,9 @@ export function GlassBackground({ timeOfDay, headerCenter, style }: GlassBackgro
           />
         ))}
       </Svg>
-      {headerCenter ? <GlassOrnament headerCenter={headerCenter} /> : null}
+      {headerCenter ? (
+        <GlassOrnament headerCenter={headerCenter} headerBottom={headerCenter.y + 30} />
+      ) : null}
     </View>
   );
 }
@@ -76,14 +78,18 @@ export function GlassBackground({ timeOfDay, headerCenter, style }: GlassBackgro
  */
 export function GlassOrnament({
   headerCenter,
+  headerBottom,
   style,
 }: {
   headerCenter: { x: number; y: number };
+  /** Where the header ends (pt from the top of the screen). The rings start below this. */
+  headerBottom: number;
   style?: StyleProp<ViewStyle>;
 }) {
   const { daylight } = useTheme();
   const { layered } = daylight;
   const { width, height } = useWindowDimensions();
+  const fade = ringFadeStops(headerBottom);
   return (
     <View
       pointerEvents="none"
@@ -108,20 +114,40 @@ export function GlassOrnament({
             />
             <Stop offset={1} stopColor={`#${layered.halo.color}`} stopOpacity={0} />
           </RadialGradient>
+          {fade ? (
+            <LinearGradient
+              id="ringFade"
+              gradientUnits="userSpaceOnUse"
+              x1={0}
+              y1={headerBottom}
+              x2={0}
+              y2={ringFadeEnd}
+            >
+              {fade.map((stop) => (
+                <Stop
+                  key={stop.offset}
+                  offset={stop.offset}
+                  stopColor={`#${layered.ring.color}`}
+                  stopOpacity={layered.ring.alpha * stop.visibility}
+                />
+              ))}
+            </LinearGradient>
+          ) : null}
         </Defs>
         <Rect x={0} y={0} width={width} height={height} fill="url(#halo)" />
-        {ringRadii.map((radius) => (
-          <Circle
-            key={radius}
-            cx={headerCenter.x}
-            cy={headerCenter.y}
-            r={radius}
-            fill="none"
-            stroke={`#${layered.ring.color}`}
-            strokeOpacity={layered.ring.alpha}
-            strokeWidth={1.5}
-          />
-        ))}
+        {fade
+          ? ringRadii.map((radius) => (
+              <Circle
+                key={radius}
+                cx={headerCenter.x}
+                cy={headerCenter.y}
+                r={radius}
+                fill="none"
+                stroke="url(#ringFade)"
+                strokeWidth={1.5}
+              />
+            ))
+          : null}
       </Svg>
     </View>
   );

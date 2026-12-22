@@ -5,6 +5,36 @@ export const blobFadeStop = 0.7;
 /** The halo behind the avatar is 280 pt wide. */
 export const haloRadius = 140;
 export const ringRadii = [98, 150] as const;
+/** The rings are gone this far (pt) below the top of the screen. */
+export const ringFadeEnd = 200;
+/** The rings fade in over this many points just under the header. */
+export const ringFadeIn = 16;
+
+/**
+ * How visible the rings are (0 to 1) at height `y`: none down to the bottom of the header, a short
+ * fade-in, full strength, then a straight fade to nothing at `end`. The header is where the greeting,
+ * the Plan day strip, the bell and the avatar sit, so the rings never cross them.
+ */
+export function ringVisibilityAt(y: number, headerBottom: number, end = ringFadeEnd) {
+  const span = end - headerBottom;
+  if (span <= ringFadeIn || y <= headerBottom || y >= end) return 0;
+  const hold = ringFadeIn + (span - ringFadeIn) / 2;
+  const t = y - headerBottom;
+  return t < ringFadeIn ? t / ringFadeIn : t <= hold ? 1 : 1 - (t - hold) / (span - hold);
+}
+
+/** Gradient stops (offset 0 to 1 along header bottom to `end`) that give the same curve. */
+export function ringFadeStops(headerBottom: number, end = ringFadeEnd) {
+  const span = end - headerBottom;
+  if (span <= ringFadeIn) return undefined;
+  const hold = ringFadeIn + (span - ringFadeIn) / 2;
+  return [
+    { offset: 0, visibility: 0 },
+    { offset: ringFadeIn / span, visibility: 1 },
+    { offset: hold / span, visibility: 1 },
+    { offset: 1, visibility: 0 },
+  ] as const;
+}
 
 type Rgba = [number, number, number, number];
 
