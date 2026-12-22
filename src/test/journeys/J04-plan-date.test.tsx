@@ -60,20 +60,20 @@ test('J4: choose another day on Plan and add an item to that day', async () => {
   ).toBe(true);
 });
 
-test('J4b: the next and previous day buttons move one calendar day', async () => {
+test('J4b: the week arrows move one week and keep the weekday; Today jumps back', async () => {
   journey = await setupJourney();
   startApp();
   const today = journey.today();
   fireEvent.press(await screen.findByRole('tab', { name: 'Plan' }, { timeout: 8000 }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Next calendar day' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Next week' }));
   expect(
-    await screen.findByRole('button', { name: `Choose Plan date, ${shiftDate(today, 1)}` }),
+    await screen.findByRole('button', { name: `Choose Plan date, ${shiftDate(today, 7)}` }),
   ).toBeTruthy();
-  fireEvent.press(screen.getByRole('button', { name: 'Previous calendar day' }));
-  fireEvent.press(screen.getByRole('button', { name: 'Previous calendar day' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Previous week' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Previous week' }));
   await waitFor(() =>
     expect(
-      screen.getByRole('button', { name: `Choose Plan date, ${shiftDate(today, -1)}` }),
+      screen.getByRole('button', { name: `Choose Plan date, ${shiftDate(today, -7)}` }),
     ).toBeTruthy(),
   );
   fireEvent.press(screen.getByRole('button', { name: 'Today' }));

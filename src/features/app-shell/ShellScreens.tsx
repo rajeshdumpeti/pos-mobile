@@ -15,6 +15,7 @@ import {
 import { useTheme } from '@/design-system/theme';
 import { ShellHeader, displayInitials } from './ShellHeader';
 import { ShellModalPanel } from './ShellModalPanel';
+import { TabScreen } from './TabScreen';
 import { routes, useSafeNavigation } from '@/navigation';
 import { useAuthenticationCapabilities } from '@/features/auth/integration';
 import { useSession } from '@/features/auth/session';
@@ -31,10 +32,10 @@ export function ComingSoonScreen({
   icon: DaylightIconName;
 }) {
   return (
-    <DayScreen testID={`${title.toLowerCase()}-screen`} headerOrnament>
+    <TabScreen testID={`${title.toLowerCase()}-screen`} headerOrnament>
       <ShellHeader title={title} />
       <StateCard tone="notice" icon={icon} title="Coming soon" body={body} />
-    </DayScreen>
+    </TabScreen>
   );
 }
 export function SecondaryScreen({

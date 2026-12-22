@@ -1,43 +1,37 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, AppState, RefreshControl, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Banner,
-  Button,
   CoachCard,
   DateStrip,
   DayPressable,
-  DayScreen,
   DayText,
   EmptyState,
-  FloatingActions,
+  GlassCard,
   Icon,
-  PlanCard,
+  ProgressBar,
   Skeleton,
   SkeletonGroup,
   StateCard,
-  floatingChromeLayout,
   type DateStripDay,
 } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { ShellHeader } from '@/features/app-shell/ShellHeader';
+import { TabScreen } from '@/features/app-shell/TabScreen';
+import { CompletedFooter, CompletedItems } from '@/features/today/CompletedFooter';
+import { reasonLine, planInsightKind } from '@/features/today/reasonLine';
+import { TodayRow } from '@/features/today/TodayRow';
 import { usePlanAction } from '@/features/today/usePlanAction';
-import { useVoiceEntryAction } from '@/features/voice/VoiceEntryButton';
 import { useReturnFocus } from '@/features/today/useReturnFocus';
 import { useReducedMotion } from '@/features/today/motion';
 import { NativePicker } from '@/features/today/NativePicker';
-import {
-  endsLabel,
-  friendlyTime,
-  friendlyCompletion,
-  pickerDate,
-} from '@/features/today/presentation';
+import { pickerDate } from '@/features/today/presentation';
 import { localDate, resolveTimeZone } from '@/features/today/time';
 import { mapPlanningFailure, type PlanningFailure } from '@/features/today/failure';
-import { adjacentDate, validCalendarDate } from './calendar';
+import { dateTitle, localeFirstDay, shiftDate, validCalendarDate, weekOf } from './calendar';
+import { buildPlanList, planSummaryLine, type PlanListRow } from './planList';
 import { usePlanDate } from './usePlanDate';
-import type { PlanDayItem, PlanDateResource } from './validation';
 
 function Transition({ children, duration = 230 }: { children: ReactNode; duration?: number }) {
   const { reduced } = useReducedMotion(),
@@ -52,84 +46,40 @@ function Transition({ children, duration = 230 }: { children: ReactNode; duratio
   return <Animated.View style={{ opacity, gap: 14 }}>{children}</Animated.View>;
 }
 
-function statusLabel(item: PlanDayItem, relation: PlanDateResource['date_relation']) {
-  if (item.completed_at) return 'Currently completed';
-  if (relation === 'current' && item.scheduled_start_at)
-    return {
-      ongoing: 'Ongoing',
-      upcoming: 'Upcoming',
-      past: 'Past scheduled time',
-      unscheduled: 'Unscheduled',
-      completed: 'Currently completed',
-    }[item.timing_state];
-  return relation === 'past' ? 'Still incomplete' : 'Planned';
-}
-
-function Row({
-  item,
-  relation,
-  zone,
-  open,
-}: {
-  item: PlanDayItem;
-  relation: PlanDateResource['date_relation'];
-  zone: string;
-  open: () => void;
-}) {
-  const origin = useRef<View>(null),
-    mark = useReturnFocus();
-  const label = statusLabel(item, relation);
-  const lines: string[] = [];
-  if (item.timezone !== zone && item.scheduled_start_at) lines.push(`Times in ${item.timezone}`);
-  if (item.completed_at)
-    lines.push(`Confirmed ${friendlyCompletion(item.completed_at, item.timezone)}`);
-  return (
-    <PlanCard
-      title={item.title}
-      time={
-        item.scheduled_start_at
-          ? `${friendlyTime(item.scheduled_start_at, item.timezone)}${item.scheduled_end_at ? ` – ${endsLabel(item.scheduled_start_at, item.scheduled_end_at, item.timezone)}` : ''}`
-          : 'No time scheduled'
-      }
-      status={label}
-      lines={lines}
-      kind={item.is_priority ? 'priority' : item.scheduled_start_at ? 'timed' : 'untimed'}
-      pressableRef={origin}
-      accessibilityLabel={`View ${item.title}, ${label}${item.is_priority ? ', Priority' : ''}`}
-      onPress={() => {
-        mark(origin);
-        open();
-      }}
-    />
-  );
-}
-
-const weekdayFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
-const dayFormat = new Intl.DateTimeFormat('en-US', { day: 'numeric', timeZone: 'UTC' });
-const longFormat = new Intl.DateTimeFormat('en-US', {
+const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' });
+const dayFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', timeZone: 'UTC' });
+const longFormat = new Intl.DateTimeFormat(undefined, {
   weekday: 'long',
   month: 'long',
   day: 'numeric',
   year: 'numeric',
   timeZone: 'UTC',
 });
+/** The seven days of the week that holds `date`, starting on the locale's first day. */
 function stripDays(date: string): DateStripDay[] {
-  return [-2, -1, 0, 1, 2].map((offset) => {
-    let key = date;
-    for (let i = 0; i < Math.abs(offset); i += 1) key = adjacentDate(key, offset < 0 ? -1 : 1);
+  return weekOf(date, localeFirstDay()).flatMap((key) => {
+    if (!key) return [];
     const at = new Date(`${key}T12:00:00Z`);
-    return {
-      key,
-      weekday: weekdayFormat.format(at),
-      day: dayFormat.format(at),
-      accessibilityLabel: `Show ${longFormat.format(at)}`,
-    };
+    return [
+      {
+        key,
+        weekday: weekdayFormat.format(at),
+        day: dayFormat.format(at),
+        accessibilityLabel: `Show ${longFormat.format(at)}`,
+      },
+    ];
   });
 }
 
-function SectionHeading({ children }: { children: string }) {
+/** "Your plan" and "Today" style heading: Manrope extra bold 20, normal case. */
+function ListHeading({ children }: { children: string }) {
+  const { daylight } = useTheme();
   return (
-    <DayText variant="heading" accessibilityRole="header">
+    <DayText
+      variant="heading"
+      accessibilityRole="header"
+      style={{ fontFamily: daylight.type.title.fontFamily, fontSize: 20, lineHeight: 26 }}
+    >
       {children}
     </DayText>
   );
@@ -137,8 +87,6 @@ function SectionHeading({ children }: { children: string }) {
 
 export function PlanScreen() {
   const { daylight } = useTheme(),
-    insets = useSafeAreaInsets(),
-    chrome = floatingChromeLayout(insets.bottom),
     params = useLocalSearchParams<{ selectedDate?: string; jump?: string }>(),
     [timezone, setTimezone] = useState(resolveTimeZone);
   const [date, setDate] = useState(() =>
@@ -149,12 +97,10 @@ export function PlanScreen() {
           : '',
     ),
     [picker, setPicker] = useState(false),
-    [expanded, setExpanded] = useState<Record<string, boolean>>({});
+    [doneOpenFor, setDoneOpenFor] = useState<string>();
   const { query, data, items, connectivity, refresh, loadMore } = usePlanDate(date, timezone);
   const open = usePlanAction({ origin: 'plan', selectedDate: date }),
-    voice = useVoiceEntryAction('plan', date),
     dateButton = useRef<View>(null),
-    addButton = useRef<View>(null),
     mark = useReturnFocus(dateButton);
   useEffect(() => {
     if (validCalendarDate(params.selectedDate)) setDate(params.selectedDate);
@@ -168,55 +114,67 @@ export function PlanScreen() {
   const failure: PlanningFailure | undefined = query.error
     ? mapPlanningFailure(query.error)
     : undefined;
-  const completed = items.filter((i) => i.section === 'completed'),
-    isExpanded =
-      expanded[date] ?? Boolean(data && data.summary.total > 0 && data.summary.remaining === 0);
   const supportId = failure?.requestId ? `Support ID: ${failure.requestId}` : undefined;
-  const awayFromToday = Boolean(date && timezone && date !== localDate(new Date(), timezone));
+  const todayKey = timezone ? localDate(new Date(), timezone) : '';
+  const awayFromToday = Boolean(date && todayKey && date !== todayKey);
   const goToday = () => {
     const zone = resolveTimeZone();
     setTimezone(zone);
     if (zone) setDate(localDate(new Date(), zone));
   };
-  const section = (label: string, bucket: PlanDayItem['section']) => {
-    const values = items.filter((i) => i.section === bucket);
-    return (
-      <View style={{ gap: 10 }}>
-        <SectionHeading>{label}</SectionHeading>
-        {values.length ? (
-          values.map((item) => (
-            <Row
-              key={item.id}
-              item={item}
-              relation={data!.date_relation}
-              zone={timezone!}
-              open={() => open('plan_item.view', item.id)}
-            />
-          ))
-        ) : (
-          <DayText color="textSecondary">
-            {query.hasNextPage
-              ? 'No items from this section loaded yet.'
-              : 'No items in this section.'}
-          </DayText>
-        )}
-      </View>
-    );
-  };
   const empty = Boolean(data && data.summary.total === 0);
-  const card = {
-    gap: 6,
-    padding: 16,
-    borderRadius: daylight.radii.card,
-    borderWidth: 1,
-    borderColor: daylight.colors.border,
-    backgroundColor: daylight.colors.surface,
-  } as const;
+  const list = data && timezone ? buildPlanList(items, data.date_relation, timezone) : undefined;
+  const summaryLine =
+    data && list
+      ? planSummaryLine(data.summary, data.date_relation, list, query.hasNextPage)
+      : undefined;
+  const doneOpen = doneOpenFor === date;
+  const showMore = query.hasNextPage;
+  const previousWeek = date ? shiftDate(date, -7) : undefined,
+    nextWeek = date ? shiftDate(date, 7) : undefined;
+  // The insight card: the real title and a plain line when the item is loaded, else the server's text.
+  const insight = data?.insight;
+  const target = insight?.plan_item_id
+    ? items.find((i) => i.id === insight.plan_item_id)
+    : undefined;
+  const kind = insight ? planInsightKind(insight.code) : undefined;
+  const plainLine =
+    insight && target && kind
+      ? reasonLine(
+          kind.kind,
+          kind.priority,
+          target.scheduled_start_at ?? insight.evidence.scheduled_start_at,
+          target.timezone,
+        )
+      : undefined;
+  const headline = target && plainLine ? target.title : insight?.recommendation;
+  const reason = target && plainLine ? plainLine : insight?.reason;
+  const renderRow = (entry: PlanListRow, anytime: boolean) => (
+    <TodayRow
+      key={entry.key}
+      card
+      item={entry.item}
+      label={entry.label}
+      priority={entry.priority}
+      highlight={entry.key === list?.highlightKey}
+      statusText={entry.statusText}
+      zoneNote={entry.zoneNote}
+      showAnytime={!anytime}
+      markOrigin={mark}
+      canOpen
+      canComplete
+      onOpen={() => open('plan_item.view', entry.item.plan_item_id)}
+      divider={false}
+    />
+  );
   return (
-    <DayScreen
+    <TabScreen
       testID="plan-screen"
       headerOrnament
-      floatingActions={Boolean(data)}
+      entry="plan"
+      contextDate={date || undefined}
+      canAdd={Boolean(data)}
+      showVoice={Boolean(data)}
       refreshControl={
         <RefreshControl
           refreshing={query.isFetching && !query.isPending && !query.isFetchingNextPage}
@@ -224,90 +182,42 @@ export function PlanScreen() {
           tintColor={daylight.colors.accent}
         />
       }
-      overlay={
-        data ? (
-          <FloatingActions
-            bottom={chrome.actionsBottom}
-            showVoice={voice.available}
-            onVoice={voice.open}
-            addButtonRef={addButton}
-            onAdd={() => {
-              mark(addButton);
-              open('plan_item.create');
-            }}
-            addLabel="Add plan item"
-          />
-        ) : undefined
-      }
     >
       <ShellHeader
         title="Plan"
         hideTitle
         titleAccessory={
           <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
-            <View
-              style={{
-                minHeight: 40,
+            <DayPressable
+              ref={dateButton}
+              accessibilityRole="button"
+              accessibilityLabel={`Choose Plan date, ${date}`}
+              disabled={!timezone}
+              onPress={() => {
+                mark(dateButton);
+                setPicker(true);
+              }}
+              style={({ pressed }) => ({
+                minHeight: 44,
                 flexDirection: 'row',
                 alignItems: 'center',
-                borderRadius: daylight.radii.chip,
-                borderWidth: 1,
-                borderColor: daylight.colors.border,
-                backgroundColor: daylight.colors.surface,
-                opacity: !timezone ? 0.5 : 1,
-              }}
+                gap: 8,
+                opacity: !timezone ? 0.5 : pressed ? 0.7 : 1,
+              })}
             >
-              <DayPressable
-                accessibilityRole="button"
-                accessibilityLabel="Previous day"
-                disabled={!timezone || !date || date === '0001-01-01'}
-                hitSlop={{ top: 2, bottom: 2, left: 4 }}
-                onPress={() => date && date !== '0001-01-01' && setDate(adjacentDate(date, -1))}
-                style={{ width: 34, height: 40, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Icon name="back" size={18} color="textSecondary" />
-              </DayPressable>
-              <DayPressable
-                ref={dateButton}
-                accessibilityRole="button"
-                accessibilityLabel={`Choose Plan date, ${date}`}
-                disabled={!timezone}
-                hitSlop={{ top: 2, bottom: 2 }}
-                onPress={() => {
-                  mark(dateButton);
-                  setPicker(true);
+              <DayText
+                variant="heading"
+                style={{
+                  fontFamily: daylight.type.title.fontFamily,
+                  fontSize: 25,
+                  lineHeight: 30,
+                  flexShrink: 1,
                 }}
-                style={({ pressed }) => ({
-                  minHeight: 40,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                  paddingHorizontal: 6,
-                  opacity: pressed ? 0.7 : 1,
-                })}
               >
-                <Icon name="cal" size={16} />
-                <DayText variant="label">
-                  {date
-                    ? new Intl.DateTimeFormat(undefined, {
-                        month: 'short',
-                        day: 'numeric',
-                        timeZone: 'UTC',
-                      }).format(new Date(`${date}T12:00:00Z`))
-                    : 'Choose date'}
-                </DayText>
-              </DayPressable>
-              <DayPressable
-                accessibilityRole="button"
-                accessibilityLabel="Next day"
-                disabled={!timezone || !date || date === '9999-12-31'}
-                hitSlop={{ top: 2, bottom: 2, right: 4 }}
-                onPress={() => date && date !== '9999-12-31' && setDate(adjacentDate(date, 1))}
-                style={{ width: 34, height: 40, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Icon name="chev" size={18} color="textSecondary" />
-              </DayPressable>
-            </View>
+                {date && todayKey ? dateTitle(date, todayKey) : 'Choose date'}
+              </DayText>
+              <Icon name="chevDown" size={20} color="textSecondary" />
+            </DayPressable>
             {awayFromToday ? (
               <DayPressable
                 accessibilityRole="button"
@@ -328,19 +238,19 @@ export function PlanScreen() {
           </View>
         }
       />
-      <View style={{ gap: 12 }}>
-        {date ? (
-          <DateStrip
-            days={stripDays(date)}
-            selectedKey={date}
-            onSelect={setDate}
-            onPrevious={() => date !== '0001-01-01' && setDate(adjacentDate(date, -1))}
-            onNext={() => date !== '9999-12-31' && setDate(adjacentDate(date, 1))}
-            previousLabel="Previous calendar day"
-            nextLabel="Next calendar day"
-          />
-        ) : null}
-      </View>
+      {date && date !== '' ? (
+        <DateStrip
+          days={stripDays(date)}
+          selectedKey={date}
+          onSelect={setDate}
+          onPrevious={() => previousWeek && setDate(previousWeek)}
+          onNext={() => nextWeek && setDate(nextWeek)}
+          previousDisabled={!previousWeek}
+          nextDisabled={!nextWeek}
+          previousLabel="Previous week"
+          nextLabel="Next week"
+        />
+      ) : null}
       {!timezone && (
         <StateCard
           tone="notice"
@@ -380,7 +290,7 @@ export function PlanScreen() {
           referenceText={connectivity === 'offline' ? undefined : supportId}
         />
       )}
-      {data && (
+      {data && list && insight && (
         <Transition key={date}>
           {(failure || connectivity === 'offline' || query.isFetching) && (
             <Banner
@@ -405,97 +315,135 @@ export function PlanScreen() {
             />
           )}
           <CoachCard
+            glass
             label="Plan Insight"
-            headline={data.insight.recommendation}
-            reason={data.insight.reason}
-            {...(data.insight.state !== 'unavailable' &&
-            data.insight.state !== 'error' &&
-            data.insight.action
+            headline={headline ?? ''}
+            reason={reason ?? ''}
+            {...(insight.state !== 'unavailable' && insight.state !== 'error' && insight.action
               ? {
                   actionLabel:
-                    data.insight.action === 'plan_item.create'
-                      ? 'Add an item to this day'
-                      : 'View recommended item',
+                    insight.action === 'plan_item.create' ? 'Add to this day' : 'Open task',
                   onAction: () => {
-                    mark(addButton);
-                    open(data.insight.action!, data.insight.plan_item_id);
+                    mark(dateButton);
+                    open(insight.action!, insight.plan_item_id);
                   },
                 }
               : {})}
           />
-          <View style={card}>
-            <SectionHeading>Daily Summary</SectionHeading>
-            <DayText variant="caption" color="textTertiary">
-              {data.date_relation === 'past'
-                ? 'Items currently assigned to this date'
-                : 'All items assigned to this date'}
-            </DayText>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
-              <DayText>{data.summary.completed} currently completed</DayText>
-              <DayText>{data.summary.remaining} remaining</DayText>
-              <DayText variant="heading">
-                {data.summary.completion_percentage === null
-                  ? 'No items yet'
-                  : `${data.summary.completion_percentage}%`}
-              </DayText>
-            </View>
-          </View>
+          {!empty && (
+            <GlassCard radius={24} style={{ padding: 16, gap: 10 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'baseline',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                }}
+              >
+                <DayText variant="heading" style={{ flexShrink: 1, fontSize: 24, lineHeight: 30 }}>
+                  {data.summary.completed} of {data.summary.total} done
+                </DayText>
+                {data.summary.completion_percentage !== null ? (
+                  <DayText variant="heading" style={{ fontSize: 24, lineHeight: 30 }}>
+                    {data.summary.completion_percentage}%
+                  </DayText>
+                ) : null}
+              </View>
+              <ProgressBar
+                value={(data.summary.completion_percentage ?? 0) / 100}
+                accessibilityLabel="Progress for this day"
+                valueText={`${data.summary.completion_percentage ?? 0} percent`}
+              />
+            </GlassCard>
+          )}
           {empty && (
             <EmptyState
+              glass
               title="No items assigned to this date"
               body="Add a plan item when you’re ready."
             />
           )}
-          {section('Scheduled', 'scheduled_incomplete')}
-          {section('Unscheduled', 'unscheduled_incomplete')}
-          <View style={{ gap: 10 }}>
-            <SectionHeading>Completed</SectionHeading>
-            <DayText variant="caption" color="textSecondary">
-              {completed.length} loaded · {data.summary.completed} currently completed across this
-              date
-            </DayText>
-            <Transition key={`completed:${isExpanded}`} duration={230}>
-              {(isExpanded ? completed : completed.slice(0, 3)).map((item) => (
-                <Transition key={`${item.id}:${item.version}`} duration={300}>
-                  <Row
-                    item={item}
-                    relation={data.date_relation}
-                    zone={timezone!}
-                    open={() => open('plan_item.view', item.id)}
+          {!empty && (
+            <View style={{ gap: 8 }}>
+              <View style={{ gap: 2 }}>
+                <ListHeading>Your plan</ListHeading>
+                {summaryLine ? (
+                  <DayText
+                    variant="body"
+                    color="textSecondary"
+                    style={{ fontSize: 14 }}
+                    accessibilityLiveRegion="polite"
+                  >
+                    {summaryLine}
+                  </DayText>
+                ) : null}
+              </View>
+              <GlassCard radius={26} style={{ overflow: 'hidden' }}>
+                {(list.timed.length > 0 || list.anytime.length > 0 || showMore) && (
+                  <View style={{ padding: 6 }}>
+                    {list.timed.map((entry) => renderRow(entry, false))}
+                    {list.anytime.length > 0 && (
+                      <DayText
+                        variant="label"
+                        color="textSecondary"
+                        style={{
+                          fontSize: 14,
+                          paddingHorizontal: 14,
+                          paddingTop: 10,
+                          paddingBottom: 2,
+                        }}
+                      >
+                        Anytime
+                      </DayText>
+                    )}
+                    {list.anytime.map((entry) => renderRow(entry, true))}
+                    {showMore && (
+                      <DayPressable
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          query.isFetchingNextPage ? 'Loading more items' : 'Show more'
+                        }
+                        accessibilityState={{
+                          busy: query.isFetchingNextPage,
+                          disabled:
+                            query.isFetching ||
+                            connectivity === 'offline' ||
+                            Boolean(query.isFetchNextPageError && failure?.kind === 'validation'),
+                        }}
+                        disabled={
+                          query.isFetching ||
+                          connectivity === 'offline' ||
+                          Boolean(query.isFetchNextPageError && failure?.kind === 'validation')
+                        }
+                        onPress={() => void loadMore()}
+                        style={({ pressed }) => ({
+                          minHeight: 44,
+                          justifyContent: 'center',
+                          paddingHorizontal: 14,
+                          opacity: pressed ? 0.7 : 1,
+                        })}
+                      >
+                        <DayText variant="label" color="accentStrong">
+                          {query.isFetchingNextPage ? 'Loading more…' : 'Show more'}
+                        </DayText>
+                      </DayPressable>
+                    )}
+                  </View>
+                )}
+                <CompletedFooter
+                  count={data.summary.completed}
+                  open={doneOpen}
+                  onToggle={() => setDoneOpenFor(doneOpen ? undefined : date)}
+                >
+                  <CompletedItems
+                    list={list.done}
+                    canOpen={() => true}
+                    onOpen={(item) => open('plan_item.view', item.plan_item_id)}
                   />
-                </Transition>
-              ))}
-            </Transition>
-            {completed.length > 3 && (
-              <Button
-                label={
-                  isExpanded
-                    ? 'Show fewer completed items'
-                    : `Show all ${completed.length} loaded completed items`
-                }
-                variant="text"
-                expanded={isExpanded}
-                onPress={() => setExpanded((old) => ({ ...old, [date]: !isExpanded }))}
-              />
-            )}
-          </View>
-          {query.hasNextPage && (
-            <Button
-              label={query.isFetchingNextPage ? 'Loading more items…' : 'Load more items'}
-              variant="secondary"
-              loading={query.isFetchingNextPage}
-              disabled={
-                query.isFetching ||
-                connectivity === 'offline' ||
-                Boolean(query.isFetchNextPageError && failure?.kind === 'validation')
-              }
-              onPress={() => void loadMore()}
-            />
+                </CompletedFooter>
+              </GlassCard>
+            </View>
           )}
-          <DayText variant="caption" color="textTertiary">
-            {items.length} loaded of {data.summary.total} assigned items. Changes between pages can
-            change this list.
-          </DayText>
         </Transition>
       )}
       {picker && timezone && (
@@ -509,6 +457,6 @@ export function PlanScreen() {
           onClose={() => setPicker(false)}
         />
       )}
-    </DayScreen>
+    </TabScreen>
   );
 }

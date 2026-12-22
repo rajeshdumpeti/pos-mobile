@@ -166,9 +166,9 @@ describe.each(daylightModes)('DateStrip, %s', (mode) => {
     />
   );
 
-  test('shows five days with capitalised weekdays and day numbers', () => {
+  test('shows the days with their weekday names and day numbers', () => {
     const view = renderDaylight(strip(), mode);
-    for (const text of ['WED', 'THU', 'FRI', 'SAT', 'SUN', '16', '17', '18', '19', '20']) {
+    for (const text of ['Wed', 'Thu', 'Fri', 'Sat', 'Sun', '16', '17', '18', '19', '20']) {
       expect(view.getByText(text)).toBeTruthy();
     }
   });

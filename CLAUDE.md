@@ -94,6 +94,24 @@ Every piece of work is one milestone with an ID (for example `VOICE-M4`). The st
   depend on OS permission. No push tokens yet.
 - Onboarding is 8 sequential screens ending with the heading "You're Ready".
 
+## Page pattern (every tab and module screen)
+
+Every tab screen is built on `TabScreen` (`src/features/app-shell/TabScreen.tsx`) and follows one
+pattern, top to bottom:
+
+1. **Header**: `ShellHeader` (title or date button, bell, avatar).
+2. **One insight card**: the Daylight `CoachCard` with the glass look, one plain line and one button.
+3. **One number card**: a single progress figure, for example "6 of 8 done" with a bar.
+4. **One list card**: a heading with one summary line, rows (62 high, one highlighted row, a star
+   for priority), and a green "N completed" footer that opens and closes.
+5. **Voice and Type buttons**: the mic (accent) and the "T" (ink), 58 pt, bottom right above the
+   bar. `TabScreen` adds them and the room under the content, so a new screen gets them by
+   default. The mic opens the voice sheet, T opens New item; both use the screen's `contextDate`
+   (Plan's selected date, otherwise today). Do not build your own floating buttons.
+
+Every new module (Life areas, Review, and so on) follows this pattern. A mockup that shows
+another layout is not an approval to leave it.
+
 ## Validation (run all; report results)
 
 ```bash

@@ -217,7 +217,7 @@ test('shape tokens follow the Pro board, with 22 for screen side padding', () =>
   expect(daylightSizes).toMatchObject({
     minTouchTarget: 44,
     button: 54,
-    round: 56,
+    round: 58,
     tabBar: 66,
     circle: 26,
     circleHit: 44,

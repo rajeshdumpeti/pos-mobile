@@ -6,7 +6,7 @@ tags: [app]
 - tapOn: 'Plan'
 - assertVisible: 'Plan Insight'
 - takeScreenshot: plan--default--${MODE}
-- tapOn: 'Next calendar day'
+- tapOn: 'Next week'
 - takeScreenshot: plan--other-day--${MODE}
 - tapOn: 'Add plan item'
 - assertVisible: 'New item'

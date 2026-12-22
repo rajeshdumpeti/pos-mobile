@@ -1,15 +1,7 @@
 import { useEffect } from 'react';
-import { View } from 'react-native';
 import { DayPressable, DayText, Icon } from '@/design-system/daylight';
-import { useTheme } from '@/design-system/theme';
 import { usePlanDate } from '@/features/plan/usePlanDate';
-import { friendlyTime } from './presentation';
-import type { PlanSummary } from './types';
-
-type Done = Pick<
-  PlanSummary,
-  'plan_item_id' | 'title' | 'completed_at' | 'timezone' | 'action' | 'scheduled_start_at'
->;
+import { CompletedItems, type DoneItem as Done } from './CompletedFooter';
 
 /**
  * The completed items under the green footer of Today's card. They are loaded with the same hook
@@ -36,7 +28,6 @@ export function CompletedRows({
   onOpen: (item: Done) => void;
   onOpenPlan: () => void;
 }) {
-  const { daylight } = useTheme();
   const { query, items, loadMore } = usePlanDate(date, timezone);
   // Every page, one after the other.
   useEffect(() => {
@@ -57,73 +48,31 @@ export function CompletedRows({
         }))
     : [...wins];
   return (
-    <View
-      testID="completed-rows"
-      style={{
-        backgroundColor: daylight.colors.successSoft,
-        paddingHorizontal: 16,
-        paddingBottom: 8,
-      }}
-    >
-      {list.map((item) => (
-        <DayPressable
-          key={item.plan_item_id}
-          accessibilityRole="button"
-          accessibilityLabel={`View ${item.title}`}
-          accessibilityState={{ disabled: !canOpen(item.action) }}
-          disabled={!canOpen(item.action)}
-          onPress={() => onOpen(item)}
-          style={({ pressed }) => ({
-            minHeight: 44,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
-            opacity: pressed ? 0.7 : 1,
-          })}
-        >
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={{
-              width: 24,
-              height: 24,
-              borderRadius: 12,
+    <CompletedItems
+      list={list}
+      canOpen={canOpen}
+      onOpen={onOpen}
+      extra={
+        list.length < total ? (
+          <DayPressable
+            accessibilityRole="button"
+            accessibilityLabel="Open Plan"
+            onPress={onOpenPlan}
+            style={({ pressed }) => ({
+              minHeight: 44,
+              flexDirection: 'row',
               alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: daylight.colors.success,
-            }}
+              justifyContent: 'space-between',
+              opacity: pressed ? 0.7 : 1,
+            })}
           >
-            <Icon name="check" size={14} color="onInk" strokeWidth={2.4} />
-          </View>
-          <DayText variant="label" style={{ flex: 1, fontSize: 16, lineHeight: 21 }}>
-            {item.title}
-          </DayText>
-          {item.completed_at ? (
-            <DayText variant="label" color="textSecondary" style={{ fontSize: 14, lineHeight: 19 }}>
-              {friendlyTime(item.completed_at, item.timezone)}
+            <DayText variant="label" color="accentStrong">
+              Open Plan
             </DayText>
-          ) : null}
-        </DayPressable>
-      ))}
-      {list.length < total ? (
-        <DayPressable
-          accessibilityRole="button"
-          accessibilityLabel="Open Plan"
-          onPress={onOpenPlan}
-          style={({ pressed }) => ({
-            minHeight: 44,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            opacity: pressed ? 0.7 : 1,
-          })}
-        >
-          <DayText variant="label" color="accentStrong">
-            Open Plan
-          </DayText>
-          <Icon name="chev" size={16} color="textSecondary" />
-        </DayPressable>
-      ) : null}
-    </View>
+            <Icon name="chev" size={16} color="textSecondary" />
+          </DayPressable>
+        ) : null
+      }
+    />
   );
 }

@@ -12,11 +12,9 @@ import {
   Skeleton,
   SkeletonGroup,
   StateCard,
-  floatingChromeLayout,
 } from '@/design-system/daylight';
-import { DayScreen } from '@/design-system/daylight';
+import { TabScreen } from '@/features/app-shell/TabScreen';
 import { useTheme } from '@/design-system/theme';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ShellHeader } from '@/features/app-shell/ShellHeader';
 import { useToday } from './useToday';
 import { mapPlanningFailure } from './failure';
@@ -32,8 +30,10 @@ import { formatInstant, minutesInZone } from './time';
 import { Settle } from './motion';
 import { TodayRow } from './TodayRow';
 import { highlightedRow, restOfToday, restSummary, sectionMessages } from './smartStack';
+import { CompletedFooter } from './CompletedFooter';
 import { CompletedRows } from './CompletedRows';
 import { useReturnFocus } from './useReturnFocus';
+import { todayHero } from './reasonLine';
 import type { SectionState, TodayResource } from './types';
 function SectionMessage({ state, empty }: { state: SectionState; empty: string }) {
   return state === 'available' ? null : (
@@ -47,8 +47,6 @@ export function TodayScreen() {
     { daylight } = theme,
     open = usePlanAction(),
     openPlanTab = useShellDestination(),
-    insets = useSafeAreaInsets(),
-    chrome = floatingChromeLayout(insets.bottom),
     voice = useVoiceEntryAction('today');
   const { query, confirmedData, timezone, connectivity, refresh } = useToday();
   const [winsOpen, setWinsOpen] = useState(false);
@@ -67,6 +65,8 @@ export function TodayScreen() {
     actions.includes(action);
   const canCreate = permitted('plan_item.create');
   const hero = data ? recommendationCopy[data.next_best_action.code] : undefined;
+  // The real task name and a plain reason, when the item is in Today's own lists.
+  const heroTask = data ? todayHero(data) : undefined;
   // An empty day: the recommendation is to create the first item and nothing is planned.
   const emptyDay = Boolean(
     data &&
@@ -107,10 +107,12 @@ export function TodayScreen() {
           : 'Timezone changed · showing previously confirmed information'
         : 'Refreshing Today…';
   return (
-    <DayScreen
+    <TabScreen
       headerOrnament
       testID="today-screen"
-      contentContainerStyle={{ paddingBottom: chrome.contentBottom + 12 }}
+      entry="today"
+      canAdd={canCreate}
+      showVoice={!emptyDay}
       refreshControl={
         <RefreshControl
           refreshing={query.isFetching && !query.isPending}
@@ -199,7 +201,6 @@ export function TodayScreen() {
                 eyebrow="NEXT BEST ACTION"
                 title={hero?.title ?? ''}
                 body={hero?.reason ?? ''}
-                footnote={`Based on ${data.next_best_action.evidence.eligible} eligible items; ${data.next_best_action.evidence.remaining} remaining.`}
                 primaryAction={
                   canCreate && voice.available
                     ? {
@@ -234,15 +235,16 @@ export function TodayScreen() {
                 {...(data.next_best_action.state === 'insufficient_data'
                   ? { variant: 'learning' as const }
                   : { label: 'NEXT BEST ACTION' })}
-                headline={hero?.title ?? ''}
-                reason={hero?.reason ?? ''}
-                evidenceLine={`Based on ${data.next_best_action.evidence.eligible} eligible items; ${data.next_best_action.evidence.remaining} remaining.`}
+                headline={heroTask?.title ?? hero?.title ?? ''}
+                reason={heroTask?.reason ?? hero?.reason ?? ''}
                 {...(permitted(data.next_best_action.action)
                   ? {
                       actionLabel:
                         data.next_best_action.action === 'plan_item.create'
                           ? 'Create a plan item'
-                          : 'View plan item',
+                          : heroTask
+                            ? 'Open task'
+                            : 'View plan item',
                       onAction: () => {
                         markOrigin(heroButton);
                         open(data.next_best_action.action, data.next_best_action.plan_item_id);
@@ -353,58 +355,21 @@ export function TodayScreen() {
                         )}
                       </View>
                     )}
-                    {rest!.completed > 0 && (
-                      <>
-                        <DayPressable
-                          accessibilityRole="button"
-                          accessibilityLabel={`${rest!.completed} completed`}
-                          accessibilityState={{ expanded: winsOpen }}
-                          onPress={() => setWinsOpen((open) => !open)}
-                          style={({ pressed }) => ({
-                            minHeight: 54,
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 8,
-                            paddingHorizontal: 16,
-                            backgroundColor: daylight.colors.successSoft,
-                            opacity: pressed ? 0.85 : 1,
-                          })}
-                        >
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                            <View
-                              accessibilityElementsHidden
-                              importantForAccessibility="no-hide-descendants"
-                              style={{
-                                width: 26,
-                                height: 26,
-                                borderRadius: 13,
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                backgroundColor: daylight.colors.success,
-                              }}
-                            >
-                              <Icon name="check" size={15} color="onInk" strokeWidth={2.4} />
-                            </View>
-                            <DayText variant="label" color="success" style={{ fontSize: 16 }}>
-                              {rest!.completed} completed
-                            </DayText>
-                          </View>
-                          <Icon name={winsOpen ? 'chevUp' : 'chevDown'} size={18} color="success" />
-                        </DayPressable>
-                        {winsOpen && (
-                          <CompletedRows
-                            date={data.local_date}
-                            timezone={data.timezone}
-                            wins={rest!.wins}
-                            total={rest!.completed}
-                            canOpen={permitted}
-                            onOpen={(item) => openFor(item.action, item.plan_item_id)()}
-                            onOpenPlan={openToday}
-                          />
-                        )}
-                      </>
-                    )}
+                    <CompletedFooter
+                      count={rest!.completed}
+                      open={winsOpen}
+                      onToggle={() => setWinsOpen((open) => !open)}
+                    >
+                      <CompletedRows
+                        date={data.local_date}
+                        timezone={data.timezone}
+                        wins={rest!.wins}
+                        total={rest!.completed}
+                        canOpen={permitted}
+                        onOpen={(item) => openFor(item.action, item.plan_item_id)()}
+                        onOpenPlan={openToday}
+                      />
+                    </CompletedFooter>
                   </GlassCard>
                 )}
               </View>
@@ -433,6 +398,6 @@ export function TodayScreen() {
           />
         </>
       )}
-    </DayScreen>
+    </TabScreen>
   );
 }

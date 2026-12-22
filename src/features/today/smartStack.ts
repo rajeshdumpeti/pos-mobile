@@ -49,7 +49,7 @@ export function sectionMessages(data: TodayResource) {
 }
 
 /** The one row that gets the accentSoft fill: the first NOW row, otherwise the first NEXT row. */
-export function highlightedRow(rows: readonly RestRow[]): number {
+export function highlightedRow(rows: readonly { label?: string }[]): number {
   const now = rows.findIndex((row) => row.label === 'NOW');
   return now >= 0 ? now : rows.findIndex((row) => row.label === 'NEXT');
 }

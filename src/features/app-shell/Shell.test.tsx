@@ -103,7 +103,13 @@ test.each([
   ['Life', 'grid', 'Your life areas will live here: nutrition, workout, money, health and focus.'],
   ['Review', 'moon', 'Your evening review will live here. Today already shows what you finished.'],
 ] as const)('%s is a short "coming soon" screen with the usual header', (title, icon, body) => {
-  const view = render(wrap(<ComingSoonScreen title={title} icon={icon} body={body} />));
+  const view = render(
+    wrap(
+      <QueryClientProvider client={new QueryClient()}>
+        <ComingSoonScreen title={title} icon={icon} body={body} />
+      </QueryClientProvider>,
+    ),
+  );
   expect(view.getByText('Coming soon')).toBeTruthy();
   expect(view.getByText(body)).toBeTruthy();
   expect(view.getByRole('header', { name: title })).toBeTruthy();
