@@ -167,7 +167,7 @@ export function FloatingTabBar({
           bottom: bottom ?? sizes.tabBarBottomInset,
           height: sizes.tabBar,
           borderRadius: radii.tabBar,
-          ...daylight.elevation.float,
+          ...daylight.layered.shadows.tabBar,
         },
         style,
       ]}
@@ -181,8 +181,8 @@ export function FloatingTabBar({
             borderRadius: radii.tabBar,
             overflow: 'hidden',
             borderWidth: 1,
-            borderColor: glass ? colors.glassBorder : colors.border,
-            backgroundColor: glass ? colors.glass : colors.surface,
+            borderColor: glass ? daylight.layered.tabBarBorder : colors.border,
+            backgroundColor: glass ? daylight.layered.tabBarFill : daylight.layered.solidFill,
           },
         ]}
       >
@@ -194,7 +194,9 @@ export function FloatingTabBar({
           />
         ) : null}
         {glass ? (
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.glass }]} />
+          <View
+            style={[StyleSheet.absoluteFill, { backgroundColor: daylight.layered.tabBarFill }]}
+          />
         ) : null}
       </View>
       <View
@@ -213,7 +215,7 @@ export function FloatingTabBar({
               left: 0,
               top: 0,
               borderRadius: radii.chip,
-              backgroundColor: colors.surfaceMuted,
+              backgroundColor: daylight.layered.tabCapsule,
             },
             pill,
           ]}

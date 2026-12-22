@@ -1,5 +1,6 @@
 import { useInboxBadge, useHasInboxScope } from '@/features/notifications/InboxProvider';
 import { badgeText } from '@/features/notifications/state';
+import type { ReactNode } from 'react';
 import { ScreenHeader } from '@/design-system/daylight';
 import { useSession } from '@/features/auth/session';
 import { routes } from '@/navigation';
@@ -24,16 +25,48 @@ export function greeting(date: Date) {
  * The top of every tab. Today shows the greeting and the date; the other tabs show their name.
  * The bell's spoken label always carries the unread count; on screen it is a dot.
  */
-export function ShellHeader({ title }: { title: string }) {
-  return useHasInboxScope() ? <HeaderWithInbox title={title} /> : <Header title={title} />;
+export function ShellHeader({
+  title,
+  glass = false,
+  titleAccessory,
+  hideTitle = false,
+}: {
+  title: string;
+  glass?: boolean;
+  titleAccessory?: ReactNode;
+  hideTitle?: boolean;
+}) {
+  return useHasInboxScope() ? (
+    <HeaderWithInbox
+      title={title}
+      glass={glass}
+      titleAccessory={titleAccessory}
+      hideTitle={hideTitle}
+    />
+  ) : (
+    <Header title={title} glass={glass} titleAccessory={titleAccessory} hideTitle={hideTitle} />
+  );
 }
-function HeaderWithInbox({ title }: { title: string }) {
+function HeaderWithInbox({
+  title,
+  glass,
+  titleAccessory,
+  hideTitle,
+}: {
+  title: string;
+  glass: boolean;
+  titleAccessory?: ReactNode;
+  hideTitle: boolean;
+}) {
   const badge = useInboxBadge();
   const count = badge?.data?.unread_count;
   const text = count === undefined ? undefined : badgeText(count);
   return (
     <Header
       title={title}
+      glass={glass}
+      titleAccessory={titleAccessory}
+      hideTitle={hideTitle}
       bellLabel={
         count === undefined
           ? 'Open Notifications, unread count unavailable'
@@ -47,10 +80,16 @@ function Header({
   title,
   bellLabel = 'Open Notifications',
   hasUnread = false,
+  glass = false,
+  titleAccessory,
+  hideTitle = false,
 }: {
   title: string;
   bellLabel?: string;
   hasUnread?: boolean;
+  glass?: boolean;
+  titleAccessory?: ReactNode;
+  hideTitle?: boolean;
 }) {
   const open = useShellDestination(),
     session = useSession();
@@ -60,6 +99,9 @@ function Header({
   return (
     <ScreenHeader
       testID="shell-header"
+      glass={glass}
+      titleAccessory={titleAccessory}
+      hideTitle={hideTitle}
       greeting={today ? `${greeting(now)}${name?.trim() ? `, ${name.trim()}` : ''}` : title}
       dateText={
         today

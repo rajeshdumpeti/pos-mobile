@@ -19,6 +19,8 @@ export type ChipProps = {
   /** Use "radio" for one-of-many (AM/PM, dates) and "checkbox" for many-of-many. */
   role?: ChipRole;
   accessibilityLabel?: string;
+  /** 36 high with a 4 pt touch margin top and bottom, for rows of chips in a sheet. */
+  compact?: boolean;
   testID?: string;
 };
 
@@ -30,6 +32,7 @@ export function Chip({
   disabled = false,
   role = 'button',
   accessibilityLabel,
+  compact = false,
   testID,
 }: ChipProps) {
   const { daylight } = useTheme();
@@ -54,10 +57,10 @@ export function Chip({
         accessibilityState={checkedRole ? { checked: selected, disabled } : { selected, disabled }}
         disabled={disabled}
         onPress={onPress}
-        hitSlop={{ top: 2, bottom: 2 }}
+        hitSlop={compact ? { top: 4, bottom: 4 } : { top: 2, bottom: 2 }}
         testID={testID}
         style={({ pressed }) => ({
-          minHeight: sizes.chip,
+          minHeight: compact ? 36 : sizes.chip,
           minWidth: sizes.minTouchTarget,
           paddingHorizontal: spacing.md,
           borderRadius: radii.chip,

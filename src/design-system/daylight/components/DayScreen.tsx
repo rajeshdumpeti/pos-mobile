@@ -2,15 +2,17 @@ import React, { type ReactNode } from 'react';
 import {
   ScrollView,
   View,
+  useWindowDimensions,
   type ScrollViewProps,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/design-system/theme';
 
 import { useFloatingChrome } from './floatingChrome';
+import { GlassOrnament } from './GlassBackground';
 
 export type DayScreenProps = {
   children: ReactNode;
@@ -25,10 +27,12 @@ export type DayScreenProps = {
   /** Drawn over the scroll view, for example `FloatingActions` and a `Toast`. */
   overlay?: ReactNode;
   contentContainerStyle?: StyleProp<ViewStyle>;
+  /** Draws the orange halo and rings behind the header avatar. For screens with a ShellHeader. */
+  headerOrnament?: boolean;
 };
 
 /**
- * The Daylight screen: ground color, safe area at the top, a scrolling column with 22 pt side
+ * The Daylight screen: transparent, so the shared colour field shows through; safe area at the top, a scrolling column with 22 pt side
  * padding, and room under it for the floating chrome.
  */
 export function DayScreen({
@@ -39,38 +43,48 @@ export function DayScreen({
   floatingActions = false,
   overlay,
   contentContainerStyle,
+  headerOrnament = false,
 }: DayScreenProps) {
   const { daylight } = useTheme();
   const chrome = useFloatingChrome();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // The avatar: 22 in from the right edge, 44 pt across, just under the status bar.
+  const headerCenter = headerOrnament
+    ? { x: width - daylight.spacing.screen - 22, y: insets.top + daylight.spacing.sm + 22 }
+    : undefined;
   const bottom = !tabBar
     ? daylight.spacing.xxl
     : floatingActions
       ? chrome.contentBottomWithActions
       : chrome.contentBottom;
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: daylight.colors.background }}>
-      <View style={{ flex: 1 }}>
-        <ScrollView
-          testID={testID}
-          refreshControl={refreshControl}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets={false}
-          style={{ flex: 1, minHeight: 0 }}
-          contentContainerStyle={[
-            {
-              flexGrow: 1,
-              gap: 14,
-              paddingTop: daylight.spacing.sm,
-              paddingHorizontal: daylight.spacing.screen,
-              paddingBottom: bottom,
-            },
-            contentContainerStyle,
-          ]}
-        >
-          {children}
-        </ScrollView>
-        {overlay}
-      </View>
-    </SafeAreaView>
+    <View style={{ flex: 1 }}>
+      {headerCenter ? <GlassOrnament headerCenter={headerCenter} /> : null}
+      <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
+          <ScrollView
+            testID={testID}
+            refreshControl={refreshControl}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets={false}
+            style={{ flex: 1, minHeight: 0 }}
+            contentContainerStyle={[
+              {
+                flexGrow: 1,
+                gap: 14,
+                paddingTop: daylight.spacing.sm,
+                paddingHorizontal: daylight.spacing.screen,
+                paddingBottom: bottom,
+              },
+              contentContainerStyle,
+            ]}
+          >
+            {children}
+          </ScrollView>
+          {overlay}
+        </View>
+      </SafeAreaView>
+    </View>
   );
 }

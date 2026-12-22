@@ -2,7 +2,6 @@ import { PropsWithChildren, ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DayText, RoundButton, SunArcMark } from '@/design-system/daylight';
-import { useTheme } from '@/design-system/theme';
 import { routes } from '@/navigation/routes';
 import type { SafeFallbackRoute } from '@/navigation/routes';
 import { useSafeNavigation } from '@/navigation/useSafeNavigation';
@@ -29,15 +28,10 @@ export function AuthScaffold({
   backFallback?: SafeFallbackRoute;
   onBack?: () => void;
 }>) {
-  const { daylight } = useTheme();
   const { backOrReplace, dismissOrReplace } = useSafeNavigation();
   const centered = mark || welcome;
   return (
-    <SafeAreaView
-      edges={['top', 'bottom']}
-      testID="auth-scaffold"
-      style={{ flex: 1, backgroundColor: daylight.colors.background }}
-    >
+    <SafeAreaView edges={['top', 'bottom']} testID="auth-scaffold" style={{ flex: 1 }}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

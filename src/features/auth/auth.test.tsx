@@ -246,11 +246,11 @@ test('one accessible code input preserves zeroes, filters paste and supports del
   expect(input.props.accessibilityValue.text).toBe('0 of 6 digits entered');
   await act(async () => {});
 });
-test('scaffold uses the Daylight surface and a decorative sun mark', async () => {
+test('scaffold is transparent over the shared field and has a decorative sun mark', async () => {
   const view = render(wrap(<AuthScaffold title="Example" subtitle="Description" mark />, 'dark'));
-  expect(RNStyleSheet.flatten(view.getByTestId('auth-scaffold').props.style).backgroundColor).toBe(
-    createTheme('dark').daylight.colors.background,
-  );
+  expect(
+    RNStyleSheet.flatten(view.getByTestId('auth-scaffold').props.style).backgroundColor,
+  ).toBeUndefined();
   expect(
     view.getByTestId('auth-mark', { includeHiddenElements: true }).props
       .accessibilityElementsHidden,

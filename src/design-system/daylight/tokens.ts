@@ -69,8 +69,8 @@ export const daylightLightColors: DaylightColors = {
   surfaceMuted: '#ECEFF2',
   border: '#E1E6EB',
   textPrimary: '#1D2430',
-  textSecondary: '#55606E',
-  textTertiary: '#606B78',
+  textSecondary: '#535E6C',
+  textTertiary: '#545E6A',
   ink: '#1D2430',
   onInk: '#FFFFFF',
   onInkAccent: '#F2994A',
@@ -78,23 +78,23 @@ export const daylightLightColors: DaylightColors = {
   coachBorder: '#1D2430',
   coachText: '#FFFFFF',
   coachTextSecondary: '#C9D1DA',
-  coachTextTertiary: '#9AA5B1',
+  coachTextTertiary: '#B4BEC9',
   coachActionDisabled: '#3A4350',
   accent: '#F2994A',
   onAccent: '#1D2430',
-  accentStrong: '#A4500F',
+  accentStrong: '#94480E',
   accentSoft: '#FCEBDD',
   dusk: '#3B3F8F',
   duskSoft: '#ECECF7',
   onDusk: '#FFFFFF',
-  success: '#2F7A4F',
+  success: '#286944',
   onSuccess: '#FFFFFF',
   successSoft: '#E7F2EC',
   danger: '#B42318',
   dangerSoft: '#FDECEA',
   // Pro source #AAB3BD (2.12:1 on surface). Founder decision: at least 3:1 on every ground.
-  circleRing: '#808B97',
-  fieldBorder: '#808B97',
+  circleRing: '#6F7983',
+  fieldBorder: '#6F7983',
   track: '#E3E8ED',
   glass: 'rgba(255, 255, 255, 0.78)',
   glassBorder: 'rgba(255, 255, 255, 0.9)',
@@ -109,7 +109,7 @@ export const daylightDarkColors: DaylightColors = {
   textPrimary: '#F1F3F6',
   textSecondary: '#9AA5B1',
   // Pro source says #8A95A2, which measures 4.498:1 on surfaceMuted. One step lighter passes.
-  textTertiary: '#8B96A3',
+  textTertiary: '#929CA9',
   ink: '#F1F3F6',
   onInk: '#12161D',
   onInkAccent: '#A4500F',
@@ -117,7 +117,7 @@ export const daylightDarkColors: DaylightColors = {
   coachBorder: '#3A3226',
   coachText: '#FFFFFF',
   coachTextSecondary: '#C9D1DA',
-  coachTextTertiary: '#9AA5B1',
+  coachTextTertiary: '#B4BEC9',
   coachActionDisabled: '#3A4350',
   accent: '#F2994A',
   onAccent: '#1D2430',
@@ -136,8 +136,8 @@ export const daylightDarkColors: DaylightColors = {
   dangerSoft: '#3A1F1E',
   // Pro source #5C6775. Founder chose #6B7684, which is 2.965:1 on surfaceMuted; one step lighter
   // passes 3:1 on surface, background and surfaceMuted.
-  circleRing: '#6C7785',
-  fieldBorder: '#6C7785',
+  circleRing: '#737E8B',
+  fieldBorder: '#737E8B',
   track: '#2A323E',
   glass: 'rgba(32, 39, 50, 0.72)',
   glassBorder: 'rgba(255, 255, 255, 0.08)',
@@ -298,6 +298,162 @@ export const daylightDarkElevation: DaylightElevation = {
   accentGlow: shadow('#F2994A', 0.4, 12, 6, 6),
 };
 
+/** Which blob colours sit behind the page. Morning 5 AM, afternoon 11 AM, evening 5 PM (the dusk rule). */
+export type DaylightTimeOfDay = 'morning' | 'afternoon' | 'evening';
+
+/** One soft colour blob. `x` and `y` are fractions of the screen; `radius` is a fraction of its width. */
+export type DaylightBlob = {
+  x: number;
+  y: number;
+  radius: number;
+  /** Six-digit hex. */
+  color: string;
+  /** Peak opacity at the centre. It fades to nothing at 70% of the radius. */
+  alpha: number;
+};
+
+/**
+ * RD-M6 "Layered Glass": the page colour field, glass surfaces and Coach gradient. Colours are
+ * measured by `layered.test.ts` against the worst case (every blob stacked at full strength), so a
+ * change here that breaks contrast fails the tests.
+ */
+export type DaylightLayered = {
+  pageBase: string;
+  /** Glass card fill, drawn over a blur. */
+  cardFill: string;
+  cardBorder: string;
+  /** One point line along the top edge of a card. */
+  cardHighlight: string;
+  raisedFill: string;
+  raisedBorder: string;
+  successFill: string;
+  successBorder: string;
+  /** Line between rows inside a glass card. */
+  divider: string;
+  /** Used instead of any blur with Reduce Transparency on, and off iOS. */
+  solidFill: string;
+  /** Fill of a glass bottom sheet. It sits over the live app, so it is more opaque than a card. */
+  sheetFill: string;
+  sheetBorder: string;
+  blurIntensity: number;
+  blurTint: 'light' | 'dark';
+  tabBarFill: string;
+  tabBarBorder: string;
+  /** Selected tab capsule. */
+  tabCapsule: string;
+  /** The ring around the centre orb, the colour of the bar. */
+  orbRing: string;
+  coachGradient: readonly [string, string];
+  /** Soft glow in the top-right corner of the Coach card, away from its label. */
+  coachGlow: string;
+  halo: { color: string; alpha: number };
+  ring: { color: string; alpha: number };
+  mesh: Record<DaylightTimeOfDay, DaylightBlob[]>;
+  shadows: { card: ViewStyle; raised: ViewStyle; coach: ViewStyle; tabBar: ViewStyle };
+};
+
+const orange = 'F2994A';
+const lightLayered: DaylightLayered = {
+  pageBase: '#EDF1F6',
+  cardFill: 'rgba(255, 255, 255, 0.88)',
+  cardBorder: 'rgba(255, 255, 255, 0.85)',
+  cardHighlight: 'rgba(255, 255, 255, 0.9)',
+  raisedFill: 'rgba(255, 255, 255, 0.94)',
+  raisedBorder: 'rgba(255, 255, 255, 0.85)',
+  successFill: 'rgba(236, 248, 242, 0.94)',
+  successBorder: 'rgba(47, 122, 79, 0.18)',
+  divider: 'rgba(29, 36, 48, 0.08)',
+  solidFill: '#FFFFFFE0',
+  sheetFill: 'rgba(255, 255, 255, 0.94)',
+  sheetBorder: 'rgba(255, 255, 255, 0.9)',
+  blurIntensity: 50,
+  blurTint: 'light',
+  tabBarFill: 'rgba(255, 255, 255, 0.82)',
+  tabBarBorder: 'rgba(255, 255, 255, 0.9)',
+  tabCapsule: 'rgba(252, 235, 221, 0.9)',
+  orbRing: 'rgba(255, 255, 255, 0.92)',
+  coachGradient: ['#2D3A57', '#161D2A'],
+  coachGlow: 'rgba(242, 153, 74, 0.05)',
+  halo: { color: orange, alpha: 0.26 },
+  ring: { color: 'FFFFFF', alpha: 0.8 },
+  mesh: {
+    morning: [
+      { x: 0.1, y: 0.05, radius: 0.7, color: orange, alpha: 0.34 },
+      { x: 1, y: 0.16, radius: 0.55, color: '7EAAE1', alpha: 0.25 },
+      { x: 0, y: 0.58, radius: 0.6, color: '6E73C9', alpha: 0.16 },
+      { x: 1, y: 0.97, radius: 0.6, color: orange, alpha: 0.2 },
+    ],
+    afternoon: [
+      { x: 0.1, y: 0.05, radius: 0.65, color: orange, alpha: 0.26 },
+      { x: 1, y: 0.15, radius: 0.6, color: '7EAAE1', alpha: 0.28 },
+      { x: 0, y: 0.58, radius: 0.6, color: '6E73C9', alpha: 0.22 },
+      { x: 1, y: 0.97, radius: 0.6, color: orange, alpha: 0.28 },
+    ],
+    evening: [
+      { x: 0.9, y: 0.05, radius: 0.7, color: '6E73C9', alpha: 0.12 },
+      { x: 0, y: 0.4, radius: 0.55, color: orange, alpha: 0.22 },
+      { x: 1, y: 0.95, radius: 0.65, color: orange, alpha: 0.3 },
+      { x: 0, y: 0.85, radius: 0.55, color: '7EAAE1', alpha: 0.18 },
+    ],
+  },
+  shadows: {
+    card: shadow('#1D2430', 0.2, 18, 12, 4),
+    raised: shadow('#1D2430', 0.16, 10, 6, 3),
+    coach: shadow('#141C2E', 0.45, 22, 18, 10),
+    tabBar: shadow('#1D2430', 0.22, 18, 12, 8),
+  },
+};
+const darkLayered: DaylightLayered = {
+  pageBase: '#0B0F15',
+  cardFill: 'rgba(11, 15, 21, 0.76)',
+  cardBorder: 'rgba(255, 255, 255, 0.24)',
+  cardHighlight: 'rgba(255, 255, 255, 0.3)',
+  raisedFill: 'rgba(38, 47, 62, 0.82)',
+  raisedBorder: 'rgba(255, 255, 255, 0.28)',
+  successFill: 'rgba(24, 40, 32, 0.86)',
+  successBorder: 'rgba(95, 194, 138, 0.28)',
+  divider: 'rgba(255, 255, 255, 0.09)',
+  solidFill: '#1B2330F2',
+  sheetFill: 'rgba(14, 19, 27, 0.92)',
+  sheetBorder: 'rgba(255, 255, 255, 0.26)',
+  blurIntensity: 40,
+  blurTint: 'dark',
+  tabBarFill: 'rgba(27, 35, 48, 0.7)',
+  tabBarBorder: 'rgba(255, 255, 255, 0.16)',
+  tabCapsule: 'rgba(242, 153, 74, 0.18)',
+  orbRing: 'rgba(27, 35, 48, 0.9)',
+  coachGradient: ['#232C3B', '#141A24'],
+  coachGlow: 'rgba(242, 153, 74, 0.08)',
+  halo: { color: orange, alpha: 0.2 },
+  ring: { color: 'FFFFFF', alpha: 0.2 },
+  mesh: {
+    morning: [
+      { x: 0.1, y: 0.05, radius: 0.7, color: orange, alpha: 0.18 },
+      { x: 1, y: 0.17, radius: 0.55, color: '6E73C9', alpha: 0.3 },
+      { x: 0, y: 0.6, radius: 0.6, color: '3B6FA8', alpha: 0.2 },
+      { x: 1, y: 0.97, radius: 0.6, color: orange, alpha: 0.16 },
+    ],
+    afternoon: [
+      { x: 0.1, y: 0.05, radius: 0.65, color: orange, alpha: 0.16 },
+      { x: 1, y: 0.17, radius: 0.6, color: '6E73C9', alpha: 0.34 },
+      { x: 0, y: 0.6, radius: 0.6, color: '3B6FA8', alpha: 0.22 },
+      { x: 1, y: 0.97, radius: 0.6, color: orange, alpha: 0.16 },
+    ],
+    evening: [
+      { x: 0.9, y: 0.05, radius: 0.7, color: '6E73C9', alpha: 0.26 },
+      { x: 0, y: 0.45, radius: 0.55, color: orange, alpha: 0.14 },
+      { x: 1, y: 0.95, radius: 0.65, color: orange, alpha: 0.16 },
+      { x: 0, y: 0.85, radius: 0.55, color: '3B6FA8', alpha: 0.18 },
+    ],
+  },
+  shadows: {
+    card: shadow('#000000', 0.55, 18, 12, 4),
+    raised: shadow('#000000', 0.4, 10, 6, 3),
+    coach: shadow('#000000', 0.6, 22, 18, 10),
+    tabBar: shadow('#000000', 0.5, 18, 12, 8),
+  },
+};
+
 export type DaylightTokens = {
   mode: DaylightMode;
   colors: DaylightColors;
@@ -306,6 +462,7 @@ export type DaylightTokens = {
   radii: typeof daylightRadii;
   sizes: typeof daylightSizes;
   elevation: DaylightElevation;
+  layered: DaylightLayered;
 };
 
 const lightTokens: DaylightTokens = {
@@ -316,16 +473,25 @@ const lightTokens: DaylightTokens = {
   radii: daylightRadii,
   sizes: daylightSizes,
   elevation: daylightLightElevation,
+  layered: lightLayered,
 };
 const darkTokens: DaylightTokens = {
   ...lightTokens,
   mode: 'dark',
   colors: daylightDarkColors,
   elevation: daylightDarkElevation,
+  layered: darkLayered,
 };
 
 export function getDaylightTokens(mode: DaylightMode): DaylightTokens {
   return mode === 'dark' ? darkTokens : lightTokens;
+}
+
+/** Hour a part of the day starts, for the glass background (the 5 PM rule is the dusk rule). */
+export function daylightTimeOfDay(minutesAfterMidnight: number): DaylightTimeOfDay {
+  if (minutesAfterMidnight >= daylightArcDuskStartMinutes || minutesAfterMidnight < 5 * 60)
+    return 'evening';
+  return minutesAfterMidnight >= 11 * 60 ? 'afternoon' : 'morning';
 }
 
 /** The sun arc is accent until this hour, then dusk (spec: "Time-of-day accent"). */

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { type ReactNode } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 
 import { useTheme } from '@/design-system/theme';
@@ -6,6 +6,7 @@ import { useTheme } from '@/design-system/theme';
 import { Icon } from '../icons';
 import { DayPressable } from './DayPressable';
 import { DayText } from './DayText';
+import { useGlassBlur } from './GlassCard';
 
 export type ScreenHeaderProps = {
   /** For example "Wednesday, Dec 16". Leave out for a title-only header (Plan, Focus, Review). */
@@ -24,6 +25,15 @@ export type ScreenHeaderProps = {
   initial: string;
   onProfilePress?: () => void;
   testID?: string;
+  /** Layered Glass: glass bell and a larger greeting. Wording is unchanged. */
+  glass?: boolean;
+  /** Sits right after the title and wraps below it when the text is large (Plan's date chip). */
+  titleAccessory?: ReactNode;
+  /**
+   * Do not draw the title (the tab bar already names the screen). It stays in the screen for
+   * VoiceOver as the heading, so the screen is still announced and reachable by heading.
+   */
+  hideTitle?: boolean;
 };
 
 /**
@@ -41,9 +51,15 @@ export function ScreenHeader({
   initial,
   onProfilePress,
   testID,
+  glass = false,
+  titleAccessory,
+  hideTitle = false,
 }: ScreenHeaderProps) {
   const { daylight } = useTheme();
-  const { colors, sizes } = daylight;
+  const { colors, sizes, layered } = daylight;
+  const blur = useGlassBlur();
+  const bellFill = glass ? (blur ? layered.cardFill : layered.solidFill) : colors.surface;
+  const bellBorder = glass ? layered.cardBorder : colors.fieldBorder;
   const { fontScale } = useWindowDimensions();
   // With very large text the bell and avatar sit on their own row so the title gets the full width.
   const stacked = fontScale > 1.4;
@@ -59,7 +75,8 @@ export function ScreenHeader({
       testID={testID}
       style={{
         flexDirection: stacked ? 'column-reverse' : 'row',
-        alignItems: stacked ? 'stretch' : 'flex-start',
+        // Title-only headers centre the title, the date control, the bell and the avatar on one line.
+        alignItems: stacked ? 'stretch' : dateText || statusText ? 'flex-start' : 'center',
         justifyContent: 'space-between',
         gap: 10,
       }}
@@ -86,21 +103,32 @@ export function ScreenHeader({
             ) : null}
           </View>
         ) : null}
-        <DayText variant="title" accessibilityRole="header">
-          {greeting}
-        </DayText>
+        <View
+          style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 }}
+        >
+          <DayText
+            variant="title"
+            accessibilityRole="header"
+            style={[
+              hideTitle
+                ? { position: 'absolute', width: 1, height: 1, overflow: 'hidden' }
+                : { flexShrink: 1 },
+              glass ? { fontSize: 32, lineHeight: 35, letterSpacing: -0.96 } : null,
+            ]}
+          >
+            {greeting}
+          </DayText>
+          {titleAccessory}
+        </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, alignSelf: stacked ? 'flex-end' : 'auto' }}>
         <DayPressable
           accessibilityRole="button"
           accessibilityLabel={bellLabel}
           onPress={onBellPress}
-          style={[
-            round,
-            { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-          ]}
+          style={[round, { borderWidth: 1, borderColor: bellBorder, backgroundColor: bellFill }]}
         >
-          <Icon name="bell" size={19} />
+          <Icon name="bell" size={20} />
           {hasUnread ? (
             <View
               accessibilityElementsHidden
@@ -114,7 +142,7 @@ export function ScreenHeader({
                 height: 10,
                 borderRadius: 5,
                 borderWidth: 2,
-                borderColor: colors.surface,
+                borderColor: bellFill,
                 backgroundColor: colors.accent,
               }}
             />
@@ -130,6 +158,9 @@ export function ScreenHeader({
             variant="headline"
             color="onDusk"
             maxFontSizeMultiplier={1.2}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.6}
             style={{ fontSize: 16 }}
           >
             {initial}

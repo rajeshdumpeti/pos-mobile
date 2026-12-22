@@ -46,6 +46,7 @@ export function VoiceSheet({
     <BottomSheet
       visible={visible}
       accessibilityLabel={voiceCopy.sheetLabel}
+      glass
       onRequestClose={cancellable ? close : undefined}
     >
       {state.phase === 'consent' && (

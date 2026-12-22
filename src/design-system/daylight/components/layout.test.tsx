@@ -4,6 +4,12 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { daylightModes, renderDaylight, tokensFor } from '../testSupport';
+
+let mockFontScale = 2;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),
+}));
 import { EmptyState } from './EmptyState';
 import { ListGroup, ListRow } from './ListRow';
 import { ProgressBar } from './ProgressBar';
@@ -50,6 +56,40 @@ describe.each(daylightModes)('ScreenHeader, %s', (mode) => {
         style(n as never)?.width === 7,
     );
     expect(dots).toHaveLength(1);
+  });
+
+  test('RD-M7: a title-only header centres the title, bell and avatar on one line', () => {
+    // Jest's default text scale (2) stacks the header; use normal text for the one-row layout.
+    mockFontScale = 1;
+    const view = renderDaylight(header({ dateText: undefined, greeting: 'Plan' }), mode);
+    const row = view.UNSAFE_root.findAll(
+      (n) => typeof n.type === 'string' && style(n as never)?.justifyContent === 'space-between',
+    )[0]!;
+    expect(style(row as never)?.alignItems).toBe('center');
+    // With a date above the greeting (Today) the controls stay top-aligned.
+    const today = renderDaylight(header(), mode);
+    const todayRow = today.UNSAFE_root.findAll(
+      (n) => typeof n.type === 'string' && style(n as never)?.justifyContent === 'space-between',
+    )[0]!;
+    expect(style(todayRow as never)?.alignItems).toBe('flex-start');
+    mockFontScale = 2;
+  });
+
+  test('RD-M7: a hidden title is not drawn but stays the heading for VoiceOver', () => {
+    const view = renderDaylight(
+      header({ dateText: undefined, greeting: 'Plan', hideTitle: true }),
+      mode,
+    );
+    const title = view.getByRole('header', { name: 'Plan' });
+    const flat = style(title as never);
+    expect([flat?.position, flat?.width, flat?.height]).toEqual(['absolute', 1, 1]);
+  });
+
+  test('RD-M7: the bell and avatar have the same outer size', () => {
+    const view = renderDaylight(header(), mode);
+    const bell = style(view.getByRole('button', { name: 'Open Notifications, 2 unread' }) as never);
+    const avatar = style(view.getByRole('button', { name: 'Open Profile' }) as never);
+    expect([bell?.width, bell?.height]).toEqual([avatar?.width, avatar?.height]);
   });
 
   test('the bell and avatar are labelled 44 pt round buttons', () => {

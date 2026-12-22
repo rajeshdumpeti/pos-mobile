@@ -1,5 +1,10 @@
+import { ModalGlassField } from '@/design-system/daylight';
 import { ConnectedForgotPasswordScreen } from '@/features/auth/screens/ForgotPasswordScreen';
 
 export default function Route() {
-  return <ConnectedForgotPasswordScreen />;
+  return (
+    <ModalGlassField>
+      <ConnectedForgotPasswordScreen />
+    </ModalGlassField>
+  );
 }

@@ -96,7 +96,7 @@ describe.each(daylightModes)('FloatingTabBar, %s', (mode) => {
     expect(view.getByTestId('blur-view').props.tint).toBe(mode);
     const layer = view.getByTestId('floating-tab-bar-glass');
     const flat = Object.assign({}, ...[layer.props.style].flat(2));
-    expect(flat.borderColor).toBe(colors.glassBorder);
+    expect(flat.borderColor).toBe(tokensFor(mode).layered.tabBarBorder);
   });
 
   test('Reduce Transparency swaps glass for a solid surface with no blur', () => {
@@ -107,7 +107,7 @@ describe.each(daylightModes)('FloatingTabBar, %s', (mode) => {
     );
     const layer = view.getByTestId('floating-tab-bar-solid');
     const flat = Object.assign({}, ...[layer.props.style].flat(2));
-    expect(flat.backgroundColor).toBe(colors.surface);
+    expect(flat.backgroundColor).toBe(tokensFor(mode).layered.solidFill);
     expect(flat.borderColor).toBe(colors.border);
     expect(view.queryByTestId('blur-view')).toBeNull();
     expect(view.queryByTestId('floating-tab-bar-glass')).toBeNull();

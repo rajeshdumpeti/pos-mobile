@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, type Ref } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/design-system/theme';
 
@@ -46,6 +47,8 @@ export type CoachCardProps = {
   /** Source line at the right, for example "From your plan". Omit to hide. */
   sourceLine?: string;
   testID?: string;
+  /** Layered Glass look (gradient, corner glow). Layout and wording are unchanged. */
+  glass?: boolean;
 };
 
 type Shown = Pick<CoachCardProps, 'label' | 'headline' | 'reason' | 'actionLabel'>;
@@ -80,6 +83,7 @@ export function CoachCard({
   onNotNow,
   sourceLine,
   testID,
+  glass = false,
 }: CoachCardProps) {
   const { daylight } = useTheme();
   const { colors, radii, sizes } = daylight;
@@ -114,20 +118,8 @@ export function CoachCard({
 
   const animated = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
-  return (
-    <View
-      testID={testID}
-      style={{
-        gap: 9,
-        paddingVertical: 16,
-        paddingHorizontal: 18,
-        borderRadius: radii.coach,
-        borderWidth: 1,
-        borderColor: colors.coachBorder,
-        backgroundColor: colors.coach,
-        ...daylight.elevation.coach,
-      }}
-    >
+  const body = (
+    <>
       <Animated.View style={[{ gap: 9 }, animated]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Icon name="sun" size={17} strokeWidth={2} color="accent" />
@@ -135,7 +127,7 @@ export function CoachCard({
             variant="overline"
             color="accent"
             accessibilityRole="header"
-            style={{ flexShrink: 1 }}
+            style={{ flexShrink: 1, textTransform: 'uppercase' }}
           >
             {shown.label}
           </DayText>
@@ -256,6 +248,78 @@ export function CoachCard({
           </DayText>
         ) : null}
       </View>
+    </>
+  );
+  if (!glass) {
+    return (
+      <View
+        testID={testID}
+        style={{
+          gap: 9,
+          paddingVertical: 16,
+          paddingHorizontal: 18,
+          borderRadius: radii.coach,
+          borderWidth: 1,
+          borderColor: colors.coachBorder,
+          backgroundColor: colors.coach,
+          ...daylight.elevation.coach,
+        }}
+      >
+        {body}
+      </View>
+    );
+  }
+  // Layered Glass: a navy gradient and a soft glow in the corner away from the label.
+  const { layered } = daylight;
+  const radius = 30;
+  return (
+    <View
+      testID={testID}
+      style={{
+        borderRadius: radius,
+        backgroundColor: layered.coachGradient[1],
+        ...layered.shadows.coach,
+      }}
+    >
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            borderRadius: radius,
+            overflow: 'hidden',
+            borderWidth: 1,
+            borderColor: 'rgba(255,255,255,0.2)',
+          },
+        ]}
+      >
+        <Svg width="100%" height="100%" preserveAspectRatio="none">
+          <Defs>
+            <LinearGradient id="coach-fill" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset={0} stopColor={layered.coachGradient[0]} />
+              <Stop offset={1} stopColor={layered.coachGradient[1]} />
+            </LinearGradient>
+            <RadialGradient id="coach-glow" cx="100%" cy="0%" rx="70%" ry="90%" fx="100%" fy="0%">
+              <Stop
+                offset={0}
+                stopColor="#F2994A"
+                stopOpacity={coachGlowAlpha(layered.coachGlow)}
+              />
+              <Stop offset={1} stopColor="#F2994A" stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#coach-fill)" />
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#coach-glow)" />
+        </Svg>
+      </View>
+      <View style={{ gap: 9, paddingVertical: 18, paddingHorizontal: 20 }}>{body}</View>
     </View>
   );
+}
+
+function coachGlowAlpha(rgba: string) {
+  const match = /rgba\([^)]*,\s*([0-9.]+)\)/.exec(rgba);
+  return match ? Number(match[1]) : 0.1;
 }

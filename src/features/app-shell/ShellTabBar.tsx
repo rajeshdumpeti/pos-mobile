@@ -13,7 +13,7 @@ export function ShellTabBar({ state, descriptors, navigation }: BottomTabBarProp
   const insets = useSafeAreaInsets(),
     chrome = floatingChromeLayout(insets.bottom),
     open = useShellDestination(),
-    { colors, sizes } = useTheme().daylight;
+    { colors, layered } = useTheme().daylight;
   const tabs = state.routes.map((route) => ({
     key: route.key,
     label: descriptors[route.key]?.options.title ?? route.name,
@@ -39,16 +39,20 @@ export function ShellTabBar({ state, descriptors, navigation }: BottomTabBarProp
           accessibilityLabel="Open Quick Log"
           onPress={() => open(routes.app.quickLog)}
           style={({ pressed }) => ({
-            width: sizes.minTouchTarget,
-            height: sizes.minTouchTarget,
-            borderRadius: sizes.minTouchTarget / 2,
+            // The raised orb: 58 pt, lifted 14 pt, with a 5 pt ring in the bar's colour.
+            width: 58 + 10,
+            height: 58 + 10,
+            borderRadius: (58 + 10) / 2,
+            borderWidth: 5,
+            borderColor: layered.orbRing,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: colors.accentSoft,
+            backgroundColor: colors.accent,
+            transform: [{ translateY: -14 }],
             opacity: pressed ? 0.86 : 1,
           })}
         >
-          <Icon name="grid" size={22} color="accentStrong" />
+          <Icon name="grid" size={24} color="onAccent" />
         </DayPressable>
       }
     />

@@ -6,6 +6,7 @@ import { useTheme } from '@/design-system/theme';
 import type { DaylightIconName } from '../icons';
 import { Button } from './Button';
 import { DayText } from './DayText';
+import { GlassCard } from './GlassCard';
 import { SunArcMark } from './SunArcMark';
 
 export type EmptyStateAction = {
@@ -31,6 +32,8 @@ export type EmptyStateProps = {
   primaryAction?: EmptyStateAction;
   secondaryAction?: EmptyStateAction;
   testID?: string;
+  /** Layered Glass: drawn on a frosted card. Wording is unchanged. */
+  glass?: boolean;
 };
 
 /** Nothing here yet: the sun set low on the right, a title and one line of explanation. */
@@ -44,23 +47,18 @@ export function EmptyState({
   primaryAction,
   secondaryAction,
   testID,
+  glass = false,
 }: EmptyStateProps) {
   const { daylight } = useTheme();
   const { colors, radii, spacing } = daylight;
-  return (
-    <View
-      testID={testID}
-      style={{
-        alignItems: 'center',
-        gap: spacing.sm,
-        paddingVertical: spacing.xl + 4,
-        paddingHorizontal: spacing.xxl,
-        borderRadius: radii.card,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.surface,
-      }}
-    >
+  const layout = {
+    alignItems: 'center' as const,
+    gap: spacing.sm,
+    paddingVertical: spacing.xl + 4,
+    paddingHorizontal: spacing.xxl,
+  };
+  const content = (
+    <>
       <SunArcMark />
       {eyebrow ? (
         <DayText
@@ -121,6 +119,27 @@ export function EmptyState({
           style={{ marginTop: spacing.xs }}
         />
       ) : null}
+    </>
+  );
+  if (glass) {
+    return (
+      <GlassCard testID={testID} radius={radii.card + 4} style={layout}>
+        {content}
+      </GlassCard>
+    );
+  }
+  return (
+    <View
+      testID={testID}
+      style={{
+        ...layout,
+        borderRadius: radii.card,
+        borderWidth: 1,
+        borderColor: colors.border,
+        backgroundColor: colors.surface,
+      }}
+    >
+      {content}
     </View>
   );
 }

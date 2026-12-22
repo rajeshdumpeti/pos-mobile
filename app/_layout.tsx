@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { Stack } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 
-import { LaunchOverlay, useDaylightFonts } from '@/design-system/daylight';
+import { GlassFieldProvider, LaunchOverlay, useDaylightFonts } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { AppProviders } from '@/providers/AppProviders';
 import { PasswordResetLinkIngress } from '@/features/auth/integration';
@@ -12,6 +11,13 @@ import { PasswordResetLinkIngress } from '@/features/auth/integration';
 // Keep the native splash up until the fonts are ready; the launch overlay then takes over from
 // the same first frame. Best effort: a failure here must never block the app.
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+// The navigator paints its own background (light grey by default). Make it clear so the shared
+// colour field drawn behind it shows through every screen.
+const clearNavigationTheme = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, background: 'transparent', card: 'transparent' },
+};
 
 function ThemedRootNavigator() {
   const theme = useTheme(),
@@ -21,18 +27,20 @@ function ThemedRootNavigator() {
     if (fontsReady) SplashScreen.hideAsync().catch(() => undefined);
   }, [fontsReady]);
   return (
-    <View style={{ flex: 1 }}>
+    <GlassFieldProvider>
       <PasswordResetLinkIngress />
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(onboarding)" />
-        <Stack.Screen name="(app)" />
-        <Stack.Screen name="+not-found" />
-      </Stack>
+      <ThemeProvider value={clearNavigationTheme}>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(onboarding)" />
+          <Stack.Screen name="(app)" />
+          <Stack.Screen name="+not-found" />
+        </Stack>
+      </ThemeProvider>
       {launching ? <LaunchOverlay ready={fontsReady} onDone={() => setLaunching(false)} /> : null}
-    </View>
+    </GlassFieldProvider>
   );
 }
 

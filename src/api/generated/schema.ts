@@ -1856,6 +1856,12 @@ export interface components {
       /** Items */
       items: components['schemas']['UpNextItemResponse'][];
       action: components['schemas']['ActionIdentifier'];
+      /**
+       * Hidden Count
+       * @description How many more upcoming scheduled items today did not fit in the four shown.
+       * @default 0
+       */
+      hidden_count: number;
     };
     /** UpdatePlanItemRequest */
     UpdatePlanItemRequest: {

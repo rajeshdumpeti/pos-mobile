@@ -2,8 +2,6 @@ import React, { type ReactNode } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useTheme } from '@/design-system/theme';
-
 import { DayText } from './DayText';
 import { SunArcMark } from './SunArcMark';
 
@@ -28,13 +26,8 @@ export function RestoringScreen({
   children,
   testID,
 }: RestoringScreenProps) {
-  const { daylight } = useTheme();
   return (
-    <SafeAreaView
-      edges={['top', 'bottom']}
-      testID={testID}
-      style={{ flex: 1, backgroundColor: daylight.colors.background }}
-    >
+    <SafeAreaView edges={['top', 'bottom']} testID={testID} style={{ flex: 1 }}>
       <View
         accessible
         accessibilityRole="progressbar"

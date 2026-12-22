@@ -12,7 +12,10 @@ let mockData: PlanDateResource | undefined,
   mockError: Error | null = null,
   mockMore = false,
   mockOffline = false;
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ selectedDate: '2026-10-02' }) }));
+let mockSelectedDate = '2026-10-02';
+jest.mock('expo-router', () => ({
+  useLocalSearchParams: () => ({ selectedDate: mockSelectedDate }),
+}));
 jest.mock('./usePlanDate', () => ({
   usePlanDate: () => ({
     data: mockData,
@@ -33,7 +36,9 @@ jest.mock('@/features/today/usePlanAction', () => ({ usePlanAction: () => mockOp
 jest.mock('@/features/today/useReturnFocus', () => ({ useReturnFocus: () => jest.fn() }));
 jest.mock('@/features/today/motion', () => ({ useReducedMotion: () => ({ reduced: true }) }));
 jest.mock('@/features/today/NativePicker', () => ({ NativePicker: () => null }));
-jest.mock('@/features/app-shell/ShellHeader', () => ({ ShellHeader: () => null }));
+jest.mock('@/features/app-shell/ShellHeader', () => ({
+  ShellHeader: ({ titleAccessory }: { titleAccessory?: React.ReactNode }) => titleAccessory ?? null,
+}));
 const mockVoiceOpen = jest.fn();
 let mockVoiceEnabled = false;
 jest.mock('@/features/voice/availability', () => ({
@@ -63,6 +68,7 @@ beforeEach(() => {
   mockMore = false;
   mockOffline = false;
   mockVoiceEnabled = false;
+  mockSelectedDate = '2026-10-02';
 });
 test.each(['light', 'dark'] as const)(
   'empty %s state, summary null and supported creation',
@@ -173,4 +179,40 @@ test('the mic is absent unless voice is available, and then opens for the select
   expect(view.getByRole('button', { name: 'Add plan item' })).toBeTruthy();
   fireEvent.press(view.getByRole('button', { name: 'Add by voice' }));
   expect(mockVoiceOpen).toHaveBeenCalledWith('plan', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
+});
+
+test('RD-M7: a compact date chip follows the title, and Today shows only away from today', () => {
+  const view = screen();
+  // The chip keeps its spoken name and shows the short date without the year.
+  const chip = view.getByRole('button', { name: 'Choose Plan date, 2026-10-02' });
+  expect(chip).toBeTruthy();
+  expect(view.queryByText(/2026/)).toBeNull();
+  // Away from today (the fixture date is in the past): the small Today button is there.
+  expect(view.getByRole('button', { name: 'Today' })).toBeTruthy();
+  view.unmount();
+  // On today it is gone.
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  mockSelectedDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const onToday = screen();
+  expect(onToday.queryByRole('button', { name: 'Today' })).toBeNull();
+});
+
+test('RD-M7: the Plan Insight label is drawn in capitals without changing its words', () => {
+  const view = screen();
+  const label = view.getByText('Plan Insight');
+  const flat = Object.assign({}, ...[label.props.style].flat(3).filter(Boolean));
+  expect(flat.textTransform).toBe('uppercase');
+});
+
+test('RD-M7: the date stepper moves one day each way and keeps the date button', () => {
+  const view = screen();
+  fireEvent.press(view.getByRole('button', { name: 'Next day' }));
+  expect(view.getByRole('button', { name: 'Choose Plan date, 2026-10-03' })).toBeTruthy();
+  fireEvent.press(view.getByRole('button', { name: 'Previous day' }));
+  fireEvent.press(view.getByRole('button', { name: 'Previous day' }));
+  expect(view.getByRole('button', { name: 'Choose Plan date, 2026-10-01' })).toBeTruthy();
+  // The week strip keeps its own arrows, under different names.
+  expect(view.getByRole('button', { name: 'Previous calendar day' })).toBeTruthy();
+  expect(view.getByRole('button', { name: 'Next calendar day' })).toBeTruthy();
 });

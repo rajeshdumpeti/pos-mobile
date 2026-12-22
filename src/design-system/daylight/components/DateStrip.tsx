@@ -82,8 +82,9 @@ export function DateStrip({
               onPress={() => onSelect(day.key)}
               style={({ pressed }) => ({
                 minWidth: 50,
-                minHeight: 64,
-                paddingTop: 8,
+                minHeight: 56,
+                paddingTop: 6,
+                paddingBottom: 3,
                 paddingHorizontal: 6,
                 borderRadius: 20,
                 alignItems: 'center',
@@ -108,10 +109,10 @@ export function DateStrip({
               </DayText>
               <View
                 style={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: 3,
-                  marginTop: 2,
+                  width: 4,
+                  height: 4,
+                  borderRadius: 2,
+                  marginTop: 1,
                   backgroundColor: day.hasItems ? colors.accent : 'transparent',
                 }}
               />

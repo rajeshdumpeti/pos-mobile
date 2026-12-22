@@ -12,6 +12,7 @@ import type { DaylightColorToken } from '../tokens';
 import { CompletionCircle } from './CompletionCircle';
 import { DayPressable } from './DayPressable';
 import { DayText } from './DayText';
+import { GlassCard } from './GlassCard';
 
 export type PlanRowWhen = 'now' | 'next' | 'later';
 
@@ -45,6 +46,10 @@ export type PlanRowProps = {
   /** Draw the hairline under the row. Default true. */
   divider?: boolean;
   testID?: string;
+  /** Layered Glass: the row sits inside a glass card (side padding, soft divider). */
+  glass?: boolean;
+  /** Layered Glass: the lifted row (the NOW row). */
+  raised?: boolean;
 };
 
 const defaultWhenLabels: Record<PlanRowWhen, string> = { now: 'NOW', next: 'NEXT', later: 'LATER' };
@@ -73,9 +78,11 @@ export function PlanRow({
   pressableRef,
   divider = true,
   testID,
+  glass = false,
+  raised = false,
 }: PlanRowProps) {
   const { daylight } = useTheme();
-  const { colors, radii, sizes } = daylight;
+  const { colors, radii, sizes, layered } = daylight;
   const reduced = useReducedMotion();
   const glow = useSharedValue(0);
 
@@ -133,7 +140,7 @@ export function PlanRow({
     minHeight: sizes.minTouchTarget,
   };
 
-  return (
+  const row = (
     <View
       testID={testID}
       style={{
@@ -141,8 +148,9 @@ export function PlanRow({
         alignItems: 'center',
         gap: 6,
         paddingVertical: 4,
-        borderBottomWidth: divider ? 1 : 0,
-        borderBottomColor: colors.border,
+        paddingHorizontal: glass ? 14 : 0,
+        borderBottomWidth: divider && !raised ? 1 : 0,
+        borderBottomColor: glass ? layered.divider : colors.border,
       }}
     >
       <Animated.View
@@ -185,5 +193,12 @@ export function PlanRow({
         </View>
       )}
     </View>
+  );
+  return raised ? (
+    <GlassCard variant="raised" radius={21} testID="plan-row-raised">
+      {row}
+    </GlassCard>
+  ) : (
+    row
   );
 }

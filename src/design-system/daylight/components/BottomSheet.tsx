@@ -12,7 +12,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BlurView } from 'expo-blur';
+
 import { useTheme } from '@/design-system/theme';
+
+import { useGlassBlur } from './GlassCard';
 
 export type BottomSheetProps = {
   visible: boolean;
@@ -25,6 +29,8 @@ export type BottomSheetProps = {
   onDismiss?: () => void;
   children: ReactNode;
   testID?: string;
+  /** A frosted sheet over the screen. Reduce Transparency and non-iOS fall back to solid `surface`. */
+  glass?: boolean;
 };
 
 /**
@@ -39,9 +45,13 @@ export function BottomSheet({
   onDismiss,
   children,
   testID,
+  glass = false,
 }: BottomSheetProps) {
   const theme = useTheme();
   const { colors: day, radii: dayRadii, elevation } = theme.daylight;
+  const { layered } = theme.daylight;
+  const blur = useGlassBlur();
+  const frosted = glass && blur;
   const insets = useSafeAreaInsets();
   // A percentage has nothing to resolve against inside the keyboard-avoiding wrapper, so the
   // sheet could grow past the screen and clip its last button. Use the window height instead.
@@ -85,7 +95,7 @@ export function BottomSheet({
             accessibilityLabel={accessibilityLabel}
             style={{
               maxHeight: Math.round(windowHeight * 0.92),
-              backgroundColor: day.surface,
+              backgroundColor: frosted ? layered.sheetFill : day.surface,
               borderTopLeftRadius: dayRadii.sheet,
               borderTopRightRadius: dayRadii.sheet,
               paddingTop: theme.daylight.spacing.md,
@@ -94,6 +104,31 @@ export function BottomSheet({
               ...elevation.sheet,
             }}
           >
+            {frosted ? (
+              <View
+                pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                testID="bottom-sheet-blur"
+                style={[
+                  StyleSheet.absoluteFill,
+                  {
+                    borderTopLeftRadius: dayRadii.sheet,
+                    borderTopRightRadius: dayRadii.sheet,
+                    overflow: 'hidden',
+                    borderWidth: 1,
+                    borderBottomWidth: 0,
+                    borderColor: layered.sheetBorder,
+                  },
+                ]}
+              >
+                <BlurView
+                  intensity={layered.blurIntensity}
+                  tint={layered.blurTint}
+                  style={StyleSheet.absoluteFill}
+                />
+              </View>
+            ) : null}
             <View
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
