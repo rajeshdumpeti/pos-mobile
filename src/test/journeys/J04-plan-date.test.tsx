@@ -42,9 +42,10 @@ test('J4: choose another day on Plan and add an item to that day', async () => {
 
   // Add to the selected day: the form opens on that date.
   fireEvent.press(screen.getByRole('button', { name: 'Add plan item' }));
-  expect(await screen.findByRole('header', { name: 'Create plan item' })).toBeTruthy();
-  fireEvent.changeText(screen.getByLabelText('Title'), 'Plan the trip');
-  fireEvent.press(screen.getByRole('button', { name: 'Create plan item' }));
+  expect(await screen.findByRole('header', { name: 'New item' })).toBeTruthy();
+  fireEvent.changeText(screen.getByLabelText('What do you want to do?'), 'Plan the trip');
+  // The button names the chosen day (tomorrow or yesterday here).
+  fireEvent.press(screen.getByRole('button', { name: /^Add to / }));
 
   // Back on Plan, still on that day, with the new item listed.
   expect(

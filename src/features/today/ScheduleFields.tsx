@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Keyboard, View, findNodeHandle } from 'react-native';
-import { Button, CheckRow, DayPressable, DayText, Icon } from '@/design-system/daylight';
+import { Button, DayPressable, DayText, GlassCard, SwitchRow } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { NativePicker } from './NativePicker';
 import {
@@ -21,8 +21,8 @@ export function ScheduleFields({
   onChange,
   openRequest,
   onPicked,
-  layout = 'rows',
-  trailingChip,
+  header,
+  footer,
 }: {
   draft: PlanDraft;
   disabled: boolean;
@@ -32,10 +32,10 @@ export function ScheduleFields({
   openRequest?: { field: 'date' | 'start'; nonce: number };
   /** Called after a picker is confirmed, even when the chosen value did not change. */
   onPicked?: (field: 'date' | 'start' | 'end' | 'endDate') => void;
-  /** "rows" is the form's list; "chips" is the compact pill layout of the Voice review card. */
-  layout?: 'rows' | 'chips';
-  /** Chips layout only: another chip that joins the wrapping row (the Voice card's Priority). */
-  trailingChip?: ReactNode;
+  /** Rows drawn at the top of the same card, above Date (the Voice card's Title). */
+  header?: ReactNode;
+  /** Rows drawn at the bottom of the same card, under Ends (the Voice card's Priority). */
+  footer?: ReactNode;
 }) {
   const theme = useTheme(),
     [field, setField] = useState<Field>(),
@@ -79,89 +79,52 @@ export function ScheduleFields({
       setChoices({ field: name, values });
     } else onChange({ [name]: values[0] });
   };
-  const row = (name: Field, label: string, value: string) => {
-    const press = () => {
-      Keyboard.dismiss();
-      origin.current = rows.current[name] ?? null;
-      setField(name);
-    };
-    const hint =
-      name === 'date' || name === 'endDate' ? 'Opens the calendar' : 'Opens the time picker';
-    const ref = (node: View | null) => {
-      rows.current[name] = node;
-    };
-    if (layout === 'chips')
-      return (
-        <DayPressable
-          ref={ref}
-          key={name}
-          accessibilityRole="button"
-          accessibilityLabel={`${label}, ${value}`}
-          accessibilityHint={hint}
-          accessibilityState={{ disabled }}
-          disabled={disabled || !validZone}
-          onPress={press}
-          hitSlop={{ top: 4, bottom: 4 }}
-          style={({ pressed }) => ({
-            minHeight: 36,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-            paddingHorizontal: 12,
-            borderRadius: 999,
-            borderWidth: 1,
-            borderColor: theme.daylight.colors.border,
-            backgroundColor: theme.daylight.colors.surface,
-            opacity: pressed ? 0.7 : disabled ? 0.55 : 1,
-          })}
-        >
-          <Icon
-            name={name === 'date' || name === 'endDate' ? 'cal' : 'clock'}
-            size={16}
-            color="textSecondary"
-          />
-          <DayText variant="label">{value}</DayText>
-        </DayPressable>
-      );
-    return (
-      <DayPressable
-        ref={ref}
-        key={name}
-        accessibilityRole="button"
-        accessibilityLabel={`${label}, ${value}`}
-        accessibilityHint={hint}
-        accessibilityState={{ disabled }}
-        disabled={disabled || !validZone}
-        onPress={press}
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          minHeight: 56,
-          paddingVertical: 8,
-          opacity: pressed ? 0.7 : disabled ? 0.55 : 1,
-        })}
+  const row = (name: Field, label: string, value: string) => (
+    <DayPressable
+      ref={(node: View | null) => {
+        rows.current[name] = node;
+      }}
+      key={name}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${value}`}
+      accessibilityHint={
+        name === 'date' || name === 'endDate' ? 'Opens the calendar' : 'Opens the time picker'
+      }
+      accessibilityState={{ disabled }}
+      disabled={disabled || !validZone}
+      onPress={() => {
+        Keyboard.dismiss();
+        origin.current = rows.current[name] ?? null;
+        setField(name);
+      }}
+      style={({ pressed }) => ({
+        minHeight: 58,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        opacity: pressed ? 0.7 : disabled ? 0.55 : 1,
+      })}
+    >
+      <DayText variant="label" style={{ fontSize: 16, lineHeight: 21, flexShrink: 1 }}>
+        {label}
+      </DayText>
+      <View
+        style={{
+          minHeight: 44,
+          maxWidth: '62%',
+          justifyContent: 'center',
+          paddingHorizontal: 16,
+          borderRadius: 22,
+          backgroundColor: theme.daylight.colors.surface,
+        }}
       >
-        <Icon
-          name={name === 'date' || name === 'endDate' ? 'cal' : 'clock'}
-          size={20}
-          color="textSecondary"
-        />
-        <View style={{ flex: 1, gap: 2 }}>
-          <DayText variant="caption" color="textSecondary">
-            {label}
-          </DayText>
-          <DayText variant="label">{value}</DayText>
-          {name === 'date' && (
-            <DayText variant="caption" color="accentStrong">
-              Choose date
-            </DayText>
-          )}
-        </View>
-        <Icon name="chev" size={18} color="textTertiary" />
-      </DayPressable>
-    );
-  };
+        <DayText variant="label" style={{ fontSize: 15, lineHeight: 20, textAlign: 'right' }}>
+          {value}
+        </DayText>
+      </View>
+    </DayPressable>
+  );
   const pickerValue =
     field === 'start' && draft.start
       ? new Date(draft.start)
@@ -180,26 +143,16 @@ export function ScheduleFields({
       choose(field, field === 'end' ? endDate : draft.date, value.clock);
     if (field) onPicked?.(field);
   };
-  const chips = layout === 'chips';
   const alertLine = errors.date ?? errors.start ?? errors.end ?? notice;
   const dateRow = row(
     'date',
     'Date',
     validZone ? friendlyDate(draft.date, draft.timezone) : 'Choose a date',
   );
-  const scheduleToggle = chips ? (
-    <ScheduleSwitch
-      label="Schedule a time"
-      checked={draft.scheduled}
-      disabled={disabled}
-      onChange={(value) =>
-        onChange({ scheduled: value, ...(!value ? { start: '', end: '' } : {}) })
-      }
-    />
-  ) : (
-    <CheckRow
-      label="Schedule a time"
-      checked={draft.scheduled}
+  const scheduleToggle = (
+    <SwitchRow
+      label="Set a time"
+      value={draft.scheduled}
       disabled={disabled}
       onChange={(value) =>
         onChange({ scheduled: value, ...(!value ? { start: '', end: '' } : {}) })
@@ -208,12 +161,12 @@ export function ScheduleFields({
   );
   const startRow = row(
     'start',
-    'Start time',
+    'Starts',
     draft.start ? friendlyTime(draft.start, draft.timezone) : 'No time selected',
   );
   const endRow = row(
     'end',
-    'End time (optional)',
+    'Ends',
     draft.end ? friendlyTime(draft.end, draft.timezone) : 'No end time',
   );
   const endDateRow = draft.end
@@ -255,57 +208,42 @@ export function ScheduleFields({
       )}
     </>
   );
-  const body = chips ? (
-    <>
-      {scheduleToggle}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-        {dateRow}
-        {draft.scheduled ? startRow : null}
-        {draft.scheduled ? endRow : null}
-        {draft.scheduled ? endDateRow : null}
-        {trailingChip}
-      </View>
-      {draft.scheduled ? removeEnd : null}
-      {messages}
-    </>
-  ) : (
-    <>
-      {dateRow}
-      {scheduleToggle}
-      {draft.scheduled && (
-        <>
-          <View style={{ height: 1, backgroundColor: theme.daylight.colors.border }} />
-          {startRow}
-          {endRow}
-          {endDateRow}
-          {removeEnd}
-        </>
-      )}
-      {messages}
-    </>
-  );
+  const divider = <View style={{ height: 1, backgroundColor: theme.daylight.layered.divider }} />;
   return (
     <View style={{ gap: 12 }}>
-      <DayText variant="heading" accessibilityRole="header">
-        When
-      </DayText>
-      {chips ? (
-        <View style={{ gap: 8, alignItems: 'stretch' }}>{body}</View>
-      ) : (
-        <View
-          style={{
-            gap: 4,
-            paddingHorizontal: 16,
-            paddingVertical: 8,
-            borderRadius: theme.daylight.radii.card,
-            borderWidth: 1,
-            borderColor: theme.daylight.colors.border,
-            backgroundColor: theme.daylight.colors.surface,
-          }}
-        >
-          {body}
-        </View>
-      )}
+      <GlassCard radius={24} style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
+        {header ? (
+          <>
+            {header}
+            {divider}
+          </>
+        ) : null}
+        {dateRow}
+        {divider}
+        {scheduleToggle}
+        {draft.scheduled && (
+          <>
+            {divider}
+            {startRow}
+            {divider}
+            {endRow}
+            {endDateRow ? (
+              <>
+                {divider}
+                {endDateRow}
+              </>
+            ) : null}
+            {removeEnd}
+          </>
+        )}
+        {messages}
+        {footer ? (
+          <>
+            {divider}
+            {footer}
+          </>
+        ) : null}
+      </GlassCard>
       {draft.scheduled && validZone && draft.timezone !== resolveTimeZone() && (
         <DayText variant="caption" color="textTertiary">
           Times are in {friendlyZone(draft.timezone)}.
@@ -328,70 +266,5 @@ export function ScheduleFields({
         />
       )}
     </View>
-  );
-}
-
-/**
- * A switch-style row for the compact layout. It is still a checkbox to VoiceOver (same role, label
- * and state), so what is spoken does not change; only the drawing is a switch.
- */
-function ScheduleSwitch({
-  label,
-  checked,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  const { daylight } = useTheme();
-  const { colors } = daylight;
-  return (
-    <DayPressable
-      accessibilityRole="checkbox"
-      accessibilityLabel={label}
-      accessibilityState={{ checked, disabled: Boolean(disabled) }}
-      disabled={disabled}
-      onPress={() => onChange(!checked)}
-      style={{
-        minHeight: 44,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 12,
-        opacity: disabled ? 0.55 : 1,
-      }}
-    >
-      <DayText variant="label" style={{ flexShrink: 1 }}>
-        {label}
-      </DayText>
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        testID="schedule-switch-track"
-        style={{
-          width: 48,
-          height: 28,
-          borderRadius: 14,
-          padding: 3,
-          justifyContent: 'center',
-          alignItems: checked ? 'flex-end' : 'flex-start',
-          backgroundColor: checked ? colors.ink : colors.surfaceMuted,
-          borderWidth: 1,
-          borderColor: checked ? colors.ink : colors.circleRing,
-        }}
-      >
-        <View
-          style={{
-            width: 20,
-            height: 20,
-            borderRadius: 10,
-            backgroundColor: checked ? colors.onInk : colors.circleRing,
-          }}
-        />
-      </View>
-    </DayPressable>
   );
 }

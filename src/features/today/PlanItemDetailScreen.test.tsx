@@ -10,7 +10,8 @@ jest.mock('./usePlanItem', () => ({ usePlanItem: () => ({ data: mockItem, isPend
 jest.mock('./usePlanMutations', () => ({
   usePlanMutations: () => ({ complete: mockComplete, busy: false }),
 }));
-jest.mock('./usePlanAction', () => ({ usePlanAction: () => jest.fn() }));
+const mockOpen = jest.fn();
+jest.mock('./usePlanAction', () => ({ usePlanAction: () => mockOpen }));
 jest.mock('./useReturnFocus', () => ({ useReturnFocus: () => jest.fn() }));
 jest.mock('@/navigation', () => ({
   routes: { app: { index: '/' } },
@@ -48,10 +49,10 @@ test('completion haptic waits for confirmed success and failed completion gives 
       itemFixture({ is_priority: false, completed_at: '2026-10-02T14:00:00Z' }),
     );
   const view = screen();
-  fireEvent.press(view.getByRole('button', { name: 'Complete plan item' }));
+  fireEvent.press(view.getByRole('button', { name: 'Mark as done' }));
   await waitFor(() => expect(mockComplete).toHaveBeenCalledTimes(1));
   expect(Haptics.notificationAsync).not.toHaveBeenCalled();
-  fireEvent.press(view.getByRole('button', { name: 'Complete plan item' }));
+  fireEvent.press(view.getByRole('button', { name: 'Mark as done' }));
   await waitFor(() => expect(Haptics.notificationAsync).toHaveBeenCalledWith('success'));
 });
 test('confirmed detail is a record with no misleading disabled mutation controls', () => {
@@ -59,6 +60,31 @@ test('confirmed detail is a record with no misleading disabled mutation controls
   const view = screen();
   expect(view.getByText('This completion is confirmed.')).toBeTruthy();
   expect(view.getByText('No time scheduled')).toBeTruthy();
-  expect(view.queryByRole('button', { name: 'Complete plan item' })).toBeNull();
+  expect(view.queryByRole('button', { name: 'Mark as done' })).toBeNull();
   expect(view.queryByRole('button', { name: 'Edit' })).toBeNull();
+});
+
+test('the header holds Back, "Item" and Edit; the only bottom button is Mark as done', () => {
+  const view = screen();
+  expect(view.getByRole('header', { name: 'Item' })).toBeTruthy();
+  expect(view.getByRole('button', { name: 'Back from Item' })).toBeTruthy();
+  const edit = view.getByRole('button', { name: 'Edit' });
+  fireEvent.press(edit);
+  expect(mockOpen).toHaveBeenCalledWith('plan_item.update', itemId);
+  expect(view.getAllByRole('button', { name: 'Edit' })).toHaveLength(1);
+  expect(view.getByRole('button', { name: 'Mark as done' })).toBeTruthy();
+  // Focus is not built, so there is no focus session button.
+  expect(view.queryByText(/focus session/i)).toBeNull();
+});
+
+test('a priority item shows "Priority" under its title and a Date and Time card', () => {
+  mockItem = itemFixture({ is_priority: true });
+  const view = screen();
+  expect(view.getByText('Priority')).toBeTruthy();
+  expect(view.getByText('Date')).toBeTruthy();
+  expect(view.getByText('Time')).toBeTruthy();
+  expect(view.queryByText('Planned')).toBeNull();
+  mockItem = itemFixture({ is_priority: false });
+  view.unmount();
+  expect(screen().queryByText('Priority')).toBeNull();
 });

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -18,7 +18,8 @@ import { ShellModalPanel } from './ShellModalPanel';
 import { routes, useSafeNavigation } from '@/navigation';
 import { useAuthenticationCapabilities } from '@/features/auth/integration';
 import { useSession } from '@/features/auth/session';
-import { useRegistrationPolicy } from '@/features/auth/integration/useRegistration';
+import { LegalLinkFailure, LegalRows, useLegalLinks } from './LegalLinks';
+import { useShellDestination } from './useShellDestination';
 /** A tab that is not built yet: its name, and one short "coming soon" card. */
 export function ComingSoonScreen({
   title,
@@ -47,7 +48,7 @@ export function SecondaryScreen({
   /** A line under the header. Leave out when the screen has its own content. */
   body?: string;
   modal?: boolean;
-  /** "back" is the round Back at the left (pages); "close" is the round X at the right (sheets). */
+  /** The round button at the left: "back" is the arrow (pages), "close" is the X (sheets). */
   closeIcon?: 'back' | 'close';
   children?: React.ReactNode;
 }) {
@@ -75,15 +76,15 @@ export function SecondaryScreen({
           testID="secondary-header"
           style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}
         >
-          {closeIcon === 'back' ? button : null}
+          {button}
           <DayText
-            variant={closeIcon === 'close' ? 'title' : 'heading'}
+            variant="heading"
             accessibilityRole="header"
-            style={{ flex: 1, textAlign: closeIcon === 'close' ? 'left' : 'center' }}
+            style={{ flex: 1, textAlign: 'center' }}
           >
             {title}
           </DayText>
-          {closeIcon === 'close' ? button : <View style={{ width: 44 }} />}
+          <View style={{ width: 44 }} />
         </View>
         {body ? <DayText color="textSecondary">{body}</DayText> : null}
         {children}
@@ -113,73 +114,57 @@ export function SecondaryScreen({
 export function ProfileScreen() {
   const { session } = useAuthenticationCapabilities(),
     client = useQueryClient(),
-    policy = useRegistrationPolicy();
+    links = useLegalLinks(),
+    open = useShellDestination();
   const { daylight } = useTheme();
   const pending = useRef(false),
     [busy, setBusy] = useState(false),
-    [failed, setFailed] = useState(false),
-    [linkFailed, setLinkFailed] = useState(false);
+    [failed, setFailed] = useState(false);
   const signedIn = useSession();
   const name = signedIn.status === 'signedIn' ? signedIn.account.displayName?.trim() : undefined;
   const version = Constants.expoConfig?.version;
-  const legal =
-    policy.data?.mode === 'required'
-      ? [
-          { label: 'Terms of Service', url: policy.data.termsUrl },
-          { label: 'Privacy Policy', url: policy.data.privacyUrl },
-        ].filter((row) => Boolean(row.url))
-      : [];
-  const openLegal = async (url: string) => {
-    setLinkFailed(false);
-    try {
-      if (!(await Linking.canOpenURL(url))) throw new Error('Unavailable legal URL');
-      await Linking.openURL(url);
-    } catch {
-      setLinkFailed(true);
-    }
-  };
   return (
     <SecondaryScreen title="Profile" modal>
-      <View style={{ alignItems: 'center', gap: 10, paddingVertical: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 4 }}>
         <View
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
           style={{
-            width: 84,
-            height: 84,
-            borderRadius: 42,
+            width: 64,
+            height: 64,
+            borderRadius: 32,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: daylight.colors.dusk,
           }}
         >
-          <DayText variant="title" color="onDusk">
+          <DayText variant="heading" color="onDusk">
             {displayInitials(name)}
           </DayText>
         </View>
-        {name ? <DayText variant="heading">{name}</DayText> : null}
+        {name ? (
+          <DayText variant="cardTitle" style={{ flex: 1 }}>
+            {name}
+          </DayText>
+        ) : null}
       </View>
-      {legal.length > 0 ? (
-        <ListGroup>
-          {legal.map((row, index) => (
-            <ListRow
-              key={row.label}
-              title={row.label}
-              leadingIcon="doc"
-              size="compact"
-              trailing="chevron"
-              divider={index < legal.length - 1}
-              accessibilityHint={`Opens the ${row.label}`}
-              onPress={() => void openLegal(row.url)}
-            />
-          ))}
-        </ListGroup>
-      ) : null}
-      {linkFailed ? (
-        <Banner variant="error" alert message="We couldn’t open that document. Try again." />
-      ) : null}
-      <ListGroup>
+      <ListGroup glass>
         <ListRow
+          glass
+          title="Privacy and data"
+          leadingIcon="shield"
+          size="compact"
+          trailing="chevron"
+          divider={links.rows.length > 0}
+          accessibilityHint="Opens Privacy and data"
+          onPress={() => open(routes.app.privacy)}
+        />
+        <LegalRows links={links} />
+      </ListGroup>
+      <LegalLinkFailure links={links} />
+      <ListGroup glass>
+        <ListRow
+          glass
           title="Log Out"
           accessibilityLabel="Log Out"
           leadingIcon="out"
@@ -211,6 +196,36 @@ export function ProfileScreen() {
           POS {version}
         </DayText>
       ) : null}
+    </SecondaryScreen>
+  );
+}
+
+/** Privacy and data: what happens to your voice and your plan, and the legal links. */
+export function PrivacyDataScreen() {
+  const links = useLegalLinks();
+  return (
+    <SecondaryScreen title="Privacy and data">
+      <ListGroup glass>
+        <ListRow
+          glass
+          title="Voice is turned into text on your iPhone. POS never keeps your audio."
+          leadingIcon="mic"
+          size="compact"
+          divider
+        />
+        <ListRow
+          glass
+          title="Your plan is stored with your account and is never sold or used for ads."
+          leadingIcon="shield"
+          size="compact"
+        />
+      </ListGroup>
+      {links.rows.length > 0 ? (
+        <ListGroup glass>
+          <LegalRows links={links} />
+        </ListGroup>
+      ) : null}
+      <LegalLinkFailure links={links} />
     </SecondaryScreen>
   );
 }

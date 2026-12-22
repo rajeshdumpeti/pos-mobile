@@ -18,12 +18,18 @@ export function PlanItemPage({
   children,
   footer,
   context,
+  closeButton = false,
+  trailing,
 }: {
   title: string;
   busy?: boolean;
   children: ReactNode;
   footer?: ReactNode;
   context?: PlanContext;
+  /** A round X instead of the back arrow (the New item and Edit item screens). */
+  closeButton?: boolean;
+  /** A control on the right of the header, for example Edit. */
+  trailing?: ReactNode;
 }) {
   const navigation = useSafeNavigation(),
     router = useRouter(),
@@ -43,7 +49,7 @@ export function PlanItemPage({
       }}
     >
       <RoundButton
-        icon="back"
+        icon={closeButton ? 'close' : 'back'}
         accessibilityLabel={`Back from ${title}`}
         disabled={busy}
         onPress={() => {
@@ -62,7 +68,7 @@ export function PlanItemPage({
       >
         {title}
       </DayText>
-      <View style={{ width: 44 }} />
+      {trailing ?? <View style={{ width: 44 }} />}
     </View>
   );
   return (

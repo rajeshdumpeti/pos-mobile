@@ -121,7 +121,7 @@ test.each([
       <Schedule date={date} />
     </Wrapper>,
   );
-  fireEvent.press(view.getByRole('button', { name: 'Start time, No time selected' }));
+  fireEvent.press(view.getByRole('button', { name: 'Starts, No time selected' }));
   fireEvent.changeText(view.getByLabelText('Hour'), hour.replace('Hour ', ''));
   fireEvent.changeText(view.getByLabelText('Minute'), '30');
   fireEvent.press(view.getByRole('button', { name: 'AM' }));

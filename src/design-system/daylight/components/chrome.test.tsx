@@ -16,7 +16,7 @@ describe('floatingChromeLayout', () => {
   test('on a phone without a home indicator the bar floats 18 pt up', () => {
     const chrome = floatingChromeLayout(0);
     expect(chrome.tabBarBottom).toBe(18);
-    expect(chrome.actionsBottom).toBe(18 + 62 + 14);
+    expect(chrome.actionsBottom).toBe(18 + 66 + 14);
   });
 
   test('with a home indicator it floats just above it', () => {
@@ -25,7 +25,7 @@ describe('floatingChromeLayout', () => {
 
   test('content leaves room under the bar, and more under the floating buttons', () => {
     const chrome = floatingChromeLayout(34);
-    expect(chrome.contentBottom).toBeGreaterThanOrEqual(chrome.tabBarBottom + 62);
+    expect(chrome.contentBottom).toBeGreaterThanOrEqual(chrome.tabBarBottom + 66);
     expect(chrome.contentBottomWithActions).toBeGreaterThan(chrome.contentBottom + 56);
   });
 });

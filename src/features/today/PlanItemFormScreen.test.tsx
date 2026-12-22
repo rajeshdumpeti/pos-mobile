@@ -91,15 +91,15 @@ beforeEach(() => {
 });
 test('accessible field validation blocks invalid creation then submits a deliberate intent', async () => {
   const view = screen();
-  fireEvent.press(view.getByRole('button', { name: 'Create plan item' }));
+  fireEvent.press(view.getByRole('button', { name: 'Add to today' }));
   await waitFor(() =>
-    expect(view.getByLabelText('Title').props.accessibilityHint).toBe(
+    expect(view.getByLabelText('What do you want to do?').props.accessibilityHint).toBe(
       'Add a title (up to 200 characters).',
     ),
   );
   expect(mockCreate).not.toHaveBeenCalled();
-  fireEvent.changeText(view.getByLabelText('Title'), 'Prepare report');
-  fireEvent.press(view.getByRole('button', { name: 'Create plan item' }));
+  fireEvent.changeText(view.getByLabelText('What do you want to do?'), 'Prepare report');
+  fireEvent.press(view.getByRole('button', { name: 'Add to today' }));
   await waitFor(() =>
     expect(mockCreate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -120,10 +120,8 @@ test('editing preserves expected version and explicitly clears optional scheduli
     scheduled_end_at: '2026-10-02T23:00:00Z',
   });
   const view = screen(true);
-  await waitFor(() =>
-    expect(view.getByRole('button', { name: 'Start time, 6:00 PM' })).toBeTruthy(),
-  );
-  fireEvent.press(view.getByRole('checkbox', { name: 'Schedule a time' }));
+  await waitFor(() => expect(view.getByRole('button', { name: 'Starts, 6:00 PM' })).toBeTruthy());
+  fireEvent.press(view.getByRole('switch', { name: 'Set a time' }));
   fireEvent.press(view.getByRole('button', { name: 'Save changes' }));
   await waitFor(() =>
     expect(mockUpdate).toHaveBeenCalledWith(
@@ -139,13 +137,13 @@ test('editing preserves expected version and explicitly clears optional scheduli
 
 test('untouched title stays neutral and a dismissed draft restores without a save', async () => {
   const view = screen();
-  expect(view.getByLabelText('Title').props.accessibilityHint).toBeUndefined();
+  expect(view.getByLabelText('What do you want to do?').props.accessibilityHint).toBeUndefined();
   expect(view.queryByLabelText('Timezone')).toBeNull();
   expect(view.queryByLabelText('Assigned date')).toBeNull();
-  fireEvent.changeText(view.getByLabelText('Title'), 'Keep this draft');
+  fireEvent.changeText(view.getByLabelText('What do you want to do?'), 'Keep this draft');
   view.unmount();
   const restored = screen();
-  expect(restored.getByLabelText('Title').props.value).toBe('Keep this draft');
+  expect(restored.getByLabelText('What do you want to do?').props.value).toBe('Keep this draft');
   expect(mockCreate).not.toHaveBeenCalled();
   expect(mockUpdate).not.toHaveBeenCalled();
 });
@@ -174,11 +172,11 @@ test('restored edit keeps its original version until reconciliation', async () =
 
 test('autofocus blur alone stays neutral; an interacted empty title shows validation', () => {
   const view = screen();
-  fireEvent(view.getByLabelText('Title'), 'blur');
-  expect(view.getByLabelText('Title').props.accessibilityHint).toBeUndefined();
-  fireEvent.changeText(view.getByLabelText('Title'), '');
-  fireEvent(view.getByLabelText('Title'), 'blur');
-  expect(view.getByLabelText('Title').props.accessibilityHint).toBe(
+  fireEvent(view.getByLabelText('What do you want to do?'), 'blur');
+  expect(view.getByLabelText('What do you want to do?').props.accessibilityHint).toBeUndefined();
+  fireEvent.changeText(view.getByLabelText('What do you want to do?'), '');
+  fireEvent(view.getByLabelText('What do you want to do?'), 'blur');
+  expect(view.getByLabelText('What do you want to do?').props.accessibilityHint).toBe(
     'Add a title (up to 200 characters).',
   );
   expect(mockCreate).not.toHaveBeenCalled();
@@ -232,8 +230,9 @@ test('closing transitions and edit forms do not autofocus', () => {
 test('Plan creation defaults to selected date, unscheduled and non-priority, then returns to that date', async () => {
   const context: PlanContext = { origin: 'plan', selectedDate: '2026-11-01' };
   const view = screen(false, context);
-  fireEvent.changeText(view.getByLabelText('Title'), 'Prepare report');
-  fireEvent.press(view.getByRole('button', { name: 'Create plan item' }));
+  fireEvent.changeText(view.getByLabelText('What do you want to do?'), 'Prepare report');
+  // The button names the selected day (a past day here, so a short date).
+  fireEvent.press(view.getByRole('button', { name: 'Add to Nov 1' }));
   await waitFor(() =>
     expect(mockCreate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -274,4 +273,31 @@ test('a voice prefill never leaks into an edit form', () => {
   const view = screen(true);
   expect(view.queryByDisplayValue('Workout')).toBeNull();
   expect(takeVoicePrefill()).toEqual({ title: 'Workout' });
+});
+
+test('the new look: X and "New item", one field label, two cards and no old headings', () => {
+  const view = screen();
+  expect(view.getByRole('header', { name: 'New item' })).toBeTruthy();
+  expect(view.getByRole('button', { name: 'Back from New item' })).toBeTruthy();
+  expect(view.getByLabelText('What do you want to do?')).toBeTruthy();
+  expect(view.getByRole('button', { name: /^Date, / })).toBeTruthy();
+  expect(view.getByRole('switch', { name: 'Set a time' }).props.accessibilityState.checked).toBe(
+    false,
+  );
+  const priority = view.getByRole('switch', { name: 'Priority' });
+  expect(priority.props.accessibilityHint).toBe('Shown first on Today');
+  expect(view.getByText('Shown first on Today')).toBeTruthy();
+  for (const old of ['Essential', 'Importance', 'When', 'Title', 'Mark as a priority'])
+    expect(view.queryByText(old)).toBeNull();
+  fireEvent.press(view.getByRole('switch', { name: 'Set a time' }));
+  expect(view.getByRole('button', { name: /^Starts, / })).toBeTruthy();
+  expect(view.getByRole('button', { name: /^Ends, / })).toBeTruthy();
+});
+
+test('editing says Save changes and the screen is called Edit item', async () => {
+  mockItem = itemFixture();
+  const view = screen(true);
+  expect(view.getByRole('header', { name: 'Edit item' })).toBeTruthy();
+  expect(await view.findByRole('button', { name: 'Save changes' })).toBeTruthy();
+  expect(view.queryByRole('button', { name: /^Add to / })).toBeNull();
 });

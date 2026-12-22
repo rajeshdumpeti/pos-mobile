@@ -89,10 +89,10 @@ describe.each(daylightModes)('FloatingTabBar, %s', (mode) => {
 
   test('icons sit above the labels, are decorative, and follow the selected colour', () => {
     const withIcons = [
-      { key: 'today', label: 'Today', icon: 'sun' },
+      { key: 'today', label: 'Today', icon: 'sunrise' },
       { key: 'plan', label: 'Plan', icon: 'cal' },
-      { key: 'focus', label: 'Focus', icon: 'target' },
-      { key: 'review', label: 'Review', icon: 'checkCircle' },
+      { key: 'life', label: 'Life', icon: 'grid' },
+      { key: 'review', label: 'Review', icon: 'bars' },
     ] as const;
     const view = renderDaylight(
       <FloatingTabBar tabs={withIcons} selectedKey="plan" onSelect={jest.fn()} />,
@@ -102,17 +102,17 @@ describe.each(daylightModes)('FloatingTabBar, %s', (mode) => {
     for (const tab of withIcons) {
       expect(view.getByText(tab.label)).toBeTruthy();
       expect(view.getByRole('tab', { name: tab.label })).toBeTruthy();
-      const icon = view.getByTestId(`tab-icon-${tab.key}`, { includeHiddenElements: true });
+      const icon = view.getByTestId(`daylight-icon-${tab.icon}`, { includeHiddenElements: true });
       expect(icon.props.importantForAccessibility).toBe('no-hide-descendants');
       expect(icon.props.accessible).toBe(false);
       expect(icon.props.width).toBe(22);
     }
-    expect(view.getByTestId('tab-icon-plan', { includeHiddenElements: true }).props.stroke).toBe(
-      colors.accentStrong,
-    );
-    expect(view.getByTestId('tab-icon-today', { includeHiddenElements: true }).props.stroke).toBe(
-      colors.textSecondary,
-    );
+    expect(
+      view.getByTestId('daylight-icon-cal', { includeHiddenElements: true }).props.stroke,
+    ).toBe(colors.accentStrong);
+    expect(
+      view.getByTestId('daylight-icon-sunrise', { includeHiddenElements: true }).props.stroke,
+    ).toBe(colors.textSecondary);
     // Still 44 pt targets.
     for (const tab of view.getAllByRole('tab')) {
       const flat = Object.assign({}, ...[tab.props.style].flat(2));
@@ -126,7 +126,7 @@ describe.each(daylightModes)('FloatingTabBar, %s', (mode) => {
       <FloatingTabBar tabs={tabs} selectedKey="today" onSelect={jest.fn()} />,
       mode,
     );
-    expect(view.queryByTestId('tab-icon-today', { includeHiddenElements: true })).toBeNull();
+    expect(view.queryByTestId('daylight-icon-sun', { includeHiddenElements: true })).toBeNull();
   });
 
   test('glass: blur under the glass tint, with the glass border', () => {

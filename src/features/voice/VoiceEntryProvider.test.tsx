@@ -253,10 +253,10 @@ describe('saving, toast and cache refresh', () => {
     const setData = jest.spyOn(t.client, 'setQueryData');
     await reachReview(t, 'Call mom tomorrow');
     expect(screen.queryByText(/Added to/)).toBeNull();
-    fireEvent.press(screen.getByLabelText('Add'));
+    fireEvent.press(screen.getByLabelText(/^Add to /));
     await flush();
     expect(screen.getByText('Added to Thu, Nov 19')).toBeTruthy();
-    expect(screen.queryByLabelText('Add')).toBeNull();
+    expect(screen.queryByLabelText(/^Add to /)).toBeNull();
     fireEvent.press(screen.getByLabelText('View'));
     expect(mockNavigate).toHaveBeenCalledWith({
       pathname: '/plan-item',
@@ -280,7 +280,7 @@ describe('saving, toast and cache refresh', () => {
       }),
     );
     await reachReview(t, 'Call mom today');
-    fireEvent.press(screen.getByLabelText('Add'));
+    fireEvent.press(screen.getByLabelText(/^Add to /));
     await flush();
     expect(screen.getByText('Added to Today')).toBeTruthy();
   });
@@ -288,7 +288,7 @@ describe('saving, toast and cache refresh', () => {
   it('the toast goes away by itself', async () => {
     const t = setup();
     await reachReview(t, 'Call mom tomorrow');
-    fireEvent.press(screen.getByLabelText('Add'));
+    fireEvent.press(screen.getByLabelText(/^Add to /));
     await flush();
     await act(async () => {
       await jest.advanceTimersByTimeAsync(6100);
@@ -299,7 +299,7 @@ describe('saving, toast and cache refresh', () => {
   it('sends the create with entrySource voice and an 8 second timeout', async () => {
     const t = setup();
     await reachReview(t, 'Call mom tomorrow');
-    fireEvent.press(screen.getByLabelText('Add'));
+    fireEvent.press(screen.getByLabelText(/^Add to /));
     await flush();
     expect(mockCreate).toHaveBeenCalledTimes(1);
     expect(mockCreate.mock.calls[0]?.[3]).toEqual({ entrySource: 'voice', timeoutMs: 8000 });
@@ -309,10 +309,10 @@ describe('saving, toast and cache refresh', () => {
     const t = setup();
     mockCreate.mockRejectedValue(new ApiError('http', 'no', { status: 403 }));
     await reachReview(t, 'Call mom tomorrow');
-    fireEvent.press(screen.getByLabelText('Add'));
+    fireEvent.press(screen.getByLabelText(/^Add to /));
     await flush();
     expect(screen.getByText('Planning is unavailable for this account.')).toBeTruthy();
-    expect(screen.queryByLabelText('Add')).toBeNull();
+    expect(screen.queryByLabelText(/^Add to /)).toBeNull();
   });
 });
 
@@ -368,7 +368,7 @@ describe('purge on sign-out and account change (VX-17)', () => {
     t.view.rerender(t.tree('b'));
     await flush();
     expect(screen.queryByDisplayValue('Workout')).toBeNull();
-    expect(screen.queryByLabelText('Add')).toBeNull();
+    expect(screen.queryByLabelText(/^Add to /)).toBeNull();
     expect(takeVoicePrefill()).toBeUndefined();
   });
 
@@ -387,7 +387,7 @@ describe('purge on sign-out and account change (VX-17)', () => {
     let resolve: (item: PlanItem) => void = () => undefined;
     mockCreate.mockImplementation(() => new Promise<PlanItem>((r) => (resolve = r)));
     await reachReview(t, 'Call mom tomorrow');
-    fireEvent.press(screen.getByLabelText('Add'));
+    fireEvent.press(screen.getByLabelText(/^Add to /));
     await flush();
     mockCurrent = false;
     t.view.unmount();
@@ -418,7 +418,7 @@ describe('no words in the logs or in storage (VX-18, D11, D15)', () => {
       t.emit.end('silence');
     });
     await flush();
-    fireEvent.press(screen.getByLabelText('Add'));
+    fireEvent.press(screen.getByLabelText(/^Add to /));
     await flush();
     const output = spies
       .flatMap((spy) => spy.mock.calls)
@@ -456,7 +456,7 @@ describe('offline and permission behavior (VOICE-QA-07, VOICE-QA-08)', () => {
     });
     await flush();
     expect(screen.getByDisplayValue('Call mom')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('Add'));
+    fireEvent.press(screen.getByLabelText(/^Add to /));
     await flush();
     expect(mockCreate).not.toHaveBeenCalled();
     expect(screen.getByText(/offline/i)).toBeTruthy();

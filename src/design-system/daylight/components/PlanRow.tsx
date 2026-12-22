@@ -9,7 +9,6 @@ import { daylightTimingConfig } from '../motion/animation';
 import { useReducedMotion } from '../motion/hooks';
 import { daylightDuration } from '../motion/tokens';
 import type { DaylightColorToken } from '../tokens';
-import { Icon } from '../icons';
 import { CompletionCircle } from './CompletionCircle';
 import { DayPressable } from './DayPressable';
 import { DayText } from './DayText';
@@ -25,8 +24,10 @@ export type PlanRowProps = {
   /** Words for the tag. Defaults to NOW / NEXT / LATER. */
   whenLabels?: Record<PlanRowWhen, string>;
   priority?: boolean;
-  /** A small star chip beside the tag. Decorative: the row's spoken name carries "Priority". */
-  starred?: boolean;
+  /** Layered Glass list row: the time on the right, for example "3:00 PM" or "Anytime". */
+  trailing?: string;
+  /** Layered Glass list row: the small line under the title, for example "Now · Priority". */
+  subtitle?: string;
   done?: boolean;
   /** Glow accent-soft and fade over 1.2 s, for a row that was just added. */
   highlighted?: boolean;
@@ -66,7 +67,8 @@ export function PlanRow({
   when,
   whenLabels = defaultWhenLabels,
   priority = false,
-  starred = false,
+  trailing,
+  subtitle,
   done = false,
   highlighted = false,
   onComplete,
@@ -106,7 +108,45 @@ export function PlanRow({
   ]
     .filter(Boolean)
     .join(', ');
-  const body = (
+  const listBody = (
+    <>
+      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+        <DayText
+          variant="label"
+          color={done ? 'textSecondary' : 'textPrimary'}
+          style={[
+            { fontSize: 16, lineHeight: 21 },
+            done ? { textDecorationLine: 'line-through' } : null,
+          ]}
+        >
+          {title}
+        </DayText>
+        {subtitle ? (
+          <DayText variant="support" color={done ? 'textSecondary' : 'accentStrong'}>
+            {subtitle}
+          </DayText>
+        ) : null}
+      </View>
+      {trailing ? (
+        <DayText
+          variant="label"
+          color="textSecondary"
+          style={{
+            fontSize: 14,
+            lineHeight: 19,
+            flexShrink: 0,
+            maxWidth: '42%',
+            textAlign: 'right',
+          }}
+        >
+          {trailing}
+        </DayText>
+      ) : null}
+    </>
+  );
+  const body = glass ? (
+    listBody
+  ) : (
     <>
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
         <DayText
@@ -125,23 +165,6 @@ export function PlanRow({
           </DayText>
         ) : null}
       </View>
-      {starred && !done ? (
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          testID="plan-row-star"
-          style={{
-            width: 22,
-            height: 22,
-            borderRadius: 11,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.accentSoft,
-          }}
-        >
-          <Icon name="star" size={13} color="accentStrong" strokeWidth={2} />
-        </View>
-      ) : null}
       {tag && when ? (
         <DayText variant="tag" color={whenColor[when]}>
           {tag}
@@ -154,13 +177,14 @@ export function PlanRow({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: 6,
-    minHeight: sizes.minTouchTarget,
+    minHeight: glass ? 50 : sizes.minTouchTarget,
   };
 
   return (
     <View
       testID={testID}
       style={{
+        minHeight: glass ? 58 : undefined,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
@@ -170,23 +194,6 @@ export function PlanRow({
         borderBottomColor: glass ? layered.divider : colors.border,
       }}
     >
-      {glass && when === 'now' && !done ? (
-        <View
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          testID="plan-row-now-bar"
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: 8,
-            bottom: 8,
-            width: 3,
-            borderRadius: 1.5,
-            backgroundColor: colors.accentStrong,
-          }}
-        />
-      ) : null}
       <Animated.View
         pointerEvents="none"
         style={[

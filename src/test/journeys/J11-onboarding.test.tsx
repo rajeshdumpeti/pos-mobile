@@ -71,7 +71,7 @@ test('J11: a new account chooses life areas, units and currency, then enters POS
   expect(
     await screen.findByRole('button', { name: 'Open Profile' }, { timeout: 8000 }),
   ).toBeTruthy();
-  expect(await screen.findByRole('button', { name: 'Add plan item' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Open Quick Log' })).toBeTruthy();
 
   // What the server was told.
   const patches = journey.calls.filter(

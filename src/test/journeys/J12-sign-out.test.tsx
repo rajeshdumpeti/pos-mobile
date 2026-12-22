@@ -6,6 +6,7 @@ import { secureStoreContents } from './support/secureStore';
 import {
   act,
   fireEvent,
+  findMicInQuickLog,
   screen,
   settle,
   setupJourney,
@@ -30,7 +31,7 @@ test('J12: sign out ends an open voice card, forgets the saved server answer and
   startApp();
 
   // Voice is on, which the app remembers (a content-free yes/no for this account).
-  const mic = await screen.findByRole('button', { name: 'Add by voice' }, { timeout: 8000 });
+  const mic = await findMicInQuickLog();
   await waitFor(async () => expect((await flagKeys()).length).toBeGreaterThan(0));
 
   // A task is heard and waits on the review card.
@@ -43,7 +44,7 @@ test('J12: sign out ends an open voice card, forgets the saved server answer and
     speech.final('Secret surprise party tomorrow at 3');
     speech.end('silence');
   });
-  expect(await screen.findByRole('header', { name: 'Review the task' })).toBeTruthy();
+  expect(await screen.findByRole('header', { name: 'Check before adding' })).toBeTruthy();
   expect(screen.getByDisplayValue('Secret surprise party')).toBeTruthy();
 
   // Sign out (the Log Out button is under the open sheet in the test tree; a real device would
@@ -59,7 +60,7 @@ test('J12: sign out ends an open voice card, forgets the saved server answer and
   await settle(50);
   expect(screen.queryByText(/Secret surprise party/)).toBeNull();
   expect(screen.queryByDisplayValue(/Secret surprise party/)).toBeNull();
-  expect(screen.queryByRole('header', { name: 'Review the task' })).toBeNull();
+  expect(screen.queryByRole('header', { name: 'Check before adding' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Add by voice' })).toBeNull();
   expect(await flagKeys()).toEqual([]);
   expect(takeVoicePrefill()).toBeUndefined();

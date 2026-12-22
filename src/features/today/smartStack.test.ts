@@ -1,9 +1,9 @@
-import { hideSection, smartStack, winsFold } from './smartStack';
+import { restOfToday, sectionMessages } from './smartStack';
 import { todayFixture } from './testFixtures';
 import type { PlanSummary } from './types';
 
 const summary = (n: number, over: Partial<PlanSummary> = {}): PlanSummary => ({
-  plan_item_id: `20000000-0000-4000-8000-00000000000${n}`,
+  plan_item_id: `20000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`,
   title: `Task ${n}`,
   scheduled_start_at: null,
   scheduled_end_at: null,
@@ -16,60 +16,109 @@ const summary = (n: number, over: Partial<PlanSummary> = {}): PlanSummary => ({
   ...over,
 });
 
-function day(upNext: number[], priorities: number[]) {
+function day(opts: {
+  upNext?: number[];
+  priorities?: number[];
+  wins?: number[];
+  hidden?: number;
+  remaining?: number;
+  completed?: number;
+}) {
   const data = todayFixture();
+  const { upNext = [], priorities = [], wins = [], hidden = 0 } = opts;
   data.up_next = {
     state: upNext.length ? 'available' : 'empty',
     action: 'plan_item.create',
-    hidden_count: 0,
-    items: upNext.map((n) => ({ label: 'NEXT', item: summary(n) })),
+    hidden_count: hidden,
+    items: upNext.map((n) => ({ label: n === upNext[0] ? 'NOW' : 'NEXT', item: summary(n) })),
   };
   data.top_priorities = {
     state: priorities.length ? 'available' : 'empty',
     action: 'plan_item.create',
     items: priorities.map((n) => summary(n)),
   };
+  data.wins = {
+    state: wins.length ? 'available' : 'empty',
+    action: 'plan_item.create',
+    items: wins.map((n) =>
+      summary(n, { state: 'completed', completed_at: '2026-10-02T15:00:00Z' }),
+    ),
+  };
+  data.daily_status = {
+    ...data.daily_status,
+    state: 'available',
+    remaining: opts.remaining ?? 0,
+    completed: opts.completed ?? 0,
+  };
   return data;
 }
 
-describe('smartStack', () => {
-  test('a task in both lists stays in Up Next only, and is marked priority', () => {
-    const stack = smartStack(day([1, 2], [2, 3]));
-    expect(stack.priorities.map((item) => item.title)).toEqual(['Task 3']);
-    expect([...stack.priorityIds]).toEqual([
-      '20000000-0000-4000-8000-000000000002',
-      '20000000-0000-4000-8000-000000000003',
-    ]);
+describe('restOfToday rows', () => {
+  test('Up Next in order, then priorities not already shown, never twice', () => {
+    const { rows } = restOfToday(day({ upNext: [1, 2], priorities: [2, 3, 4] }), true);
+    expect(rows.map((row) => row.item.title)).toEqual(['Task 1', 'Task 2', 'Task 3', 'Task 4']);
+    expect(new Set(rows.map((row) => row.item.plan_item_id)).size).toBe(rows.length);
   });
-  test('priorities that Up Next does not show are untouched', () => {
-    expect(smartStack(day([1], [2, 3])).priorities).toHaveLength(2);
+  test('priority is true for a priority in Up Next and for every extra priority row', () => {
+    const { rows } = restOfToday(day({ upNext: [1, 2], priorities: [2, 3] }), true);
+    expect(rows.map((row) => row.priority)).toEqual([false, true, true]);
   });
-  test('every priority already in Up Next leaves Top Priorities empty', () => {
-    expect(smartStack(day([1, 2, 3], [1, 2, 3])).priorities).toEqual([]);
+  test('keeps the NOW / NEXT label from Up Next only', () => {
+    const { rows } = restOfToday(day({ upNext: [1, 2], priorities: [3] }), true);
+    expect(rows.map((row) => row.label)).toEqual(['NOW', 'NEXT', undefined]);
   });
-  test('no priorities, nothing starred', () => {
-    const stack = smartStack(day([1, 2], []));
-    expect(stack.priorities).toEqual([]);
-    expect(stack.priorityIds.size).toBe(0);
-  });
-  test('the backend hidden count is never touched', () => {
-    const data = day([1, 2, 3, 4], [1, 5]);
-    data.up_next.hidden_count = 2;
-    smartStack(data);
-    expect(data.up_next.hidden_count).toBe(2);
-    expect(data.up_next.items).toHaveLength(4);
+  test('no items gives no rows', () => {
+    expect(restOfToday(day({}), true).rows).toEqual([]);
   });
 });
 
-describe('hideSection and winsFold', () => {
-  test('empty sections hide, sections that carry a state message stay', () => {
-    expect(hideSection('empty', 0)).toBe(true);
-    expect(hideSection('available', 0)).toBe(true);
-    for (const state of ['error', 'partial', 'stale', 'unavailable', 'no_data'] as const)
-      expect(hideSection(state, 0)).toBe(false);
-    expect(hideSection('available', 1)).toBe(false);
+describe('restOfToday "+N more"', () => {
+  test('uses the backend hidden count when it is larger', () => {
+    expect(restOfToday(day({ upNext: [1, 2], hidden: 3, remaining: 4 }), true).more).toBe(3);
   });
-  test('wins fold from two items up', () => {
-    expect([0, 1, 2, 3].map(winsFold)).toEqual([false, false, true, true]);
+  test('uses remaining minus the rows shown when that is larger', () => {
+    // 2 rows shown, 6 incomplete left, backend hid 1: 6 - 2 = 4 wins.
+    expect(restOfToday(day({ upNext: [1, 2], hidden: 1, remaining: 6 }), true).more).toBe(4);
+  });
+  test('rows from Top Priorities count as shown', () => {
+    expect(restOfToday(day({ upNext: [1], priorities: [2, 3], remaining: 5 }), true).more).toBe(2);
+  });
+  test('is zero when nothing is left over', () => {
+    expect(restOfToday(day({ upNext: [1, 2], remaining: 2 }), true).more).toBe(0);
+  });
+  test('is zero while loading, failed, offline or stale', () => {
+    expect(restOfToday(day({ upNext: [1], hidden: 3, remaining: 9 }), false).more).toBe(0);
+  });
+  test('ignores remaining when the daily status is not available', () => {
+    const data = day({ upNext: [1], hidden: 1, remaining: 9 });
+    data.daily_status.state = 'error';
+    expect(restOfToday(data, true).more).toBe(1);
+  });
+});
+
+describe('restOfToday completed count', () => {
+  test('is the larger of the daily status and the wins returned', () => {
+    expect(restOfToday(day({ wins: [1, 2], completed: 5 }), true).completed).toBe(5);
+    expect(restOfToday(day({ wins: [1, 2, 3], completed: 1 }), true).completed).toBe(3);
+  });
+  test('asks for Plan only when fewer can be listed than the count', () => {
+    expect(restOfToday(day({ wins: [1, 2, 3], completed: 5 }), true).moreInPlan).toBe(true);
+    expect(restOfToday(day({ wins: [1, 2], completed: 2 }), true).moreInPlan).toBe(false);
+  });
+  test('is still counted while offline or stale', () => {
+    expect(restOfToday(day({ completed: 4 }), false).completed).toBe(4);
+  });
+});
+
+describe('sectionMessages', () => {
+  test('keeps one entry per distinct state that carries a message', () => {
+    const data = day({});
+    data.up_next.state = 'error';
+    data.top_priorities.state = 'error';
+    data.wins.state = 'partial';
+    expect(sectionMessages(data)).toEqual(['error', 'partial']);
+  });
+  test('available and empty carry no message', () => {
+    expect(sectionMessages(day({ upNext: [1] }))).toEqual([]);
   });
 });

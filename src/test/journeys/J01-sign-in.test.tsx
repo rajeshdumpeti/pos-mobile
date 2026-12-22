@@ -38,7 +38,7 @@ test('J1: a signed-out person signs in with email and lands on Today', async () 
   expect(
     await screen.findByRole('button', { name: 'Open Profile' }, { timeout: 8000 }),
   ).toBeTruthy();
-  expect(await screen.findByRole('button', { name: 'Add plan item' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Open Quick Log' })).toBeTruthy();
   expect(screen.getByRole('tab', { name: 'Today', selected: true })).toBeTruthy();
 
   const signIn = journey.callsTo('POST', '/api/v1/auth/sessions');

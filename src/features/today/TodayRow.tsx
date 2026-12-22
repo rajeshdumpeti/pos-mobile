@@ -1,50 +1,56 @@
 import { useRef } from 'react';
 import { View } from 'react-native';
 import { Banner, PlanRow, type PlanRowWhen } from '@/design-system/daylight';
-import { friendlyDate, friendlyTime } from './presentation';
+import { friendlyTime } from './presentation';
 import type { PlanSummary } from './types';
 import { useRowComplete } from './useRowComplete';
 import type { useReturnFocus } from './useReturnFocus';
 
 /**
  * One item on Today: the Daylight row, its completion circle and, when completing fails, the
- * message under it. Opening the row keeps its old spoken name `View <title>[, NOW|NEXT|LATER]`.
+ * message under it. Opening the row keeps its spoken name `View <title>[, NOW|NEXT|LATER][, Priority]`.
  */
 export function TodayRow({
   item,
   label,
   priority = false,
-  starred = false,
-  referenceDate,
   markOrigin,
   canOpen,
   canComplete,
   onOpen,
   divider = true,
-  glass = false,
+  glass = true,
 }: {
   item: PlanSummary;
   label?: 'NOW' | 'NEXT' | 'LATER';
   priority?: boolean;
-  /** Star chip, for a priority task shown in Up Next. */
-  starred?: boolean;
-  referenceDate?: string;
   markOrigin: ReturnType<typeof useReturnFocus>;
   canOpen: boolean;
   canComplete: boolean;
   onOpen: () => void;
   divider?: boolean;
-  /** Layered Glass: the row sits in a glass card; the NOW row gets an accent bar. */
+  /** The row sits in a glass card (the list layout). On by default. */
   glass?: boolean;
 }) {
   const origin = useRef<View>(null);
   const row = useRowComplete(item.plan_item_id);
   const done = Boolean(item.completed_at);
-  const meta = item.completed_at
-    ? `Completed at ${friendlyTime(item.completed_at, item.timezone)}`
+  const trailing = item.completed_at
+    ? friendlyTime(item.completed_at, item.timezone)
     : item.scheduled_start_at
       ? friendlyTime(item.scheduled_start_at, item.timezone)
-      : `Assigned ${friendlyDate(item.scheduled_for_date, item.timezone, referenceDate)}`;
+      : 'Anytime';
+  const subtitle = done
+    ? 'Completed'
+    : [
+        label === 'NOW' ? 'Now' : undefined,
+        priority ? 'Priority' : undefined,
+        item.scheduled_end_at
+          ? `Ends ${friendlyTime(item.scheduled_end_at, item.timezone)}`
+          : undefined,
+      ]
+        .filter(Boolean)
+        .join(' · ') || undefined;
   const failure = row.failure;
   const detail = [
     failure?.retryAfterSeconds
@@ -58,19 +64,15 @@ export function TodayRow({
     <View>
       <PlanRow
         title={item.title}
-        meta={meta}
-        detail={
-          item.scheduled_end_at
-            ? `Ends ${friendlyTime(item.scheduled_end_at, item.timezone)}`
-            : undefined
-        }
+        meta={trailing}
+        trailing={trailing}
+        subtitle={subtitle}
         when={label ? (label.toLowerCase() as PlanRowWhen) : undefined}
         priority={priority}
-        starred={starred}
         done={done}
         glass={glass}
         divider={divider && !failure}
-        accessibilityLabel={`View ${item.title}${label ? `, ${label}` : ''}${starred && !done ? ', Priority' : ''}`}
+        accessibilityLabel={`View ${item.title}${label ? `, ${label}` : ''}${priority && !done ? ', Priority' : ''}`}
         disabled={!canOpen}
         pressableRef={origin}
         onPress={() => {

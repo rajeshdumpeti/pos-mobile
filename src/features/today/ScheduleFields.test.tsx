@@ -49,7 +49,7 @@ function Form({ date = '2026-11-01' }: { date?: string }) {
 beforeEach(() => jest.clearAllMocks());
 test('native time selection requires explicit review of a DST fold', async () => {
   const view = render(<Form />);
-  fireEvent.press(view.getByRole('button', { name: 'Start time, No time selected' }));
+  fireEvent.press(view.getByRole('button', { name: 'Starts, No time selected' }));
   const picker = await waitFor(() => view.getByTestId('native-picker'));
   expect(picker.props.timeZoneName).toBe('America/New_York');
   fireEvent(picker, 'change', { type: 'set' }, new Date('2026-11-01T05:30:00Z'));

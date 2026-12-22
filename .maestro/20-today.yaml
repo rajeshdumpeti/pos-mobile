@@ -3,7 +3,7 @@ tags: [app]
 ---
 - launchApp:
     clearState: false
-- assertVisible: 'Add plan item'
+- assertVisible: 'Open Quick Log'
 - takeScreenshot: today--default--${MODE}
 - scrollUntilVisible:
     element: 'Today’s Wins'
@@ -19,6 +19,11 @@ tags: [app]
 - tapOn: 'Open Profile'
 - assertVisible: 'Log Out'
 - takeScreenshot: profile--default--${MODE}
+- tapOn: 'Privacy and data'
+- assertVisible: 'Your plan is stored with your account and is never sold or used for ads.'
+- takeScreenshot: privacy-data--default--${MODE}
+- tapOn: 'Back from Privacy and data'
+- assertVisible: 'Log Out'
 - tapOn: 'Dismiss Profile'
 - tapOn:
     text: 'Open Notifications.*'

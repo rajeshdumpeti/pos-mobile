@@ -10,7 +10,7 @@ export function WelcomeScreen() {
     <AuthScaffold
       welcome
       mark
-      title="Welcome Back"
+      title="Welcome to POS"
       subtitle="A little clarity. A little momentum. Your journey continues here."
       footer={
         <>

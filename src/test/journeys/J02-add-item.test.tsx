@@ -16,27 +16,29 @@ test('J2: add an item with a title, a start time and priority from Today', async
   journey = await setupJourney();
   startApp();
 
-  fireEvent.press(await screen.findByRole('button', { name: 'Add plan item' }, { timeout: 8000 }));
-  expect(await screen.findByRole('header', { name: 'Create plan item' })).toBeTruthy();
+  // Today has no Add button any more: the + in the bar opens Quick Log, and Type it opens the form.
+  fireEvent.press(await screen.findByRole('button', { name: 'Open Quick Log' }, { timeout: 8000 }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Create a plan item' }));
+  expect(await screen.findByRole('header', { name: 'New item' })).toBeTruthy();
 
   // Nothing is saved until the form is valid: an empty title is refused with a message.
-  fireEvent.press(screen.getByRole('button', { name: 'Create plan item' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Add to today' }));
   expect(await screen.findByText(/Add a title \(up to 200 characters\)\./)).toBeTruthy();
   expect(journey.callsTo('POST', '/api/v1/plan/items')).toHaveLength(0);
 
-  fireEvent.changeText(screen.getByLabelText('Title'), 'Buy groceries');
+  fireEvent.changeText(screen.getByLabelText('What do you want to do?'), 'Buy groceries');
 
   // Time: schedule it, then choose 6:30 PM in the picker.
-  fireEvent.press(screen.getByRole('checkbox', { name: 'Schedule a time' }));
-  fireEvent.press(screen.getByRole('button', { name: /^Start time, / }));
+  fireEvent.press(screen.getByRole('switch', { name: 'Set a time' }));
+  fireEvent.press(screen.getByRole('button', { name: /^Starts, / }));
   fireEvent.changeText(await screen.findByLabelText('Hour'), '6');
   fireEvent.changeText(screen.getByLabelText('Minute'), '30');
   fireEvent.press(screen.getByRole('button', { name: 'PM' }));
   fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-  expect(await screen.findByRole('button', { name: 'Start time, 6:30 PM' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Starts, 6:30 PM' })).toBeTruthy();
 
-  fireEvent.press(screen.getByRole('checkbox', { name: 'Mark as a priority' }));
-  fireEvent.press(screen.getByRole('button', { name: 'Create plan item' }));
+  fireEvent.press(screen.getByRole('switch', { name: 'Priority' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Add to today' }));
 
   // The saved item opens on its detail page.
   expect(
@@ -63,7 +65,9 @@ test('J2: add an item with a title, a start time and priority from Today', async
   expect(created[0]!.headers['idempotency-key']).toBeTruthy();
 
   // Back on Today the new item is listed.
-  fireEvent.press(screen.getByRole('button', { name: 'Back from Plan item' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Back from Item' }));
+  // The form was opened from Quick Log, so Back lands there; close it to see Today.
+  fireEvent.press(await screen.findByRole('button', { name: 'Back from Quick Log' }));
   await waitFor(() =>
     expect(screen.getAllByRole('button', { name: /^View Buy groceries/ }).length).toBeGreaterThan(
       0,

@@ -219,15 +219,15 @@ describe('review card', () => {
     await speak(t, 'Urgent: workout tomorrow at 7 am');
     expect(screen.getByDisplayValue('Workout')).toBeTruthy();
     expect(screen.getByLabelText('Date, Tomorrow')).toBeTruthy();
-    expect(screen.getByLabelText(/^Start time, 7:00/)).toBeTruthy();
-    expect(
-      screen.getByRole('checkbox', { name: 'Mark as a priority' }).props.accessibilityState.checked,
-    ).toBe(true);
+    expect(screen.getByLabelText(/^Starts, 7:00/)).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Priority' }).props.accessibilityState.checked).toBe(
+      true,
+    );
     expect(screen.getByLabelText('Heard: Urgent: workout tomorrow at 7 am')).toBeTruthy();
-    expect(screen.getByLabelText('Add').props.accessibilityState.disabled).toBe(false);
+    expect(screen.getByLabelText(/^Add to /).props.accessibilityState.disabled).toBe(false);
     fireEvent.changeText(screen.getByLabelText('Title'), 'Leg day');
     expect(t.controller.getState().draft?.title).toBe('Leg day');
-    fireEvent.press(screen.getByRole('checkbox', { name: 'Mark as a priority' }));
+    fireEvent.press(screen.getByRole('switch', { name: 'Priority' }));
     expect(t.controller.getState().draft?.priority).toBe(false);
   });
 
@@ -244,7 +244,7 @@ describe('review card', () => {
     act(() => {
       t.controller.edit({ end: '2026-11-19T08:00:00-05:00' });
     });
-    fireEvent.press(screen.getByLabelText('Add'));
+    fireEvent.press(screen.getByLabelText(/^Add to /));
     expect(screen.getByText('Choose an end time later than the start.')).toBeTruthy();
     expect(t.create).not.toHaveBeenCalled();
   });
@@ -255,12 +255,12 @@ describe('review card', () => {
     fireEvent.press(screen.getByLabelText('Cancel'));
     await flush();
     expect(t.create).not.toHaveBeenCalled();
-    expect(screen.queryByLabelText('Add')).toBeNull();
+    expect(screen.queryByLabelText(/^Add to /)).toBeNull();
   });
 });
 
 describe('clarifications block Add until resolved', () => {
-  const add = () => screen.getByLabelText('Add').props.accessibilityState.disabled as boolean;
+  const add = () => screen.getByLabelText(/^Add to /).props.accessibilityState.disabled as boolean;
 
   it('meridiem: two chips', async () => {
     await speak(setup(), 'Meeting at 3');
@@ -346,7 +346,7 @@ describe('saving', () => {
     const create = jest.fn(() => new Promise<PlanItem>((resolve) => (finish = resolve)));
     const t = setup({ create });
     await speak(t, 'Call mom tomorrow');
-    const add = screen.getByLabelText('Add');
+    const add = screen.getByLabelText(/^Add to /);
     for (let i = 0; i < 5; i += 1) fireEvent.press(add);
     await flush();
     expect(create).toHaveBeenCalledTimes(1);
@@ -367,7 +367,7 @@ describe('saving', () => {
     const create = jest.fn().mockRejectedValue(new ApiError('timeout', 'timeout'));
     const t = setup({ create });
     await speak(t, 'Call mom tomorrow');
-    fireEvent.press(screen.getByLabelText('Add'));
+    fireEvent.press(screen.getByLabelText(/^Add to /));
     await act(async () => {
       await jest.advanceTimersByTimeAsync(14_000);
     });
@@ -393,9 +393,9 @@ describe('accessibility', () => {
       expect(String(button.props.accessibilityLabel ?? '').length).toBeGreaterThan(0);
     }
     expect(screen.getByLabelText('Title')).toBeTruthy();
-    expect(screen.getByRole('checkbox', { name: 'Mark as a priority' })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Priority' })).toBeTruthy();
     // The primary action is the only filled button; Add is disabled while a choice is pending.
-    expect(screen.getByLabelText('Add').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByLabelText(/^Add to /).props.accessibilityState.disabled).toBe(true);
   });
 
   it('the listening countdown and live words are announced with labels', async () => {
@@ -410,5 +410,61 @@ describe('accessibility', () => {
     });
     expect(screen.getByLabelText('Heard so far: Call mom')).toBeTruthy();
     expect(screen.getByLabelText('30 seconds left').props.accessibilityRole).toBe('timer');
+  });
+});
+
+describe('UI-M1 review step', () => {
+  it('shows the new header, "You said", the privacy line and the day-named button', async () => {
+    const t = setup();
+    await speak(t, 'Call mom tomorrow');
+    expect(screen.getByRole('header', { name: 'Check before adding' })).toBeTruthy();
+    expect(screen.getByText('You said')).toBeTruthy();
+    expect(screen.getByLabelText('Heard: Call mom tomorrow')).toBeTruthy();
+    expect(
+      screen.getByText('Your voice is turned into text on your iPhone. POS never keeps the audio.'),
+    ).toBeTruthy();
+    // The heard date is tomorrow (2026-11-19), a Thursday, but "tomorrow" is the word.
+    expect(screen.getByLabelText('Add to tomorrow')).toBeTruthy();
+    expect(screen.queryByLabelText('Review the task')).toBeNull();
+  });
+
+  it('the X does what Cancel did and writes nothing', async () => {
+    const t = setup();
+    await speak(t, 'Call mom tomorrow');
+    fireEvent.press(screen.getByLabelText('Cancel'));
+    await flush();
+    expect(t.create).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText(/^Add to /)).toBeNull();
+  });
+
+  it('Say it again clears the old card and listens again', async () => {
+    const t = setup();
+    await speak(t, 'Call mom tomorrow');
+    expect(screen.getByDisplayValue('Call mom')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Say it again'));
+    await flush();
+    expect(t.native.start).toHaveBeenCalledTimes(2);
+    expect(screen.queryByDisplayValue('Call mom')).toBeNull();
+    expect(screen.queryByLabelText('Heard: Call mom tomorrow')).toBeNull();
+    expect(screen.queryByLabelText(/^Add to /)).toBeNull();
+    expect(t.create).not.toHaveBeenCalled();
+  });
+
+  it('Say it again is not offered while saving', async () => {
+    const t = setup();
+    t.create.mockImplementation(() => new Promise(() => undefined));
+    await speak(t, 'Call mom tomorrow');
+    fireEvent.press(screen.getByLabelText(/^Add to /));
+    await flush();
+    expect(screen.queryByLabelText('Say it again')).toBeNull();
+    expect(screen.queryByLabelText('Type it instead')).toBeNull();
+    expect(screen.getByLabelText('Adding…')).toBeTruthy();
+  });
+
+  it('keeps Type it instead as a small text button', async () => {
+    const t = setup();
+    await speak(t, 'Call mom tomorrow');
+    fireEvent.press(screen.getByLabelText('Type it instead'));
+    expect(t.actions.typeInstead).toHaveBeenCalledTimes(1);
   });
 });

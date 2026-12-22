@@ -245,7 +245,7 @@ export const daylightSizes = {
   circle: 26,
   circleBorder: 2,
   round: 56,
-  tabBar: 62,
+  tabBar: 66,
   tabBarSideInset: 16,
   tabBarBottomInset: 18,
   planCardStripe: 4,

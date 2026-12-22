@@ -49,7 +49,7 @@ export type FloatingTabBarProps = {
 type Box = { x: number; y: number; width: number; height: number };
 
 /**
- * The glass tab bar: a 62 pt pill, 16 in from the sides. The selected tab has a muted pill that
+ * The glass tab bar: a 66 pt pill, 16 in from the sides. The selected tab has a muted pill that
  * slides on the snappy spring and a strong-accent label. The fill is native iOS blur under a
  * glass tint; with Reduce Transparency on, or off iOS, it is a solid `surface`. Labels keep
  * 4.5:1 on both.
@@ -153,7 +153,6 @@ export function FloatingTabBar({
             size={22}
             strokeWidth={selected ? 2.2 : 1.9}
             color={selected ? 'accentStrong' : 'textSecondary'}
-            testID={`tab-icon-${tab.key}`}
           />
         ) : null}
         <DayText
@@ -229,7 +228,7 @@ export function FloatingTabBar({
               left: 0,
               top: 0,
               borderRadius: radii.chip,
-              backgroundColor: daylight.layered.tabCapsule,
+              backgroundColor: colors.accentSoft,
             },
             pill,
           ]}

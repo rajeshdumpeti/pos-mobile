@@ -4,6 +4,7 @@ import { AccessibilityInfo, View, useWindowDimensions } from 'react-native';
 import {
   Banner,
   Button,
+  DayPressable,
   DayText,
   Icon,
   Skeleton,
@@ -86,50 +87,47 @@ export function PlanItemDetailScreen({
       </View>
     </View>
   );
-  const pill = (children: React.ReactNode, fill: string) => (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        alignSelf: 'flex-start',
-        paddingVertical: 8,
-        paddingHorizontal: 14,
-        borderRadius: 999,
-        backgroundColor: fill,
-      }}
-    >
-      {children}
-    </View>
-  );
   const disabled = mutations.reviewRequired || query.isError || connectivity === 'offline';
   return (
     <PlanItemPage
       context={context}
-      title="Plan item"
+      title="Item"
       busy={mutations.busy}
+      trailing={
+        item && !item.completed_at ? (
+          <DayPressable
+            ref={editButton}
+            accessibilityRole="button"
+            accessibilityLabel="Edit"
+            accessibilityState={{ disabled: mutations.busy || disabled }}
+            disabled={mutations.busy || disabled}
+            onPress={() => {
+              markOrigin(editButton);
+              open('plan_item.update', item.id);
+            }}
+            style={({ pressed }) => ({
+              minHeight: 44,
+              minWidth: 44,
+              justifyContent: 'center',
+              alignItems: 'flex-end',
+              opacity: pressed ? 0.7 : mutations.busy || disabled ? 0.55 : 1,
+            })}
+          >
+            <DayText variant="label" color="accentStrong">
+              Edit
+            </DayText>
+          </DayPressable>
+        ) : undefined
+      }
       footer={
         item && !item.completed_at ? (
-          <View style={{ gap: 10 }}>
-            <Button
-              label="Complete plan item"
-              leadingIcon="check"
-              loading={mutations.busy}
-              disabled={disabled}
-              onPress={complete}
-            />
-            <Button
-              pressableRef={editButton}
-              label="Edit"
-              leadingIcon="edit"
-              variant="secondary"
-              disabled={mutations.busy || disabled}
-              onPress={() => {
-                markOrigin(editButton);
-                open('plan_item.update', item.id);
-              }}
-            />
-          </View>
+          <Button
+            label="Mark as done"
+            leadingIcon="check"
+            loading={mutations.busy}
+            disabled={disabled}
+            onPress={complete}
+          />
         ) : undefined
       }
     >
@@ -163,35 +161,17 @@ export function PlanItemDetailScreen({
             <DayText variant={fontScale > 1.4 ? 'title' : 'heading'} accessibilityRole="header">
               {item.title}
             </DayText>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {pill(
-                <>
-                  <Icon
-                    name={item.completed_at ? 'check' : 'cal'}
-                    size={16}
-                    color={item.completed_at ? 'success' : 'textSecondary'}
-                  />
-                  <DayText variant="label">{item.completed_at ? 'Completed' : 'Planned'}</DayText>
-                </>,
-                item.completed_at ? colors.successSoft : colors.surfaceMuted,
-              )}
-              {item.is_priority &&
-                pill(
-                  <>
-                    <Icon name="flag" size={16} color="accentStrong" />
-                    <DayText variant="label" color="accentStrong">
-                      Priority
-                    </DayText>
-                  </>,
-                  colors.accentSoft,
-                )}
-            </View>
+            {item.is_priority && !item.completed_at ? (
+              <DayText variant="label" color="accentStrong">
+                Priority
+              </DayText>
+            ) : null}
           </View>
           <View style={card}>
-            {row('Assigned', friendlyDate(item.scheduled_for_date, item.timezone), 'cal')}
+            {row('Date', friendlyDate(item.scheduled_for_date, item.timezone), 'cal')}
             <View style={{ height: 1, backgroundColor: colors.border }} />
             {row(
-              'Scheduled',
+              'Time',
               item.scheduled_start_at
                 ? `${friendlyTime(item.scheduled_start_at, item.timezone)}${item.scheduled_end_at ? ` – ${friendlyTime(item.scheduled_end_at, item.timezone)}` : ''}`
                 : 'No time scheduled',

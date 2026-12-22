@@ -20,19 +20,21 @@ test('J3: open an item from Today, complete it, and see it as done', async () =>
     (await screen.findAllByRole('button', { name: /^View Write report/ }, { timeout: 8000 }))[0]!,
   );
   expect(await screen.findByRole('header', { name: 'Write report' })).toBeTruthy();
-  expect(screen.getByText('Planned')).toBeTruthy();
+  // The "Planned" pill is gone (UI-M1): a planned item is one that is not completed yet.
+  expect(screen.queryByText('This completion is confirmed.')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Mark as done' })).toBeTruthy();
 
-  fireEvent.press(screen.getByRole('button', { name: 'Complete plan item' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Mark as done' }));
 
   // Confirmed by the server: the page says Completed and the action is gone.
   expect(await screen.findByText('This completion is confirmed.')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Complete plan item' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Mark as done' })).toBeNull();
   const completes = journey.calls.filter((c) => /\/complete$/.test(c.path));
   expect(completes).toHaveLength(1);
   expect(completes[0]!.body).toEqual({ expected_version: 1 });
 
   // Today now counts it.
-  fireEvent.press(screen.getByRole('button', { name: 'Back from Plan item' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Back from Item' }));
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'View score breakdown, 100 percent' })).toBeTruthy(),
   );

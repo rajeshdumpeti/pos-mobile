@@ -6,7 +6,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, createTheme } from '@/design-system/theme';
 import { SessionProvider } from '@/features/auth/session';
 import { ShellHeader, displayInitials, greeting } from './ShellHeader';
-import { ComingSoonScreen, SecondaryScreen, ProfileScreen } from './ShellScreens';
+import {
+  ComingSoonScreen,
+  PrivacyDataScreen,
+  ProfileScreen,
+  SecondaryScreen,
+} from './ShellScreens';
 import { ShellTabBar } from './ShellTabBar';
 import { routes } from '@/navigation';
 const mockNavigate = jest.fn(),
@@ -95,7 +100,7 @@ test.each(['light', 'dark'] as const)(
   },
 );
 test.each([
-  ['Focus', 'target', 'Focus sessions will live here. For now, plan your deep work on Today.'],
+  ['Life', 'grid', 'Your life areas will live here: nutrition, workout, money, health and focus.'],
   ['Review', 'moon', 'Your evening review will live here. Today already shows what you finished.'],
 ] as const)('%s is a short "coming soon" screen with the usual header', (title, icon, body) => {
   const view = render(wrap(<ComingSoonScreen title={title} icon={icon} body={body} />));
@@ -124,8 +129,8 @@ test('Quick Log uses regular screen history; Profile modal dismisses with aligne
 test.each(['light', 'dark'] as const)(
   'four labeled tabs and the Quick Log button in %s',
   (mode) => {
-    const names = ['index', 'plan', 'focus', 'review'];
-    const titles = ['Today', 'Plan', 'Focus', 'Review'];
+    const names = ['index', 'plan', 'life', 'review'];
+    const titles = ['Today', 'Plan', 'Life', 'Review'];
     const emit = jest.fn(() => ({ defaultPrevented: false }));
     const navigate = jest.fn();
     const props = {
@@ -141,21 +146,29 @@ test.each(['light', 'dark'] as const)(
     expect(view.getByRole('tab', { name: 'Today' }).props.accessibilityState.selected).toBe(false);
     fireEvent.press(view.getByRole('tab', { name: 'Plan' }));
     expect(navigate).not.toHaveBeenCalled();
-    fireEvent.press(view.getByRole('tab', { name: 'Focus' }));
-    expect(navigate).toHaveBeenCalledWith('focus');
-    const iconFor = (key: string) =>
-      view.getByTestId(`tab-icon-${key}`, { includeHiddenElements: true }).props.testID;
-    expect(['index', 'plan', 'focus', 'review'].map(iconFor)).toEqual([
-      'tab-icon-index',
-      'tab-icon-plan',
-      'tab-icon-focus',
-      'tab-icon-review',
-    ]);
+    fireEvent.press(view.getByRole('tab', { name: 'Life' }));
+    expect(navigate).toHaveBeenCalledWith('life');
+    // Today sunrise, Plan calendar, Life four squares, Review three bars.
+    for (const icon of ['sunrise', 'cal', 'grid', 'bars'])
+      expect(
+        view.getByTestId(`daylight-icon-${icon}`, { includeHiddenElements: true }),
+      ).toBeTruthy();
+    // The tab order: Today, Plan, the + button, Life, Review.
+    const order = view
+      .getAllByRole(/tab|button/)
+      .map((node) => node.props.accessibilityLabel)
+      .filter((label: string) =>
+        ['Today', 'Plan', 'Open Quick Log', 'Life', 'Review'].includes(label),
+      );
+    expect(order).toEqual(['Today', 'Plan', 'Open Quick Log', 'Life', 'Review']);
     const add = view.getByRole('button', { name: 'Open Quick Log' });
     expect(StyleSheet.flatten(add.props.style)).toEqual(
-      // The raised orb: 58 pt with a 5 pt ring, lifted 14 pt (RD-M6).
-      expect.objectContaining({ width: 68, height: 68, borderRadius: 34 }),
+      // UI-M1: a 52 pt ink circle inside the bar, not raised.
+      expect.objectContaining({ width: 52, height: 52, borderRadius: 26 }),
     );
+    // Not raised: no vertical shift, no ring border.
+    expect(StyleSheet.flatten(add.props.style)).not.toHaveProperty('transform');
+    expect(StyleSheet.flatten(add.props.style)).not.toHaveProperty('borderWidth');
     expect(add.props.accessibilityState?.selected).toBeUndefined();
     fireEvent.press(add);
     fireEvent.press(add);
@@ -277,4 +290,176 @@ test('Profile logout failure displays a safe retryable error', async () => {
   expect(view.getByRole('button', { name: 'Log Out' }).props.accessibilityState.disabled).toBe(
     false,
   );
+});
+
+const profileView = (mode: 'light' | 'dark' = 'light') =>
+  render(
+    wrap(
+      <QueryClientProvider client={new QueryClient()}>
+        <ProfileScreen />
+      </QueryClientProvider>,
+      mode,
+    ),
+  );
+
+test.each(['light', 'dark'] as const)('Profile shows only rows that work, in %s', (mode) => {
+  mockPolicy = {
+    mode: 'required',
+    legalConsentRequired: true,
+    termsVersion: '1',
+    termsUrl: 'https://example.com/terms',
+    privacyVersion: '1',
+    privacyUrl: 'https://example.com/privacy',
+  };
+  const view = profileView(mode);
+  expect(view.getByRole('header', { name: 'Profile' })).toBeTruthy();
+  const rows = view
+    .getAllByRole('button')
+    .map((button) => button.props.accessibilityLabel as string)
+    .filter((label) => !/^(Back from|Dismiss)/.test(label));
+  expect(rows).toEqual(['Privacy and data', 'Terms of Service', 'Privacy Policy', 'Log Out']);
+  expect(view.getByText('Alex Taylor')).toBeTruthy();
+  for (const later of [
+    'Free plan',
+    'Life areas',
+    'Notifications',
+    'Region and units',
+    'Appearance',
+    'Delete account',
+  ])
+    expect(view.queryByText(later)).toBeNull();
+});
+
+test('Profile with no name shows the avatar alone and no empty name line', () => {
+  mockPolicy = { mode: 'deferred', legalConsentRequired: false };
+  const view = render(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 47, right: 0, bottom: 34, left: 0 },
+      }}
+    >
+      <ThemeProvider preference="light">
+        <SessionProvider
+          state={{
+            status: 'signedIn',
+            account: { accountId: 'fixture', onboardingRequired: false },
+          }}
+        >
+          <QueryClientProvider client={new QueryClient()}>
+            <ProfileScreen />
+          </QueryClientProvider>
+        </SessionProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>,
+  );
+  // The avatar is decorative (hidden from VoiceOver), so look for it explicitly.
+  expect(view.getByText('POS', { includeHiddenElements: true })).toBeTruthy();
+  expect(view.queryByText('Alex Taylor')).toBeNull();
+  // Privacy and data and Log Out remain, and the legal rows are absent.
+  expect(view.getByRole('button', { name: 'Privacy and data' })).toBeTruthy();
+  expect(view.queryByRole('button', { name: /Terms of Service/ })).toBeNull();
+});
+
+test('Profile hides only the legal row whose link is missing', () => {
+  mockPolicy = {
+    mode: 'required',
+    legalConsentRequired: true,
+    termsVersion: '1',
+    termsUrl: '',
+    privacyVersion: '1',
+    privacyUrl: 'https://example.com/privacy',
+  };
+  const view = profileView();
+  expect(view.queryByRole('button', { name: /Terms of Service/ })).toBeNull();
+  expect(view.getByRole('button', { name: /Privacy Policy/ })).toBeTruthy();
+  expect(view.getByRole('button', { name: 'Privacy and data' })).toBeTruthy();
+});
+
+test('a legal link that cannot be opened shows a safe message', async () => {
+  jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(false);
+  mockPolicy = {
+    mode: 'required',
+    legalConsentRequired: true,
+    termsVersion: '1',
+    termsUrl: 'https://example.com/terms',
+    privacyVersion: '1',
+    privacyUrl: 'https://example.com/privacy',
+  };
+  const view = profileView();
+  fireEvent.press(view.getByRole('button', { name: /Terms of Service/ }));
+  await waitFor(() =>
+    expect(view.getByText('We couldn’t open that document. Try again.')).toBeTruthy(),
+  );
+});
+
+test('Log Out is its own card and shows the busy spinner while it works', async () => {
+  let finish!: () => void;
+  mockLogout.mockImplementation(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  mockPolicy = { mode: 'deferred', legalConsentRequired: false };
+  const view = profileView();
+  expect(view.queryByText(/^We couldn’t finish signing out/)).toBeNull();
+  fireEvent.press(view.getByRole('button', { name: 'Log Out' }));
+  expect(view.getByRole('button', { name: 'Log Out' }).props.accessibilityState).toMatchObject({
+    disabled: true,
+  });
+  await act(async () => finish());
+  expect(view.getByRole('button', { name: 'Log Out' }).props.accessibilityState.disabled).toBe(
+    false,
+  );
+});
+
+test('Privacy and data opens from Profile and shows its two notes', () => {
+  mockPolicy = { mode: 'deferred', legalConsentRequired: false };
+  const view = profileView();
+  fireEvent.press(view.getByRole('button', { name: 'Privacy and data' }));
+  expect(mockNavigate).toHaveBeenCalledWith(routes.app.privacy);
+  view.unmount();
+  const screen = render(
+    wrap(
+      <QueryClientProvider client={new QueryClient()}>
+        <PrivacyDataScreen />
+      </QueryClientProvider>,
+    ),
+  );
+  expect(screen.getByRole('header', { name: 'Privacy and data' })).toBeTruthy();
+  expect(
+    screen.getByText('Voice is turned into text on your iPhone. POS never keeps your audio.'),
+  ).toBeTruthy();
+  expect(
+    screen.getByText('Your plan is stored with your account and is never sold or used for ads.'),
+  ).toBeTruthy();
+  // No legal links in this policy, so no legal card.
+  expect(screen.queryByRole('button', { name: /Terms of Service|Privacy Policy/ })).toBeNull();
+});
+
+test('Privacy and data shows the same legal rows, opens them, and Back returns to Profile', async () => {
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(true);
+  mockPolicy = {
+    mode: 'required',
+    legalConsentRequired: true,
+    termsVersion: '1',
+    termsUrl: 'https://example.com/terms',
+    privacyVersion: '1',
+    privacyUrl: 'https://example.com/privacy',
+  };
+  const view = render(
+    wrap(
+      <QueryClientProvider client={new QueryClient()}>
+        <PrivacyDataScreen />
+      </QueryClientProvider>,
+    ),
+  );
+  fireEvent.press(view.getByRole('button', { name: /Privacy Policy/ }));
+  await waitFor(() => expect(openURL).toHaveBeenCalledWith('https://example.com/privacy'));
+  expect(view.getByRole('button', { name: /Terms of Service/ })).toBeTruthy();
+  // A regular page: Back goes to the previous screen, which is Profile.
+  fireEvent.press(view.getByLabelText('Back from Privacy and data'));
+  expect(mockBack).toHaveBeenCalledTimes(1);
 });

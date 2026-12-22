@@ -82,6 +82,17 @@ export function startApp(initialUrl = '/') {
   return renderRouter('./app', { initialUrl });
 }
 
+/** The + in the bar opens Quick Log. Today has no Add or mic button any more (UI-M1). */
+export async function openQuickLog() {
+  fireEvent.press(await screen.findByRole('button', { name: 'Open Quick Log' }, { timeout: 8000 }));
+}
+
+/** Opens Quick Log and returns its "Say it" button, which is spoken as "Add by voice". */
+export async function findMicInQuickLog() {
+  await openQuickLog();
+  return screen.findByRole('button', { name: 'Add by voice' }, { timeout: 8000 });
+}
+
 /** Waits for a control that is found by role and accessible name. */
 export async function findButton(name: string | RegExp, timeout = 5000) {
   return screen.findByRole('button', { name }, { timeout });

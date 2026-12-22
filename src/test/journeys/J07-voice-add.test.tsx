@@ -5,6 +5,8 @@ import {
   act,
   fireEvent,
   screen,
+  findMicInQuickLog,
+  openQuickLog,
   settle,
   setupJourney,
   startApp,
@@ -21,7 +23,7 @@ test('J7: say a task, answer the AM/PM question, add it, see the confirmation', 
   startApp();
 
   // The mic is there only because the build flag, the server flag and on-device speech are all on.
-  fireEvent.press(await screen.findByRole('button', { name: 'Add by voice' }, { timeout: 8000 }));
+  fireEvent.press(await findMicInQuickLog());
 
   // First use: the explainer comes before anything is heard, and nothing starts yet.
   expect(await screen.findByRole('header', { name: 'Add a task by voice' })).toBeTruthy();
@@ -45,26 +47,31 @@ test('J7: say a task, answer the AM/PM question, add it, see the confirmation', 
   });
 
   // Review: every value shown, and Add waits for the AM/PM answer.
-  expect(await screen.findByRole('header', { name: 'Review the task' })).toBeTruthy();
+  expect(await screen.findByRole('header', { name: 'Check before adding' })).toBeTruthy();
   expect(screen.getByDisplayValue('Meeting')).toBeTruthy();
   expect(screen.getByText('Which time do you mean?')).toBeTruthy();
-  expect(screen.getByText(/Heard/)).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Add' }).props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByText('You said')).toBeTruthy();
+  expect(screen.getByText(/Meeting tomorrow at 3/)).toBeTruthy();
+  expect(
+    screen.getByRole('button', { name: 'Add to tomorrow' }).props.accessibilityState.disabled,
+  ).toBe(true);
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Type it instead' })).toBeTruthy();
   expect(screen.getByRole('button', { name: '3 AM' })).toBeTruthy();
 
   fireEvent.press(screen.getByRole('button', { name: '3 PM' }));
   expect(screen.queryByText('Which time do you mean?')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Add' }).props.accessibilityState.disabled).toBe(false);
+  expect(
+    screen.getByRole('button', { name: 'Add to tomorrow' }).props.accessibilityState.disabled,
+  ).toBe(false);
   expect(journey.callsTo('POST', '/api/v1/plan/items')).toHaveLength(0);
 
-  fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Add to tomorrow' }));
 
   // Only after the server confirms: the sheet closes and a toast says where it went, with View.
   const tomorrow = shiftDate(journey.today(), 1);
   expect(await screen.findByText(/^Added to /, {}, { timeout: 5000 })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Add' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Add to tomorrow' })).toBeNull();
   const created = journey.callsTo('POST', '/api/v1/plan/items');
   expect(created).toHaveLength(1);
   expect(created[0]!.body).toMatchObject({
@@ -90,7 +97,9 @@ test('J7: say a task, answer the AM/PM question, add it, see the confirmation', 
 test('J7b: the mic is not shown when the server flag is off', async () => {
   journey = await setupJourney({ voiceEnabled: false });
   startApp();
-  await screen.findByRole('button', { name: 'Add plan item' }, { timeout: 8000 });
+  // Quick Log is the only place with a mic now: it shows Type it but no Say it.
+  await openQuickLog();
+  await screen.findByRole('button', { name: 'Create a plan item' }, { timeout: 8000 });
   await settle(200);
   expect(screen.queryByRole('button', { name: 'Add by voice' })).toBeNull();
 });
@@ -98,7 +107,7 @@ test('J7b: the mic is not shown when the server flag is off', async () => {
 test('J7c: Cancel while listening closes the sheet and saves nothing', async () => {
   journey = await setupJourney();
   startApp();
-  fireEvent.press(await screen.findByRole('button', { name: 'Add by voice' }, { timeout: 8000 }));
+  fireEvent.press(await findMicInQuickLog());
   fireEvent.press(await screen.findByRole('button', { name: 'Continue' }));
   await waitFor(() => expect(nativeModule.start).toHaveBeenCalledTimes(1));
   act(() => speech.listening());

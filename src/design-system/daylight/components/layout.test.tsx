@@ -197,6 +197,26 @@ describe.each(daylightModes)('ListRow, %s', (mode) => {
     expect(view.getByRole('button', { name: 'Read item' })).toBeTruthy();
   });
 
+  test('a glass profile row has a 38 pt tile, a 16 pt title and is at least 54 high', () => {
+    const view = renderDaylight(
+      <ListGroup glass testID="group">
+        <ListRow glass title="Privacy and data" leadingIcon="shield" size="compact" testID="row" />
+      </ListGroup>,
+      mode,
+    );
+    const flat = (node: { props: { style?: unknown } }) =>
+      Object.assign({}, ...[node.props.style].flat(3).filter(Boolean));
+    expect(flat(view.getByTestId('row')).minHeight).toBeGreaterThanOrEqual(54);
+    expect(flat(view.getByText('Privacy and data')).fontSize).toBe(16);
+    let node = view.getByTestId('daylight-icon-shield', { includeHiddenElements: true }).parent;
+    while (node && flat(node).width !== 38) node = node.parent;
+    expect(flat(node!)).toMatchObject({ width: 38, height: 38 });
+    // The group is a glass card, not the plain bordered card.
+    expect(
+      view.queryAllByTestId(/glass-card-(blur|solid)/, { includeHiddenElements: true }).length,
+    ).toBeGreaterThan(0);
+  });
+
   test('a profile row has a compact 40 pt neutral tile, a chevron, and is at least 44 tall', () => {
     const onPress = jest.fn();
     const view = renderDaylight(

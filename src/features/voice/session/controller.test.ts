@@ -817,3 +817,106 @@ describe('memory only and no content in logs (VX-18, D11, D15)', () => {
     expect(spoken).not.toMatch(/zebra|yoga/i);
   });
 });
+
+describe('Say it again (UI-M1): retry from the review card', () => {
+  it('from the review card it drops the proposal and the heard words, then listens again', async () => {
+    const t = setup();
+    await speak(t, 'Call mom tomorrow');
+    expect(phase(t)).toBe('review');
+    expect(t.controller.getState().heard).toBe('Call mom tomorrow');
+    expect(t.native.start).toHaveBeenCalledTimes(1);
+    t.controller.tryAgain();
+    // The old proposal and the heard words are gone from memory before the new listening starts.
+    const state = t.controller.getState();
+    expect(state.proposal).toBeNull();
+    expect(state.draft).toBeNull();
+    expect(state.heard).toBe('');
+    expect(state.partial).toBe('');
+    expect(state.clarifications).toEqual([]);
+    expect(JSON.stringify(state)).not.toMatch(/mom/i);
+    await flush();
+    expect(t.native.start).toHaveBeenCalledTimes(2);
+    expect(t.create).not.toHaveBeenCalled();
+  });
+
+  it('also works while a clarification is waiting', async () => {
+    const t = setup();
+    await speak(t, 'Meeting at 3');
+    expect(phase(t)).toBe('clarifying');
+    t.controller.tryAgain();
+    expect(t.controller.getState().draft).toBeNull();
+    expect(t.controller.getState().heard).toBe('');
+    await flush();
+    expect(t.native.start).toHaveBeenCalledTimes(2);
+  });
+
+  it('after a new sentence the review shows only the new words', async () => {
+    const t = setup();
+    await speak(t, 'Call mom tomorrow');
+    t.controller.tryAgain();
+    await flush();
+    t.emit.listening();
+    t.emit.final('Buy milk tomorrow');
+    t.emit.end('silence');
+    await flush();
+    expect(t.controller.getState().heard).toBe('Buy milk tomorrow');
+    expect(t.controller.getState().draft?.title).toBe('Buy milk');
+  });
+
+  it('still works from a failure, as before', async () => {
+    const t = setup({}, { microphone: 'denied', speech: 'granted' });
+    t.controller.open('today', '2026-11-18');
+    await flush();
+    expect(phase(t)).toBe('failed');
+    t.controller.tryAgain();
+    expect(t.native.requestPermissions).toHaveBeenCalledTimes(2);
+  });
+
+  it('does nothing while a save is running', async () => {
+    const t = setup();
+    let release: (item: PlanItem) => void = () => undefined;
+    t.create.mockImplementation(
+      () =>
+        new Promise<PlanItem>((resolve) => {
+          release = resolve;
+        }),
+    );
+    await speak(t, 'Call mom tomorrow');
+    t.controller.save();
+    await flush();
+    expect(phase(t)).toBe('saving');
+    const before = t.controller.getState();
+    t.controller.tryAgain();
+    expect(t.controller.getState()).toBe(before);
+    expect(t.native.start).toHaveBeenCalledTimes(1);
+    release(itemFixture({ title: 'Call mom', scheduled_for_date: '2026-11-19' }));
+    await flush();
+  });
+
+  it('does nothing when a save result is unknown', async () => {
+    const t = setup();
+    t.create.mockRejectedValue(new ApiError('timeout', 'timeout'));
+    await speak(t, 'Call mom tomorrow');
+    t.controller.save();
+    await jest.advanceTimersByTimeAsync(13_000);
+    expect(phase(t)).toBe('unknown_outcome');
+    const before = t.controller.getState();
+    t.controller.tryAgain();
+    expect(t.controller.getState()).toBe(before);
+    expect(t.native.start).toHaveBeenCalledTimes(1);
+    // The unknown save can still be retried with the same key.
+    expect(t.controller.getState().heard).toBe('Call mom tomorrow');
+  });
+
+  it('does nothing while listening, parsing or after the item was saved', async () => {
+    const t = setup();
+    t.controller.open('today', '2026-11-18');
+    await flush();
+    t.emit.listening();
+    expect(phase(t)).toBe('listening');
+    const listening = t.controller.getState();
+    t.controller.tryAgain();
+    expect(t.controller.getState()).toBe(listening);
+    expect(t.native.start).toHaveBeenCalledTimes(1);
+  });
+});

@@ -1,8 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { TextInput as NativeTextInput, View } from 'react-native';
-import { Banner, Button, Chip, DayText, TextField } from '@/design-system/daylight';
+import {
+  Banner,
+  Button,
+  Chip,
+  DayText,
+  Icon,
+  RoundButton,
+  SwitchRow,
+  TextField,
+} from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { ScheduleFields } from '@/features/today/ScheduleFields';
+import { dayButtonLabel } from '@/features/today/dayButton';
 import type { Clarification } from '../parser';
 import { clarificationPrompt, hintCopy, voiceCopy } from '../copy';
 import type { VoiceSessionController } from '../session/controller';
@@ -18,11 +28,13 @@ export function ReviewCard({
   controller,
   onCancel,
   onTypeInstead,
+  onSayAgain,
 }: {
   state: VoiceSessionState;
   controller: VoiceSessionController;
   onCancel: () => void;
   onTypeInstead: () => void;
+  onSayAgain: () => void;
 }) {
   const { daylight } = useTheme();
   const draft = state.draft;
@@ -97,24 +109,37 @@ export function ReviewCard({
 
   return (
     <View style={{ gap: 16 }}>
-      <DayText variant="heading" accessibilityRole="header">
-        Review the task
-      </DayText>
-      <DayText variant="caption" color="textSecondary" accessibilityLabel={`Heard: ${state.heard}`}>
-        {voiceCopy.review.heard}: “{state.heard}”
-      </DayText>
-      <TextField
-        errorPrefix="Error: "
-        inputRef={titleInput}
-        label="Title"
-        value={draft.title}
-        onChangeText={(title) => controller.edit({ title })}
-        error={state.fieldErrors.title}
-        editable={!saving}
-        maxLength={200}
-        autoCapitalize="sentences"
-        returnKeyType="done"
-      />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
+        {saving ? (
+          <View style={{ width: 44 }} />
+        ) : (
+          <RoundButton
+            icon="close"
+            tone="soft"
+            accessibilityLabel={voiceCopy.review.cancel}
+            onPress={onCancel}
+          />
+        )}
+        <DayText
+          variant="heading"
+          accessibilityRole="header"
+          style={{ flex: 1, textAlign: 'center' }}
+        >
+          {voiceCopy.review.title}
+        </DayText>
+        <View style={{ width: 44 }} />
+      </View>
+      <View style={{ gap: 4 }}>
+        <DayText variant="support" color="textSecondary">
+          {voiceCopy.review.youSaid}
+        </DayText>
+        <DayText
+          variant="cardTitle"
+          accessibilityLabel={`${voiceCopy.review.heard}: ${state.heard}`}
+        >
+          “{state.heard}”
+        </DayText>
+      </View>
       {pending.map((clarification) => (
         <View
           key={clarification.kind}
@@ -142,16 +167,27 @@ export function ReviewCard({
         errors={state.fieldErrors}
         onChange={(patch) => controller.edit(patch)}
         openRequest={openRequest}
-        layout="chips"
-        trailingChip={
-          <Chip
-            role="checkbox"
-            label={draft.priority ? 'Priority on' : 'Priority off'}
-            accessibilityLabel="Mark as a priority"
-            selected={draft.priority}
+        header={
+          <TextField
+            errorPrefix="Error: "
+            inputRef={titleInput}
+            label="Title"
+            value={draft.title}
+            onChangeText={(title) => controller.edit({ title })}
+            error={state.fieldErrors.title}
+            editable={!saving}
+            maxLength={200}
+            autoCapitalize="sentences"
+            returnKeyType="done"
+            style={{ paddingVertical: 8 }}
+          />
+        }
+        footer={
+          <SwitchRow
+            label="Priority"
+            value={draft.priority}
             disabled={saving}
-            compact
-            onPress={() => controller.edit({ priority: !draft.priority })}
+            onChange={(priority) => controller.edit({ priority })}
           />
         }
         onPicked={(field) => {
@@ -164,23 +200,34 @@ export function ReviewCard({
           {voiceCopy.stillTrying}
         </DayText>
       )}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+        <Icon name="shield" size={18} color="textSecondary" />
+        <DayText variant="support" color="textSecondary" style={{ flex: 1 }}>
+          {voiceCopy.review.privacy}
+        </DayText>
+      </View>
       <View style={{ gap: 10 }}>
         <Button
-          label={saving ? voiceCopy.saving : voiceCopy.review.add}
-          accessibilityLabel={saving ? voiceCopy.saving : voiceCopy.review.add}
+          label={saving ? voiceCopy.saving : dayButtonLabel(draft.date, draft.timezone)}
           loading={saving}
           disabled={pending.length > 0 || saving}
           onPress={() => controller.save()}
         />
         {!saving && (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>
-            <View style={{ flex: 1, minWidth: 140 }}>
-              <Button label={voiceCopy.review.cancel} variant="text" onPress={onCancel} />
-            </View>
-            <View style={{ flex: 1, minWidth: 140 }}>
-              <Button label={voiceCopy.typeInstead} variant="text" onPress={onTypeInstead} />
-            </View>
-          </View>
+          <>
+            <Button
+              label={voiceCopy.review.sayAgain}
+              variant="secondary"
+              leadingIcon="mic"
+              onPress={onSayAgain}
+            />
+            <Button
+              label={voiceCopy.typeInstead}
+              variant="text"
+              size="compact"
+              onPress={onTypeInstead}
+            />
+          </>
         )}
       </View>
     </View>

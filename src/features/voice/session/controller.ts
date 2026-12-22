@@ -300,8 +300,14 @@ export function createVoiceSessionController(deps: VoiceControllerDeps) {
       void Promise.resolve(deps.native.stop()).catch(() => undefined);
   }
 
+  /**
+   * Listen again. Allowed after a failure and from the review card ("Say it again"), where the
+   * reset first drops the old proposal and the heard words from memory. Never while a save is
+   * running or its result is unknown: that would risk a duplicate.
+   */
   function tryAgain() {
-    if (state.phase !== 'failed') return;
+    if (state.phase !== 'failed' && state.phase !== 'review' && state.phase !== 'clarifying')
+      return;
     const { entry, contextDate } = state;
     dispatch({ type: 'reset' });
     open(entry, contextDate);
