@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, AppState, RefreshControl, View, useWindowDimensions } from 'react-native';
+import { Animated, AppState, RefreshControl, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -133,8 +133,6 @@ function SectionHeading({ children }: { children: string }) {
 export function PlanScreen() {
   const { daylight } = useTheme(),
     insets = useSafeAreaInsets(),
-    { fontScale } = useWindowDimensions(),
-    stacked = fontScale > 1.4,
     chrome = floatingChromeLayout(insets.bottom),
     params = useLocalSearchParams<{ selectedDate?: string; jump?: string }>(),
     [timezone, setTimezone] = useState(resolveTimeZone);
@@ -237,7 +235,6 @@ export function PlanScreen() {
         ) : undefined
       }
     >
-<<<<<<< HEAD
       <ShellHeader
         title="Plan"
         hideTitle
@@ -253,37 +250,6 @@ export function PlanScreen() {
                 borderColor: daylight.colors.border,
                 backgroundColor: daylight.colors.surface,
                 opacity: !timezone ? 0.5 : 1,
-=======
-      <ShellHeader title="Plan" />
-      <View style={{ gap: 12 }}>
-        <View
-          style={{
-            flexDirection: stacked ? 'column' : 'row',
-            alignItems: stacked ? 'stretch' : 'center',
-            gap: 10,
-          }}
-        >
-          <View style={{ flex: stacked ? 0 : 1 }}>
-            <Button
-              pressableRef={dateButton}
-              label={
-                date
-                  ? new Intl.DateTimeFormat(undefined, {
-                      weekday: 'short',
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                      timeZone: 'UTC',
-                    }).format(new Date(`${date}T12:00:00Z`))
-                  : 'Choose date'
-              }
-              accessibilityLabel={`Choose Plan date, ${date}`}
-              leadingIcon="clock"
-              variant="secondary"
-              onPress={() => {
-                mark(dateButton);
-                setPicker(true);
->>>>>>> origin/develop
               }}
             >
               <DayPressable
@@ -355,16 +321,9 @@ export function PlanScreen() {
               </DayPressable>
             ) : null}
           </View>
-<<<<<<< HEAD
         }
       />
       <View style={{ gap: 12 }}>
-=======
-          <View style={{ alignSelf: stacked ? 'flex-start' : 'auto' }}>
-            <Chip label="Today" onPress={goToday} />
-          </View>
-        </View>
->>>>>>> origin/develop
         {date ? (
           <DateStrip
             days={stripDays(date)}
