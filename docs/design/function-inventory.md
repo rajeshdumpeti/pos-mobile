@@ -518,3 +518,11 @@ Totals: 16 claims. BUILD IN REDESIGN 6 (02, 03, 06, 10, 14, 16). NOT IN REDESIGN
 - FI-PLAN-17 item row: the circle completes through `useRowComplete`; tapping the row opens it; spoken name `View <title>[, NOW|NEXT][, Past start time][, Priority]`.
 - Today Next Best Action: when the recommended item is in Today's lists, the headline is its title, with a plain reason line and "Open task". Otherwise the old text and "View plan item" stay. "Based on N eligible items" is removed (also on the empty day).
 - Sign-in: the avatar and greeting get the display name from the current session right after sign-in, without delaying or failing sign-in.
+
+## UI-M6 changes (voice "Check before adding", shared title field and rows)
+
+- `BottomSheet` has optional fixed `header` and `footer` slots; only the middle scrolls, a hairline separates each, the scroll area reaches the sheet edges (22 pt side padding inside it), the sheet stays within 92% of the window (and above the keyboard), and the footer sits above the home indicator. Sheets that pass neither are unchanged.
+- Voice review: fixed header (round X, "Check before adding"), fixed footer ("Add to <day>", then "Say it again" with the mic and "Type it" with the T, spoken "Type it instead", stacked at large text; while saving only Add shows, loading). The privacy line "Turned into text on your iPhone. Audio is never kept." is last in the scroll area. A waiting question scrolls into view.
+- "You said": 16 regular, two lines, "Show all" / "Show less" only when really cut; VoiceOver always reads all of it.
+- Title field (`TitleField`, also New item and Edit item): one line growing to three then scrolling, no line breaks (Return closes the keyboard, pasted breaks become spaces), tip over 80 characters, counter "N of 200" from 160. A cut title shows the counter and tip instead of the purple banner and is announced once. Other hints keep their banner.
+- Date, Starts and Ends (shared `ScheduleFields`, so New item too): surfaceMuted pill, 44 high, value and a small chevron; rows 57 high.

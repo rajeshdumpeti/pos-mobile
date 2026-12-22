@@ -7,7 +7,6 @@ import {
   DayPressable,
   DayText,
   EmptyState,
-  GlassCard,
   Icon,
   Skeleton,
   SkeletonGroup,
@@ -27,9 +26,10 @@ import { ScoreBreakdown } from './ScoreBreakdown';
 import { moreInPlanCopy } from './actions';
 import { dayArcItems } from './dayArc';
 import { formatInstant, minutesInZone } from './time';
-import { Settle } from './motion';
+import { Rise } from './motion';
 import { TodayRow } from './TodayRow';
 import { highlightedRow, restOfToday, restSummary, sectionMessages } from './smartStack';
+import { RowBox } from './RowBox';
 import { CompletedFooter } from './CompletedFooter';
 import { CompletedRows } from './CompletedRows';
 import { useReturnFocus } from './useReturnFocus';
@@ -194,7 +194,7 @@ export function TodayScreen() {
               )}
             </View>
           )}
-          <Settle delay={40}>
+          <Rise index={0}>
             {emptyDay ? (
               <EmptyState
                 glass
@@ -254,8 +254,8 @@ export function TodayScreen() {
                 actionButtonRef={heroButton}
               />
             )}
-          </Settle>
-          <Settle delay={80}>
+          </Rise>
+          <Rise index={1}>
             <DaySummary
               glass
               pressableRef={scoreButton}
@@ -269,10 +269,10 @@ export function TodayScreen() {
               animateDraw={false}
               onPress={() => setBreakdown(true)}
             />
-          </Settle>
+          </Rise>
           {(rest!.rows.length > 0 || rest!.completed > 0 || messageStates.length > 0) && (
-            <Settle delay={160}>
-              <View style={{ gap: 8 }}>
+            <View style={{ gap: 8 }}>
+              <Rise index={2}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
                   <View style={{ flex: 1, gap: 2 }}>
                     <DayText
@@ -305,75 +305,88 @@ export function TodayScreen() {
                     </DayText>
                   </DayPressable>
                 </View>
-                {messageStates.map((state) => (
-                  <SectionMessage key={state} state={state} empty="" />
-                ))}
-                {(rest!.rows.length > 0 || rest!.more > 0 || rest!.completed > 0) && (
-                  <GlassCard radius={26} style={{ overflow: 'hidden' }}>
-                    {(rest!.rows.length > 0 || rest!.more > 0) && (
-                      <View style={{ padding: 6 }}>
-                        {rest!.rows.map((row, index) => (
-                          <TodayRow
-                            key={row.item.plan_item_id}
-                            card
-                            item={row.item}
-                            label={row.label}
-                            priority={row.priority}
-                            highlight={index === highlight}
-                            markOrigin={markOrigin}
-                            canOpen={permitted(row.item.action)}
-                            canComplete={permitted('plan_item.complete')}
-                            onOpen={openFor(row.item.action, row.item.plan_item_id)}
-                            divider={false}
-                          />
-                        ))}
-                        {rest!.more > 0 && (
-                          <DayPressable
-                            accessibilityRole="button"
-                            accessibilityLabel={moreInPlanCopy(rest!.more).accessibilityLabel}
-                            onPress={openToday}
-                            style={({ pressed }) => ({
-                              minHeight: 44,
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: 8,
-                              paddingHorizontal: 14,
-                              paddingVertical: 8,
-                              opacity: pressed ? 0.7 : 1,
-                            })}
-                          >
-                            <DayText
-                              variant="label"
-                              color="textSecondary"
-                              style={{ flexShrink: 1 }}
+              </Rise>
+              {messageStates.map((state) => (
+                <SectionMessage key={state} state={state} empty="" />
+              ))}
+              {(rest!.rows.length > 0 || rest!.more > 0 || rest!.completed > 0) && (
+                <View style={{ gap: 8 }}>
+                  {(rest!.rows.length > 0 || rest!.more > 0) && (
+                    <View style={{ gap: 8 }}>
+                      {rest!.rows.map((row, index) => (
+                        <Rise key={row.item.plan_item_id} index={2 + index}>
+                          <RowBox>
+                            <TodayRow
+                              card
+                              item={row.item}
+                              label={row.label}
+                              priority={row.priority}
+                              highlight={index === highlight}
+                              markOrigin={markOrigin}
+                              canOpen={permitted(row.item.action)}
+                              canComplete={permitted('plan_item.complete')}
+                              onOpen={openFor(row.item.action, row.item.plan_item_id)}
+                              divider={false}
+                            />
+                          </RowBox>
+                        </Rise>
+                      ))}
+                      {rest!.more > 0 && (
+                        <Rise index={2 + rest!.rows.length}>
+                          <RowBox>
+                            <DayPressable
+                              accessibilityRole="button"
+                              accessibilityLabel={moreInPlanCopy(rest!.more).accessibilityLabel}
+                              onPress={openToday}
+                              style={({ pressed }) => ({
+                                minHeight: 44,
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: 8,
+                                paddingHorizontal: 14,
+                                paddingVertical: 8,
+                                opacity: pressed ? 0.7 : 1,
+                              })}
                             >
-                              {moreInPlanCopy(rest!.more).text}
-                            </DayText>
-                            <Icon name="chev" size={16} color="textSecondary" />
-                          </DayPressable>
-                        )}
-                      </View>
-                    )}
-                    <CompletedFooter
-                      count={rest!.completed}
-                      open={winsOpen}
-                      onToggle={() => setWinsOpen((open) => !open)}
-                    >
-                      <CompletedRows
-                        date={data.local_date}
-                        timezone={data.timezone}
-                        wins={rest!.wins}
-                        total={rest!.completed}
-                        canOpen={permitted}
-                        onOpen={(item) => openFor(item.action, item.plan_item_id)()}
-                        onOpenPlan={openToday}
-                      />
-                    </CompletedFooter>
-                  </GlassCard>
-                )}
-              </View>
-            </Settle>
+                              <DayText
+                                variant="label"
+                                color="textSecondary"
+                                style={{ flexShrink: 1 }}
+                              >
+                                {moreInPlanCopy(rest!.more).text}
+                              </DayText>
+                              <Icon name="chev" size={16} color="textSecondary" />
+                            </DayPressable>
+                          </RowBox>
+                        </Rise>
+                      )}
+                    </View>
+                  )}
+                  {rest!.completed > 0 && (
+                    <Rise index={2 + rest!.rows.length + (rest!.more > 0 ? 1 : 0)}>
+                      <RowBox>
+                        <CompletedFooter
+                          count={rest!.completed}
+                          open={winsOpen}
+                          onToggle={() => setWinsOpen((open) => !open)}
+                        >
+                          <CompletedRows
+                            date={data.local_date}
+                            timezone={data.timezone}
+                            wins={rest!.wins}
+                            total={rest!.completed}
+                            canOpen={permitted}
+                            onOpen={(item) => openFor(item.action, item.plan_item_id)()}
+                            onOpenPlan={openToday}
+                          />
+                        </CompletedFooter>
+                      </RowBox>
+                    </Rise>
+                  )}
+                </View>
+              )}
+            </View>
           )}
           <ScoreBreakdown
             visible={breakdown}

@@ -57,7 +57,8 @@ export function DateStrip({
   );
   const shown = fontScale <= 1.3 ? days : days.slice(Math.max(0, at - reach), at + reach + 1);
   const arrow = {
-    width: sizes.minTouchTarget,
+    // A full week needs the room: narrower arrows, still 44 high.
+    width: shown.length > 5 ? 32 : sizes.minTouchTarget,
     height: sizes.minTouchTarget,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
@@ -77,7 +78,7 @@ export function DateStrip({
       >
         <Icon name="back" size={20} color="textSecondary" />
       </DayPressable>
-      <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-around' }}>
+      <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-around', gap: 2 }}>
         {shown.map((day) => {
           const selected = day.key === selectedKey;
           return (
@@ -88,11 +89,13 @@ export function DateStrip({
               accessibilityState={{ selected }}
               onPress={() => onSelect(day.key)}
               style={({ pressed }) => ({
-                minWidth: 50,
+                flex: 1,
+                minWidth: 0,
+                maxWidth: 56,
                 minHeight: 56,
                 paddingTop: 6,
                 paddingBottom: 3,
-                paddingHorizontal: 6,
+                paddingHorizontal: 2,
                 borderRadius: 20,
                 alignItems: 'center',
                 backgroundColor: selected ? colors.ink : 'transparent',

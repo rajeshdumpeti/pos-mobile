@@ -21,6 +21,7 @@ import { ShellHeader } from '@/features/app-shell/ShellHeader';
 import { TabScreen } from '@/features/app-shell/TabScreen';
 import { CompletedFooter, CompletedItems } from '@/features/today/CompletedFooter';
 import { reasonLine, planInsightKind } from '@/features/today/reasonLine';
+import { RowBox } from '@/features/today/RowBox';
 import { TodayRow } from '@/features/today/TodayRow';
 import { usePlanAction } from '@/features/today/usePlanAction';
 import { useReturnFocus } from '@/features/today/useReturnFocus';
@@ -150,22 +151,24 @@ export function PlanScreen() {
   const headline = target && plainLine ? target.title : insight?.recommendation;
   const reason = target && plainLine ? plainLine : insight?.reason;
   const renderRow = (entry: PlanListRow, anytime: boolean) => (
-    <TodayRow
-      key={entry.key}
-      card
-      item={entry.item}
-      label={entry.label}
-      priority={entry.priority}
-      highlight={entry.key === list?.highlightKey}
-      statusText={entry.statusText}
-      zoneNote={entry.zoneNote}
-      showAnytime={!anytime}
-      markOrigin={mark}
-      canOpen
-      canComplete
-      onOpen={() => open('plan_item.view', entry.item.plan_item_id)}
-      divider={false}
-    />
+    <RowBox key={entry.key}>
+      <TodayRow
+        key={entry.key}
+        card
+        item={entry.item}
+        label={entry.label}
+        priority={entry.priority}
+        highlight={entry.key === list?.highlightKey}
+        statusText={entry.statusText}
+        zoneNote={entry.zoneNote}
+        showAnytime={!anytime}
+        markOrigin={mark}
+        canOpen
+        canComplete
+        onOpen={() => open('plan_item.view', entry.item.plan_item_id)}
+        divider={false}
+      />
+    </RowBox>
   );
   return (
     <TabScreen
@@ -187,7 +190,15 @@ export function PlanScreen() {
         title="Plan"
         hideTitle
         titleAccessory={
-          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              flexShrink: 1,
+              maxWidth: '100%',
+            }}
+          >
             <DayPressable
               ref={dateButton}
               accessibilityRole="button"
@@ -202,11 +213,15 @@ export function PlanScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 8,
+                flexShrink: 1,
                 opacity: !timezone ? 0.5 : pressed ? 0.7 : 1,
               })}
             >
               <DayText
                 variant="heading"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.6}
                 style={{
                   fontFamily: daylight.type.title.fontFamily,
                   fontSize: 25,
@@ -216,7 +231,9 @@ export function PlanScreen() {
               >
                 {date && todayKey ? dateTitle(date, todayKey) : 'Choose date'}
               </DayText>
-              <Icon name="chevDown" size={20} color="textSecondary" />
+              <View style={{ flexShrink: 0 }}>
+                <Icon name="chevDown" size={20} color="textSecondary" />
+              </View>
             </DayPressable>
             {awayFromToday ? (
               <DayPressable
@@ -227,6 +244,7 @@ export function PlanScreen() {
                   minHeight: 44,
                   paddingHorizontal: 8,
                   justifyContent: 'center',
+                  flexShrink: 0,
                   opacity: pressed ? 0.7 : 1,
                 })}
               >
@@ -378,9 +396,9 @@ export function PlanScreen() {
                   </DayText>
                 ) : null}
               </View>
-              <GlassCard radius={26} style={{ overflow: 'hidden' }}>
+              <View style={{ gap: 8 }}>
                 {(list.timed.length > 0 || list.anytime.length > 0 || showMore) && (
-                  <View style={{ padding: 6 }}>
+                  <View style={{ gap: 8 }}>
                     {list.timed.map((entry) => renderRow(entry, false))}
                     {list.anytime.length > 0 && (
                       <DayText
@@ -398,50 +416,56 @@ export function PlanScreen() {
                     )}
                     {list.anytime.map((entry) => renderRow(entry, true))}
                     {showMore && (
-                      <DayPressable
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          query.isFetchingNextPage ? 'Loading more items' : 'Show more'
-                        }
-                        accessibilityState={{
-                          busy: query.isFetchingNextPage,
-                          disabled:
+                      <RowBox>
+                        <DayPressable
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            query.isFetchingNextPage ? 'Loading more items' : 'Show more'
+                          }
+                          accessibilityState={{
+                            busy: query.isFetchingNextPage,
+                            disabled:
+                              query.isFetching ||
+                              connectivity === 'offline' ||
+                              Boolean(query.isFetchNextPageError && failure?.kind === 'validation'),
+                          }}
+                          disabled={
                             query.isFetching ||
                             connectivity === 'offline' ||
-                            Boolean(query.isFetchNextPageError && failure?.kind === 'validation'),
-                        }}
-                        disabled={
-                          query.isFetching ||
-                          connectivity === 'offline' ||
-                          Boolean(query.isFetchNextPageError && failure?.kind === 'validation')
-                        }
-                        onPress={() => void loadMore()}
-                        style={({ pressed }) => ({
-                          minHeight: 44,
-                          justifyContent: 'center',
-                          paddingHorizontal: 14,
-                          opacity: pressed ? 0.7 : 1,
-                        })}
-                      >
-                        <DayText variant="label" color="accentStrong">
-                          {query.isFetchingNextPage ? 'Loading more…' : 'Show more'}
-                        </DayText>
-                      </DayPressable>
+                            Boolean(query.isFetchNextPageError && failure?.kind === 'validation')
+                          }
+                          onPress={() => void loadMore()}
+                          style={({ pressed }) => ({
+                            minHeight: 44,
+                            justifyContent: 'center',
+                            paddingHorizontal: 14,
+                            opacity: pressed ? 0.7 : 1,
+                          })}
+                        >
+                          <DayText variant="label" color="accentStrong">
+                            {query.isFetchingNextPage ? 'Loading more…' : 'Show more'}
+                          </DayText>
+                        </DayPressable>
+                      </RowBox>
                     )}
                   </View>
                 )}
-                <CompletedFooter
-                  count={data.summary.completed}
-                  open={doneOpen}
-                  onToggle={() => setDoneOpenFor(doneOpen ? undefined : date)}
-                >
-                  <CompletedItems
-                    list={list.done}
-                    canOpen={() => true}
-                    onOpen={(item) => open('plan_item.view', item.plan_item_id)}
-                  />
-                </CompletedFooter>
-              </GlassCard>
+                {data.summary.completed > 0 && (
+                  <RowBox>
+                    <CompletedFooter
+                      count={data.summary.completed}
+                      open={doneOpen}
+                      onToggle={() => setDoneOpenFor(doneOpen ? undefined : date)}
+                    >
+                      <CompletedItems
+                        list={list.done}
+                        canOpen={() => true}
+                        onOpen={(item) => open('plan_item.view', item.plan_item_id)}
+                      />
+                    </CompletedFooter>
+                  </RowBox>
+                )}
+              </View>
             </View>
           )}
         </Transition>

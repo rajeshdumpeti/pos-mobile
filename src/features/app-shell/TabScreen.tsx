@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   DayScreen,
@@ -26,6 +26,7 @@ function useTodayAllowsCreate(): boolean {
     ...planningQueryPolicy,
     queryKey: planningKeys.today(planning?.account ?? 'none', zone),
     enabled: false,
+    queryFn: skipToken,
   });
   return Boolean(query.data?.capabilities.actions.includes('plan_item.create'));
 }
