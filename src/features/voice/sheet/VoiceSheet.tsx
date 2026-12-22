@@ -12,7 +12,7 @@ import { failureCopy, voiceCopy } from '../copy';
 import type { VoiceSessionController } from '../session/controller';
 import type { VoiceSessionState } from '../session/types';
 import { ListeningView } from './ListeningView';
-import { ReviewCard } from './ReviewCard';
+import { ReviewCard, ReviewFooter, ReviewHeader } from './ReviewCard';
 
 export type VoiceSheetActions = {
   openSettings: () => void;
@@ -42,8 +42,21 @@ export function VoiceSheet({
 }) {
   const cancellable = !['saving', 'unknown_outcome'].includes(state.phase);
   const close = () => (cancellable ? controller.cancel() : undefined);
+  const reviewing =
+    state.phase === 'review' || state.phase === 'clarifying' || state.phase === 'saving';
   return (
     <BottomSheet
+      header={reviewing ? <ReviewHeader state={state} onCancel={close} /> : undefined}
+      footer={
+        reviewing ? (
+          <ReviewFooter
+            state={state}
+            controller={controller}
+            onTypeInstead={actions.typeInstead}
+            onSayAgain={() => controller.tryAgain()}
+          />
+        ) : undefined
+      }
       visible={visible}
       accessibilityLabel={voiceCopy.sheetLabel}
       glass
@@ -97,15 +110,7 @@ export function VoiceSheet({
           </DayText>
         </View>
       )}
-      {(state.phase === 'review' || state.phase === 'clarifying' || state.phase === 'saving') && (
-        <ReviewCard
-          state={state}
-          controller={controller}
-          onCancel={close}
-          onTypeInstead={actions.typeInstead}
-          onSayAgain={() => controller.tryAgain()}
-        />
-      )}
+      {reviewing && <ReviewCard state={state} controller={controller} />}
       {state.phase === 'unknown_outcome' && (
         <View style={{ gap: 16 }}>
           <View style={{ alignItems: 'center' }}>

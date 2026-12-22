@@ -112,6 +112,23 @@ export function createSessionWorkflow(
     awaitingFirstRenewal = false;
     publish({ status: 'signedIn', account });
     scheduleRenewal();
+    // The sign-in answer has no display name. Fetch it in the background: it never delays or
+    // fails sign-in, and it is dropped if the session changed in the meantime.
+    const expected = revision;
+    void service
+      .getCurrentSession(value.access_token)
+      .then((current) => {
+        if (
+          expected !== revision ||
+          state.status !== 'signedIn' ||
+          state.account.accountId !== account.accountId
+        )
+          return;
+        const { displayName } = summary(current);
+        if (displayName && displayName !== state.account.displayName)
+          publish({ status: 'signedIn', account: { ...state.account, displayName } });
+      })
+      .catch(() => undefined);
   };
   // Defined below `refresh`; renewal and refresh call each other through these bindings.
   let scheduleRenewal: (delay?: number) => void = () => undefined;

@@ -70,18 +70,75 @@ function setup(stored = false) {
   };
 }
 
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 test('verified sign-in commits secure credentials and publishes a token-free session', async () => {
   const { workflow, service, vault } = setup();
+  let deliver: ((value: unknown) => void) | undefined;
+  service.getCurrentSession.mockImplementationOnce(
+    () => new Promise((resolve) => void (deliver = resolve)) as never,
+  );
   await expect(workflow.signIn('person@example.test', 'user-entered-value')).resolves.toEqual({
     kind: 'authenticated',
   });
   expect(service.signIn).toHaveBeenCalledTimes(1);
   expect(vault.commit).toHaveBeenCalledTimes(1);
+  // Signed in at once, without a name: the sign-in answer has none.
   expect(workflow.getState()).toEqual({
     status: 'signedIn',
     account: { accountId: tokenResponse().account_id, onboardingRequired: true },
   });
   expect(JSON.stringify(workflow.getState())).not.toMatch(/access|refresh|password/i);
+  // Then the name arrives from the current session.
+  deliver?.({
+    account_id: tokenResponse().account_id,
+    session_id: tokenResponse().session_id,
+    display_name: 'POS Tester',
+    onboarding_required: true,
+  });
+  await flush();
+  expect(workflow.getState()).toEqual({
+    status: 'signedIn',
+    account: {
+      accountId: tokenResponse().account_id,
+      onboardingRequired: true,
+      displayName: 'POS Tester',
+    },
+  });
+  expect(service.getCurrentSession).toHaveBeenCalledTimes(1);
+});
+
+test('if the name cannot be fetched, sign-in still succeeds without it', async () => {
+  const { workflow, service } = setup();
+  service.getCurrentSession.mockRejectedValueOnce(new ApiError('network', 'offline'));
+  await expect(workflow.signIn('person@example.test', 'user-entered-value')).resolves.toEqual({
+    kind: 'authenticated',
+  });
+  await flush();
+  expect(workflow.getState()).toEqual({
+    status: 'signedIn',
+    account: { accountId: tokenResponse().account_id, onboardingRequired: true },
+  });
+});
+
+test('a name that arrives after sign-out is ignored', async () => {
+  const { workflow, service } = setup();
+  let deliver: ((value: unknown) => void) | undefined;
+  service.getCurrentSession.mockImplementationOnce(
+    () => new Promise((resolve) => void (deliver = resolve)) as never,
+  );
+  // Sign-in finishes while the name is still pending.
+  await workflow.signIn('person@example.test', 'user-entered-value');
+  expect(workflow.getState().status).toBe('signedIn');
+  await workflow.clear();
+  deliver?.({
+    account_id: tokenResponse().account_id,
+    session_id: tokenResponse().session_id,
+    display_name: 'POS Tester',
+    onboarding_required: true,
+  });
+  await flush();
+  expect(workflow.getState()).toEqual({ status: 'signedOut' });
 });
 
 test('secure-storage failure clears partial session state and fails closed', async () => {
@@ -157,12 +214,17 @@ test('stale restoration cannot overwrite a newer authenticated session', async (
   await workflow.signIn('person@example.test', 'user-entered-value');
   finishRead?.({ ok: true, status: 'available', refreshCredential: 'stale-refresh-value' });
   await restoration;
+  await flush();
 
   expect(service.refresh).not.toHaveBeenCalled();
   expect(vault.clear).not.toHaveBeenCalled();
   expect(workflow.getState()).toEqual({
     status: 'signedIn',
-    account: { accountId: tokenResponse().account_id, onboardingRequired: true },
+    account: {
+      accountId: tokenResponse().account_id,
+      onboardingRequired: true,
+      displayName: 'POS Tester',
+    },
   });
 });
 

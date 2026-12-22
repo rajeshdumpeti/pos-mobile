@@ -18,7 +18,6 @@ import {
   Skeleton,
   SkeletonGroup,
   SwitchRow,
-  TextField,
 } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { routes, useSafeNavigation } from '@/navigation';
@@ -38,6 +37,7 @@ import {
 import { mapPlanningFailure } from './failure';
 import { resolveTimeZone } from './time';
 import { ScheduleFields } from './ScheduleFields';
+import { TitleField } from './TitleField';
 import { dayButtonLabel } from './dayButton';
 import { friendlyDate } from './presentation';
 import { usePreventRemove } from 'expo-router/react-navigation';
@@ -266,7 +266,7 @@ export function PlanItemFormScreen({
                 control={control}
                 name="title"
                 render={({ field: { value, onChange, onBlur, ref } }) => (
-                  <TextField
+                  <TitleField
                     errorPrefix="Error: "
                     inputRef={(node) => {
                       ref(node);
@@ -294,7 +294,6 @@ export function PlanItemFormScreen({
                     }}
                     showSoftInputOnFocus
                     autoCapitalize="sentences"
-                    maxLength={200}
                     returnKeyType="done"
                     onSubmitEditing={() => Keyboard.dismiss()}
                   />

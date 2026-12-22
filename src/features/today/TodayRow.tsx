@@ -28,6 +28,9 @@ export function TodayRow({
   priority = false,
   card = false,
   highlight = false,
+  statusText,
+  zoneNote,
+  showAnytime = true,
   markOrigin,
   canOpen,
   canComplete,
@@ -42,6 +45,12 @@ export function TodayRow({
   card?: boolean;
   /** The one highlighted row of the Today list. */
   highlight?: boolean;
+  /** Plan: a status in the small line when there is no Now or Next, for example "Past start time". */
+  statusText?: string;
+  /** Plan: the last part of the small line, for example "Times in Europe/Paris". */
+  zoneNote?: string;
+  /** Show "Anytime" at the right of an untimed row. Plan turns it off under its own label. */
+  showAnytime?: boolean;
   markOrigin: ReturnType<typeof useReturnFocus>;
   canOpen: boolean;
   canComplete: boolean;
@@ -57,15 +66,18 @@ export function TodayRow({
     ? friendlyTime(item.completed_at, item.timezone)
     : item.scheduled_start_at
       ? friendlyTime(item.scheduled_start_at, item.timezone)
-      : 'Anytime';
+      : showAnytime
+        ? 'Anytime'
+        : undefined;
   const subtitle = done
     ? undefined
     : [
-        label === 'NOW' ? 'Now' : highlight && label === 'NEXT' ? 'Next' : undefined,
+        label === 'NOW' ? 'Now' : highlight && label === 'NEXT' ? 'Next' : statusText,
         priority && !card ? 'Priority' : undefined,
         item.scheduled_end_at
           ? `Ends ${endsLabel(item.scheduled_start_at, item.scheduled_end_at, item.timezone)}`
           : undefined,
+        zoneNote,
       ]
         .filter(Boolean)
         .join(' · ') || undefined;
@@ -82,7 +94,7 @@ export function TodayRow({
     <View>
       <PlanRow
         title={item.title}
-        meta={trailing}
+        meta={trailing ?? ''}
         trailing={trailing}
         subtitle={subtitle}
         when={label ? (label.toLowerCase() as PlanRowWhen) : undefined}
@@ -93,7 +105,7 @@ export function TodayRow({
         starred={card && priority}
         emphasis={highlight}
         divider={divider && !failure}
-        accessibilityLabel={`View ${item.title}${label ? `, ${label}` : ''}${priority && !done ? ', Priority' : ''}`}
+        accessibilityLabel={`View ${item.title}${label ? `, ${label}` : ''}${statusText && !done ? `, ${statusText}` : ''}${priority && !done ? ', Priority' : ''}`}
         disabled={!canOpen}
         pressableRef={origin}
         onPress={() => {

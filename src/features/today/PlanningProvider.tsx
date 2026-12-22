@@ -129,3 +129,7 @@ export function usePlanning() {
   if (!value) throw new Error('Planning scope is unavailable.');
   return value;
 }
+/** Like `usePlanning`, but undefined outside a planning scope (for chrome that can live without it). */
+export function useOptionalPlanning() {
+  return useContext(Context);
+}

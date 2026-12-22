@@ -128,22 +128,22 @@ describe.each(daylightModes)('Chip, %s', (mode) => {
 describe.each(daylightModes)('FloatingActions, %s', (mode) => {
   const { colors } = tokensFor(mode);
 
-  test('shows Voice (accent) and Add (ink) as 56 pt round buttons', () => {
+  test('shows Voice (accent) and Add (ink) as 58 pt round buttons', () => {
     const onVoice = jest.fn();
     const onAdd = jest.fn();
     const view = renderDaylight(<FloatingActions onVoice={onVoice} onAdd={onAdd} />, mode);
     const voice = view.getByRole('button', { name: 'Add by voice' });
     const add = view.getByRole('button', { name: 'Add plan item' });
     expect(style(voice)).toMatchObject({
-      width: 56,
-      height: 56,
-      borderRadius: 28,
+      width: 58,
+      height: 58,
+      borderRadius: 29,
       backgroundColor: colors.accent,
     });
     expect(style(add)).toMatchObject({
-      width: 56,
-      height: 56,
-      borderRadius: 28,
+      width: 58,
+      height: 58,
+      borderRadius: 29,
       backgroundColor: colors.ink,
     });
     fireEvent.press(voice);

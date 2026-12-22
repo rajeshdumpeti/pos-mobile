@@ -244,7 +244,7 @@ export const daylightSizes = {
   circleHit: 44,
   circle: 26,
   circleBorder: 2,
-  round: 56,
+  round: 58,
   tabBar: 66,
   tabBarSideInset: 16,
   tabBarBottomInset: 18,

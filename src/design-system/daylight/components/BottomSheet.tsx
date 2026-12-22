@@ -1,6 +1,14 @@
-import React, { useEffect, useState, type ReactNode } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   AccessibilityInfo,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -18,6 +26,12 @@ import { useTheme } from '@/design-system/theme';
 
 import { useGlassBlur } from './GlassCard';
 
+/** Lets content inside a fixed-header sheet scroll itself into view, for example a question. */
+const SheetScrollContext = createContext<((y: number) => void) | undefined>(undefined);
+export function useSheetScrollTo() {
+  return useContext(SheetScrollContext);
+}
+
 export type BottomSheetProps = {
   visible: boolean;
   /** Spoken name of the sheet. */
@@ -31,6 +45,14 @@ export type BottomSheetProps = {
   testID?: string;
   /** A frosted sheet over the screen. Reduce Transparency and non-iOS fall back to solid `surface`. */
   glass?: boolean;
+  /**
+   * Fixed top and bottom parts: only the middle scrolls. A hairline separates each from the
+   * content, the scroll area reaches the sheet edges (the side padding is inside it, so shadows
+   * are not clipped) and the footer sits above the home indicator and the keyboard. A sheet that
+   * passes neither looks and works as before.
+   */
+  header?: ReactNode;
+  footer?: ReactNode;
 };
 
 /**
@@ -46,6 +68,8 @@ export function BottomSheet({
   children,
   testID,
   glass = false,
+  header,
+  footer,
 }: BottomSheetProps) {
   const theme = useTheme();
   const { colors: day, radii: dayRadii, elevation } = theme.daylight;
@@ -56,6 +80,25 @@ export function BottomSheet({
   // A percentage has nothing to resolve against inside the keyboard-avoiding wrapper, so the
   // sheet could grow past the screen and clip its last button. Use the window height instead.
   const { height: windowHeight } = useWindowDimensions();
+  const sheetSide = 22;
+  const fixed = header !== undefined || footer !== undefined;
+  const scroller = useRef<ScrollView>(null);
+  const [keyboard, setKeyboard] = useState(0);
+  useEffect(() => {
+    if (!fixed) return;
+    const show = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      (event) => setKeyboard(event.endCoordinates.height),
+    );
+    const hide = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+      () => setKeyboard(0),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [fixed]);
   const [reduceMotion, setReduceMotion] = useState(true);
   useEffect(() => {
     let active = true;
@@ -94,13 +137,19 @@ export function BottomSheet({
             accessibilityViewIsModal
             accessibilityLabel={accessibilityLabel}
             style={{
-              maxHeight: Math.round(windowHeight * 0.92),
+              // 92% of the window; with the keyboard open, no taller than what is left above it.
+              maxHeight: fixed
+                ? Math.min(
+                    Math.round(windowHeight * 0.92),
+                    Math.max(240, windowHeight - keyboard - insets.top - 8),
+                  )
+                : Math.round(windowHeight * 0.92),
               backgroundColor: frosted ? layered.sheetFill : day.surface,
               borderTopLeftRadius: dayRadii.sheet,
               borderTopRightRadius: dayRadii.sheet,
               paddingTop: theme.daylight.spacing.md,
-              paddingHorizontal: theme.daylight.spacing.md,
-              paddingBottom: Math.max(insets.bottom, theme.daylight.spacing.md),
+              paddingHorizontal: fixed ? 0 : theme.daylight.spacing.md,
+              paddingBottom: fixed ? 0 : Math.max(insets.bottom, theme.daylight.spacing.md),
               ...elevation.sheet,
             }}
           >
@@ -142,16 +191,70 @@ export function BottomSheet({
                 backgroundColor: day.circleRing,
               }}
             />
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{
-                gap: theme.daylight.spacing.md,
-                paddingBottom: theme.daylight.spacing.xs,
-              }}
-            >
-              {children}
-            </ScrollView>
+            {fixed ? (
+              <>
+                {header !== undefined ? (
+                  <View
+                    testID="bottom-sheet-header"
+                    style={{
+                      paddingHorizontal: sheetSide,
+                      paddingBottom: theme.daylight.spacing.sm,
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                      borderBottomColor: layered.divider,
+                    }}
+                  >
+                    {header}
+                  </View>
+                ) : null}
+                <SheetScrollContext.Provider
+                  value={(y) => scroller.current?.scrollTo({ y, animated: !reduceMotion })}
+                >
+                  <ScrollView
+                    ref={scroller}
+                    testID="bottom-sheet-scroll"
+                    showsVerticalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                    style={{ flexShrink: 1 }}
+                    contentContainerStyle={{
+                      gap: theme.daylight.spacing.md,
+                      paddingHorizontal: sheetSide,
+                      paddingTop: theme.daylight.spacing.md,
+                      paddingBottom: theme.daylight.spacing.md,
+                    }}
+                  >
+                    {children}
+                  </ScrollView>
+                </SheetScrollContext.Provider>
+                {footer !== undefined ? (
+                  <View
+                    testID="bottom-sheet-footer"
+                    style={{
+                      paddingHorizontal: sheetSide,
+                      paddingTop: theme.daylight.spacing.md,
+                      paddingBottom:
+                        keyboard > 0
+                          ? theme.daylight.spacing.md
+                          : Math.max(insets.bottom, theme.daylight.spacing.md),
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                      borderTopColor: layered.divider,
+                    }}
+                  >
+                    {footer}
+                  </View>
+                ) : null}
+              </>
+            ) : (
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{
+                  gap: theme.daylight.spacing.md,
+                  paddingBottom: theme.daylight.spacing.xs,
+                }}
+              >
+                {children}
+              </ScrollView>
+            )}
           </View>
         </KeyboardAvoidingView>
       </View>

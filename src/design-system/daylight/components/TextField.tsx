@@ -3,6 +3,7 @@ import {
   AccessibilityInfo,
   TextInput,
   View,
+  useWindowDimensions,
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
@@ -29,6 +30,14 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColo
   errorPrefix?: string;
   /** The New item field: radius 18 and a strong-accent focus ring instead of the sunrise accent. */
   formField?: boolean;
+  /**
+   * A title-style field: starts one line high, grows with the text up to this many lines, then
+   * scrolls inside. Return closes the keyboard and never adds a line break; pasted line breaks
+   * become spaces. Other fields leave this out and are unchanged.
+   */
+  autoGrow?: number;
+  /** Shown at the right of the label, for example a character counter. */
+  labelAccessory?: ReactNode;
 };
 
 /**
@@ -47,12 +56,15 @@ export function TextField({
   trailingAccessory,
   errorPrefix = '',
   formField = false,
+  autoGrow,
+  labelAccessory,
   hint,
   ...inputProps
 }: TextFieldProps) {
   const { daylight } = useTheme();
   const { colors, radii, spacing } = daylight;
   const [focused, setFocused] = useState(false);
+  const { fontScale } = useWindowDimensions();
   const invalid = Boolean(error);
   const ring = invalid
     ? colors.danger
@@ -63,18 +75,48 @@ export function TextField({
       : colors.fieldBorder;
   const thick = invalid || focused;
 
+  // Auto-grow is sized by React Native, never by a measurement. Every number here is a constant
+  // (or a function of the text-size setting), so nothing can feed back into the layout. The
+  // padding makes one line exactly 54 high with the text centred; a 2 pt focus border takes one
+  // point of padding back, so the outer size never changes.
+  const grown = autoGrow !== undefined;
+  const lineHeight = Math.ceil((daylight.type.field.lineHeight ?? 22) * Math.max(1, fontScale));
+  const pad = Math.max(11, (52 - lineHeight) / 2);
+  const growMax = Math.ceil(lineHeight * (autoGrow ?? 1) + pad * 2 + 2);
+
   useEffect(() => {
     if (error) AccessibilityInfo.announceForAccessibility?.(`${errorPrefix}${error}`);
   }, [error, errorPrefix]);
 
   return (
     <View style={[{ gap: 6 }, style]}>
-      <DayText variant="buttonCompact" color="textSecondary">
-        {label}
-      </DayText>
+      {labelAccessory ? (
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <DayText variant="buttonCompact" color="textSecondary">
+            {label}
+          </DayText>
+          {labelAccessory}
+        </View>
+      ) : (
+        <DayText variant="buttonCompact" color="textSecondary">
+          {label}
+        </DayText>
+      )}
       <View style={{ position: 'relative' }}>
         <TextInput
           {...inputProps}
+          {...(grown
+            ? {
+                multiline: true,
+                submitBehavior: 'blurAndSubmit' as const,
+                scrollEnabled: true,
+                textAlignVertical: 'top' as const,
+                onChangeText: (text: string) =>
+                  inputProps.onChangeText?.(text.replace(/\r\n|\r|\n/g, ' ')),
+              }
+            : null)}
           ref={inputRef}
           editable={editable}
           accessibilityLabel={label}
@@ -95,13 +137,16 @@ export function TextField({
             daylight.type.field,
             {
               minHeight: 54,
+              ...(grown ? { maxHeight: growMax } : null),
               borderRadius: formField ? 18 : radii.field,
               borderWidth: thick ? 2 : 1,
               borderColor: ring,
               // One point less padding while the border is 2 pt keeps the text from shifting.
               paddingLeft: thick ? spacing.md - 1 : spacing.md,
               paddingRight: trailingAccessory ? 54 : thick ? spacing.md - 1 : spacing.md,
-              paddingVertical: thick ? 0 : 1,
+              ...(grown
+                ? { paddingTop: thick ? pad - 1 : pad, paddingBottom: thick ? pad - 1 : pad }
+                : { paddingVertical: thick ? 0 : 1 }),
               backgroundColor: colors.surface,
               color: colors.textPrimary,
               opacity: editable ? 1 : 0.6,

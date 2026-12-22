@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Keyboard, View, findNodeHandle } from 'react-native';
-import { Button, DayPressable, DayText, GlassCard, SwitchRow } from '@/design-system/daylight';
+import {
+  Button,
+  DayPressable,
+  DayText,
+  GlassCard,
+  Icon,
+  SwitchRow,
+} from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { NativePicker } from './NativePicker';
 import {
@@ -98,7 +105,7 @@ export function ScheduleFields({
         setField(name);
       }}
       style={({ pressed }) => ({
-        minHeight: 58,
+        minHeight: 57,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -110,18 +117,26 @@ export function ScheduleFields({
         {label}
       </DayText>
       <View
+        testID={`${name}-pill`}
         style={{
           minHeight: 44,
           maxWidth: '62%',
-          justifyContent: 'center',
-          paddingHorizontal: 16,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+          paddingLeft: 16,
+          paddingRight: 12,
           borderRadius: 22,
-          backgroundColor: theme.daylight.colors.surface,
+          backgroundColor: theme.daylight.colors.surfaceMuted,
         }}
       >
-        <DayText variant="label" style={{ fontSize: 15, lineHeight: 20, textAlign: 'right' }}>
+        <DayText
+          variant="label"
+          style={{ fontSize: 15, lineHeight: 20, textAlign: 'right', flexShrink: 1 }}
+        >
           {value}
         </DayText>
+        <Icon name="chev" size={14} color="textSecondary" />
       </View>
     </DayPressable>
   );

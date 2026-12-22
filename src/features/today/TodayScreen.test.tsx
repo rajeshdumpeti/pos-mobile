@@ -230,10 +230,10 @@ test('a Coach with too little data shows the learning card with the existing tex
   const view = render(wrap());
   expect(view.getByText('COACH · STILL LEARNING')).toBeTruthy();
   expect(view.queryByText('NEXT BEST ACTION')).toBeNull();
-  expect(view.getByText('Your next plan item')).toBeTruthy();
-  expect(
-    view.getByText('An incomplete item is assigned to this day without a start time.'),
-  ).toBeTruthy();
+  // The real task name and a plain line, because the item is in Today's own lists.
+  expect(view.getAllByText('Buy groceries').length).toBeGreaterThan(0);
+  expect(view.getByText('No time set yet.')).toBeTruthy();
+  expect(view.queryByText(/Based on/)).toBeNull();
   expect(view.queryByText(/1 of 2/)).toBeNull();
 });
 test('confirmed content survives refresh failure/offline without invented empty success', () => {
@@ -257,16 +257,33 @@ test('unsupported create capability hides working quick actions', () => {
   expect(view.queryByText('Quick Actions')).toBeNull();
 });
 
-test('Today has no floating mic or Add plan item; the empty day keeps Say it and Type it', () => {
-  const hidden = render(wrap());
-  expect(hidden.queryByRole('button', { name: 'Add by voice' })).toBeNull();
-  expect(hidden.queryByRole('button', { name: 'Add plan item' })).toBeNull();
-  hidden.unmount();
+test('Today shows the mic and the T button; the mic opens the voice sheet for today', () => {
   mockVoiceEnabled = true;
   const view = render(wrap());
-  expect(view.queryByRole('button', { name: 'Add plan item' })).toBeNull();
   fireEvent.press(view.getByRole('button', { name: 'Add by voice' }));
   expect(mockVoiceOpen).toHaveBeenCalledWith('today', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
+  fireEvent.press(view.getByRole('button', { name: 'Add plan item' }));
+  expect(mockOpen).toHaveBeenCalledWith('plan_item.create');
+});
+
+test('the mic is absent without voice, and the T button without the create capability', () => {
+  const noVoice = render(wrap());
+  expect(noVoice.queryByRole('button', { name: 'Add by voice' })).toBeNull();
+  expect(noVoice.getByRole('button', { name: 'Add plan item' })).toBeTruthy();
+  noVoice.unmount();
+  mockVoiceEnabled = true;
+  mockData = restDay({ upNext: [1], remaining: 1 });
+  mockData.capabilities.actions = ['plan_item.view'];
+  const none = render(wrap());
+  expect(none.queryByRole('button', { name: 'Add plan item' })).toBeNull();
+  expect(none.getByRole('button', { name: 'Add by voice' })).toBeTruthy();
+});
+
+test('on the empty day the floating mic is hidden because Say it is already there', () => {
+  mockVoiceEnabled = true;
+  const view = render(wrap());
+  expect(view.getAllByRole('button', { name: 'Add by voice' })).toHaveLength(1);
+  expect(view.getByText('Say it')).toBeTruthy();
   expect(view.getByRole('button', { name: 'Create a plan item' })).toBeTruthy();
 });
 
@@ -624,4 +641,45 @@ test('a row opens like before and shows its completion circle', () => {
   fireEvent.press(view.getByRole('button', { name: 'View Task 1, NOW' }));
   expect(mockOpen).toHaveBeenCalledWith('plan_item.view', expect.any(String));
   expect(view.getByRole('button', { name: 'Complete Task 1' })).toBeTruthy();
+});
+
+describe('Next Best Action card', () => {
+  function heroDay(code: TodayResource['next_best_action']['code'], inLists: boolean) {
+    const data = restDay({ upNext: [1], remaining: 1, labels: ['NEXT'] });
+    const first = data.up_next.items[0]!.item;
+    first.title = 'Pay the rent';
+    first.scheduled_start_at = '2026-10-02T19:00:00Z';
+    data.next_best_action = {
+      ...data.next_best_action,
+      state: 'populated',
+      code,
+      action: 'plan_item.view',
+      plan_item_id: inLists ? first.plan_item_id : '99999999-9999-4999-8999-999999999999',
+    };
+    return data;
+  }
+  test.each([
+    ['priority_upcoming', 'Your next priority, at 3:00 PM.'],
+    ['upcoming', 'Next, at 3:00 PM.'],
+    ['priority_past_start', 'Its start time has passed.'],
+    ['past_start', 'Its start time has passed.'],
+    ['priority_unscheduled', 'A priority with no time set.'],
+    ['unscheduled', 'No time set yet.'],
+  ] as const)('%s: the real task name, a plain line and "Open task"', (code, line) => {
+    mockData = heroDay(code, true);
+    const view = render(wrap());
+    expect(view.getAllByText('Pay the rent').length).toBeGreaterThan(0);
+    expect(view.getByText(line)).toBeTruthy();
+    expect(view.queryByText(/Based on/)).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Open task' }));
+    expect(mockOpen).toHaveBeenCalledWith('plan_item.view', mockData.next_best_action.plan_item_id);
+  });
+  test('an item that is not in Today’s lists keeps the current text and button', () => {
+    mockData = heroDay('priority_upcoming', false);
+    const view = render(wrap());
+    expect(view.getByText('Your next scheduled priority')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'View plan item' })).toBeTruthy();
+    expect(view.queryByRole('button', { name: 'Open task' })).toBeNull();
+    expect(view.queryByText(/Based on/)).toBeNull();
+  });
 });

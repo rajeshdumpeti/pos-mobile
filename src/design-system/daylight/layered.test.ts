@@ -141,6 +141,10 @@ describe.each(modes)('Layered Glass contrast, %s', (mode) => {
       expect(contrast(solid(colors.accentStrong), solid(colors.accentSoft))).toBeGreaterThanOrEqual(
         4.5,
       );
+      // Date, Starts and Ends pills (surfaceMuted): their text 4.5:1, the chevron 3:1.
+      expect(
+        contrast(solid(colors.textPrimary), solid(colors.surfaceMuted)),
+      ).toBeGreaterThanOrEqual(4.5);
       // Rows in the Today card: text on the orange highlight and the green completed rows,
       // and the circle against each.
       for (const tint of ['accentSoft', 'successSoft'] as const) {

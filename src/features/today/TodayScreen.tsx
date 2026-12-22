@@ -7,16 +7,13 @@ import {
   DayPressable,
   DayText,
   EmptyState,
-  GlassCard,
   Icon,
   Skeleton,
   SkeletonGroup,
   StateCard,
-  floatingChromeLayout,
 } from '@/design-system/daylight';
-import { DayScreen } from '@/design-system/daylight';
+import { TabScreen } from '@/features/app-shell/TabScreen';
 import { useTheme } from '@/design-system/theme';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ShellHeader } from '@/features/app-shell/ShellHeader';
 import { useToday } from './useToday';
 import { mapPlanningFailure } from './failure';
@@ -29,11 +26,14 @@ import { ScoreBreakdown } from './ScoreBreakdown';
 import { moreInPlanCopy } from './actions';
 import { dayArcItems } from './dayArc';
 import { formatInstant, minutesInZone } from './time';
-import { Settle } from './motion';
+import { Rise } from './motion';
 import { TodayRow } from './TodayRow';
 import { highlightedRow, restOfToday, restSummary, sectionMessages } from './smartStack';
+import { RowBox } from './RowBox';
+import { CompletedFooter } from './CompletedFooter';
 import { CompletedRows } from './CompletedRows';
 import { useReturnFocus } from './useReturnFocus';
+import { todayHero } from './reasonLine';
 import type { SectionState, TodayResource } from './types';
 function SectionMessage({ state, empty }: { state: SectionState; empty: string }) {
   return state === 'available' ? null : (
@@ -47,8 +47,6 @@ export function TodayScreen() {
     { daylight } = theme,
     open = usePlanAction(),
     openPlanTab = useShellDestination(),
-    insets = useSafeAreaInsets(),
-    chrome = floatingChromeLayout(insets.bottom),
     voice = useVoiceEntryAction('today');
   const { query, confirmedData, timezone, connectivity, refresh } = useToday();
   const [winsOpen, setWinsOpen] = useState(false);
@@ -67,6 +65,8 @@ export function TodayScreen() {
     actions.includes(action);
   const canCreate = permitted('plan_item.create');
   const hero = data ? recommendationCopy[data.next_best_action.code] : undefined;
+  // The real task name and a plain reason, when the item is in Today's own lists.
+  const heroTask = data ? todayHero(data) : undefined;
   // An empty day: the recommendation is to create the first item and nothing is planned.
   const emptyDay = Boolean(
     data &&
@@ -107,10 +107,12 @@ export function TodayScreen() {
           : 'Timezone changed · showing previously confirmed information'
         : 'Refreshing Today…';
   return (
-    <DayScreen
+    <TabScreen
       headerOrnament
       testID="today-screen"
-      contentContainerStyle={{ paddingBottom: chrome.contentBottom + 12 }}
+      entry="today"
+      canAdd={canCreate}
+      showVoice={!emptyDay}
       refreshControl={
         <RefreshControl
           refreshing={query.isFetching && !query.isPending}
@@ -192,14 +194,13 @@ export function TodayScreen() {
               )}
             </View>
           )}
-          <Settle delay={40}>
+          <Rise index={0}>
             {emptyDay ? (
               <EmptyState
                 glass
                 eyebrow="NEXT BEST ACTION"
                 title={hero?.title ?? ''}
                 body={hero?.reason ?? ''}
-                footnote={`Based on ${data.next_best_action.evidence.eligible} eligible items; ${data.next_best_action.evidence.remaining} remaining.`}
                 primaryAction={
                   canCreate && voice.available
                     ? {
@@ -234,15 +235,16 @@ export function TodayScreen() {
                 {...(data.next_best_action.state === 'insufficient_data'
                   ? { variant: 'learning' as const }
                   : { label: 'NEXT BEST ACTION' })}
-                headline={hero?.title ?? ''}
-                reason={hero?.reason ?? ''}
-                evidenceLine={`Based on ${data.next_best_action.evidence.eligible} eligible items; ${data.next_best_action.evidence.remaining} remaining.`}
+                headline={heroTask?.title ?? hero?.title ?? ''}
+                reason={heroTask?.reason ?? hero?.reason ?? ''}
                 {...(permitted(data.next_best_action.action)
                   ? {
                       actionLabel:
                         data.next_best_action.action === 'plan_item.create'
                           ? 'Create a plan item'
-                          : 'View plan item',
+                          : heroTask
+                            ? 'Open task'
+                            : 'View plan item',
                       onAction: () => {
                         markOrigin(heroButton);
                         open(data.next_best_action.action, data.next_best_action.plan_item_id);
@@ -252,8 +254,8 @@ export function TodayScreen() {
                 actionButtonRef={heroButton}
               />
             )}
-          </Settle>
-          <Settle delay={80}>
+          </Rise>
+          <Rise index={1}>
             <DaySummary
               glass
               pressableRef={scoreButton}
@@ -267,10 +269,10 @@ export function TodayScreen() {
               animateDraw={false}
               onPress={() => setBreakdown(true)}
             />
-          </Settle>
+          </Rise>
           {(rest!.rows.length > 0 || rest!.completed > 0 || messageStates.length > 0) && (
-            <Settle delay={160}>
-              <View style={{ gap: 8 }}>
+            <View style={{ gap: 8 }}>
+              <Rise index={2}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
                   <View style={{ flex: 1, gap: 2 }}>
                     <DayText
@@ -303,96 +305,72 @@ export function TodayScreen() {
                     </DayText>
                   </DayPressable>
                 </View>
-                {messageStates.map((state) => (
-                  <SectionMessage key={state} state={state} empty="" />
-                ))}
-                {(rest!.rows.length > 0 || rest!.more > 0 || rest!.completed > 0) && (
-                  <GlassCard radius={26} style={{ overflow: 'hidden' }}>
-                    {(rest!.rows.length > 0 || rest!.more > 0) && (
-                      <View style={{ padding: 6 }}>
-                        {rest!.rows.map((row, index) => (
-                          <TodayRow
-                            key={row.item.plan_item_id}
-                            card
-                            item={row.item}
-                            label={row.label}
-                            priority={row.priority}
-                            highlight={index === highlight}
-                            markOrigin={markOrigin}
-                            canOpen={permitted(row.item.action)}
-                            canComplete={permitted('plan_item.complete')}
-                            onOpen={openFor(row.item.action, row.item.plan_item_id)}
-                            divider={false}
-                          />
-                        ))}
-                        {rest!.more > 0 && (
-                          <DayPressable
-                            accessibilityRole="button"
-                            accessibilityLabel={moreInPlanCopy(rest!.more).accessibilityLabel}
-                            onPress={openToday}
-                            style={({ pressed }) => ({
-                              minHeight: 44,
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: 8,
-                              paddingHorizontal: 14,
-                              paddingVertical: 8,
-                              opacity: pressed ? 0.7 : 1,
-                            })}
-                          >
-                            <DayText
-                              variant="label"
-                              color="textSecondary"
-                              style={{ flexShrink: 1 }}
-                            >
-                              {moreInPlanCopy(rest!.more).text}
-                            </DayText>
-                            <Icon name="chev" size={16} color="textSecondary" />
-                          </DayPressable>
-                        )}
-                      </View>
-                    )}
-                    {rest!.completed > 0 && (
-                      <>
-                        <DayPressable
-                          accessibilityRole="button"
-                          accessibilityLabel={`${rest!.completed} completed`}
-                          accessibilityState={{ expanded: winsOpen }}
-                          onPress={() => setWinsOpen((open) => !open)}
-                          style={({ pressed }) => ({
-                            minHeight: 54,
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 8,
-                            paddingHorizontal: 16,
-                            backgroundColor: daylight.colors.successSoft,
-                            opacity: pressed ? 0.85 : 1,
-                          })}
-                        >
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                            <View
-                              accessibilityElementsHidden
-                              importantForAccessibility="no-hide-descendants"
-                              style={{
-                                width: 26,
-                                height: 26,
-                                borderRadius: 13,
+              </Rise>
+              {messageStates.map((state) => (
+                <SectionMessage key={state} state={state} empty="" />
+              ))}
+              {(rest!.rows.length > 0 || rest!.more > 0 || rest!.completed > 0) && (
+                <View style={{ gap: 8 }}>
+                  {(rest!.rows.length > 0 || rest!.more > 0) && (
+                    <View style={{ gap: 8 }}>
+                      {rest!.rows.map((row, index) => (
+                        <Rise key={row.item.plan_item_id} index={2 + index}>
+                          <RowBox>
+                            <TodayRow
+                              card
+                              item={row.item}
+                              label={row.label}
+                              priority={row.priority}
+                              highlight={index === highlight}
+                              markOrigin={markOrigin}
+                              canOpen={permitted(row.item.action)}
+                              canComplete={permitted('plan_item.complete')}
+                              onOpen={openFor(row.item.action, row.item.plan_item_id)}
+                              divider={false}
+                            />
+                          </RowBox>
+                        </Rise>
+                      ))}
+                      {rest!.more > 0 && (
+                        <Rise index={2 + rest!.rows.length}>
+                          <RowBox>
+                            <DayPressable
+                              accessibilityRole="button"
+                              accessibilityLabel={moreInPlanCopy(rest!.more).accessibilityLabel}
+                              onPress={openToday}
+                              style={({ pressed }) => ({
+                                minHeight: 44,
+                                flexDirection: 'row',
                                 alignItems: 'center',
-                                justifyContent: 'center',
-                                backgroundColor: daylight.colors.success,
-                              }}
+                                justifyContent: 'space-between',
+                                gap: 8,
+                                paddingHorizontal: 14,
+                                paddingVertical: 8,
+                                opacity: pressed ? 0.7 : 1,
+                              })}
                             >
-                              <Icon name="check" size={15} color="onInk" strokeWidth={2.4} />
-                            </View>
-                            <DayText variant="label" color="success" style={{ fontSize: 16 }}>
-                              {rest!.completed} completed
-                            </DayText>
-                          </View>
-                          <Icon name={winsOpen ? 'chevUp' : 'chevDown'} size={18} color="success" />
-                        </DayPressable>
-                        {winsOpen && (
+                              <DayText
+                                variant="label"
+                                color="textSecondary"
+                                style={{ flexShrink: 1 }}
+                              >
+                                {moreInPlanCopy(rest!.more).text}
+                              </DayText>
+                              <Icon name="chev" size={16} color="textSecondary" />
+                            </DayPressable>
+                          </RowBox>
+                        </Rise>
+                      )}
+                    </View>
+                  )}
+                  {rest!.completed > 0 && (
+                    <Rise index={2 + rest!.rows.length + (rest!.more > 0 ? 1 : 0)}>
+                      <RowBox>
+                        <CompletedFooter
+                          count={rest!.completed}
+                          open={winsOpen}
+                          onToggle={() => setWinsOpen((open) => !open)}
+                        >
                           <CompletedRows
                             date={data.local_date}
                             timezone={data.timezone}
@@ -402,13 +380,13 @@ export function TodayScreen() {
                             onOpen={(item) => openFor(item.action, item.plan_item_id)()}
                             onOpenPlan={openToday}
                           />
-                        )}
-                      </>
-                    )}
-                  </GlassCard>
-                )}
-              </View>
-            </Settle>
+                        </CompletedFooter>
+                      </RowBox>
+                    </Rise>
+                  )}
+                </View>
+              )}
+            </View>
           )}
           <ScoreBreakdown
             visible={breakdown}
@@ -433,6 +411,6 @@ export function TodayScreen() {
           />
         </>
       )}
-    </DayScreen>
+    </TabScreen>
   );
 }
