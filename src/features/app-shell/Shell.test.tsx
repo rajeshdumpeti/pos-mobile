@@ -459,7 +459,8 @@ test('Privacy and data shows the same legal rows, opens them, and Back returns t
   fireEvent.press(view.getByRole('button', { name: /Privacy Policy/ }));
   await waitFor(() => expect(openURL).toHaveBeenCalledWith('https://example.com/privacy'));
   expect(view.getByRole('button', { name: /Terms of Service/ })).toBeTruthy();
-  // A regular page: Back goes to the previous screen, which is Profile.
+  // A side panel like Profile: Back slides it away, then it is dismissed and Profile is under it.
   fireEvent.press(view.getByLabelText('Back from Privacy and data'));
-  expect(mockBack).toHaveBeenCalledTimes(1);
+  expect(mockDismiss).toHaveBeenCalledTimes(1);
+  expect(mockBack).not.toHaveBeenCalled();
 });

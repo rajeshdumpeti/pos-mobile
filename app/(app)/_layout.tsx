@@ -51,9 +51,12 @@ export default function AppLayout() {
             <Stack.Screen
               name="privacy"
               options={{
-                presentation: 'card',
-                // Opaque: it opens over the transparent Profile panel and must hide it.
-                contentStyle: { backgroundColor: theme.daylight.colors.background },
+                // The same kind of side panel as Profile (a transparent modal that animates
+                // itself), so opening it over Profile and closing it again is the path the app
+                // already uses. A normal card pushed over a transparent modal got stuck.
+                presentation: 'transparentModal',
+                gestureEnabled: false,
+                contentStyle: { backgroundColor: 'transparent' },
               }}
             />
             <Stack.Screen name="quick-log" options={{ presentation: 'card' }} />
