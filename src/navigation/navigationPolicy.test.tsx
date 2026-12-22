@@ -107,6 +107,15 @@ test('Privacy and data is a protected route: it lives in the (app) group behind 
   expect(layout).toContain('ProtectedAppBoundary');
   expect(layout).toContain('name="privacy"');
   expect(fs.existsSync(path.resolve(__dirname, '../../app/(app)/privacy.tsx'))).toBe(true);
+  // It opens over the transparent Profile panel, so it must be opaque and draw its own field,
+  // otherwise Profile shows through and the page looks stuck on top of it.
+  const privacy = layout.slice(layout.indexOf('name="privacy"'));
+  const options = privacy.slice(0, privacy.indexOf('/>'));
+  expect(options).toContain('theme.daylight.colors.background');
+  expect(options).not.toContain("'transparent'");
+  expect(fs.readFileSync(path.resolve(__dirname, '../../app/(app)/privacy.tsx'), 'utf8')).toContain(
+    'ModalGlassField',
+  );
   // Signed-out people are sent to Welcome by the boundary, and no auth entry lists the route.
   expect(shouldRedirectAuthRoute('signedOut', routes.app.privacy)).toBe(false);
   expect(resolveUnknownRouteDestination('signedOut')).toBe(routes.auth.welcome);
