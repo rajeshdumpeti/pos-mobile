@@ -204,7 +204,7 @@ export function ProfileScreen() {
 export function PrivacyDataScreen() {
   const links = useLegalLinks();
   return (
-    <SecondaryScreen title="Privacy and data">
+    <SecondaryScreen title="Privacy and data" modal>
       <ListGroup glass>
         <ListRow
           glass
