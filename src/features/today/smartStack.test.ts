@@ -1,4 +1,4 @@
-import { restOfToday, sectionMessages } from './smartStack';
+import { highlightedRow, restOfToday, restSummary, sectionMessages } from './smartStack';
 import { todayFixture } from './testFixtures';
 import type { PlanSummary } from './types';
 
@@ -120,5 +120,47 @@ describe('sectionMessages', () => {
   });
   test('available and empty carry no message', () => {
     expect(sectionMessages(day({ upNext: [1] }))).toEqual([]);
+  });
+});
+
+describe('highlightedRow', () => {
+  const row = (label?: 'NOW' | 'NEXT') => ({ label }) as never;
+  test('first NOW wins, then first NEXT, else none', () => {
+    expect(highlightedRow([row(), row('NEXT'), row('NOW'), row('NOW')])).toBe(2);
+    expect(highlightedRow([row(), row('NEXT'), row('NEXT')])).toBe(1);
+    expect(highlightedRow([row(), row()])).toBe(-1);
+  });
+});
+
+describe('restSummary', () => {
+  const text = (d: ReturnType<typeof day>) => {
+    const s = restSummary(d);
+    return s?.kind === 'text' ? s.text : s;
+  };
+  test('all done', () => {
+    const d = day({ remaining: 0, completed: 2 });
+    d.daily_status.eligible = 2;
+    expect(text(d)).toBe('Everything planned for today is done.');
+  });
+  test('overdue, singular and plural', () => {
+    const d = day({ upNext: [1], remaining: 3 });
+    d.daily_status.eligible = 3;
+    d.daily_status.overdue = 1;
+    expect(text(d)).toBe('3 left · 1 past its start time');
+    d.daily_status.overdue = 2;
+    expect(text(d)).toBe('3 left · 2 past their start time');
+  });
+  test('next timed item, else no set times', () => {
+    const d = day({ upNext: [1, 2], remaining: 3 });
+    d.daily_status.eligible = 3;
+    d.daily_status.overdue = 0;
+    expect(text(d)).toBe('3 left · no set times');
+    d.up_next.items[1]!.item.scheduled_start_at = '2026-10-02T17:00:00Z';
+    expect(text(d)).toMatch(/^3 left · next at \d{1,2}:\d{2} [AP]M$/);
+  });
+  test('status not available returns its state', () => {
+    const d = day({});
+    d.daily_status.state = 'error' as never;
+    expect(restSummary(d)).toEqual({ kind: 'state', state: 'error' });
   });
 });

@@ -1,40 +1,50 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Modal, View, findNodeHandle } from 'react-native';
 import {
+  Banner,
   Button,
-  CompletionCircle,
   DayPressable,
   DayScreen,
   DayText,
+  GlassCard,
   Icon,
-  ListRow,
   ModalGlassField,
   ProgressBar,
+  Skeleton,
+  SkeletonGroup,
 } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
+import { usePlanDate } from '@/features/plan/usePlanDate';
+import { listsMatchScore, progressLine, splitDay } from './dayProgress';
 import { useReducedMotion } from './motion';
-import type { TodayResource } from './types';
+import { TodayRow } from './TodayRow';
+import type { PlanAction, TodayResource } from './types';
 
-/**
- * The score breakdown sheet. The words, the rule and every number are the same as before; the
- * picture's item titles are not here because the API only returns "Plan item N".
- */
-export function ScoreBreakdown({
-  visible,
-  score,
-  onClose,
-  onReturnFocus,
-}: {
+type Props = {
   visible: boolean;
   score: TodayResource['score'];
+  /** Today's local date and time zone: the same day the score is about. */
+  localDate: string;
+  timezone: string;
+  canOpen: (action: PlanAction) => boolean;
+  canComplete: boolean;
   onClose: () => void;
+  /** Closes the sheet, then opens the item. */
+  onOpenItem: (id: string) => void;
+  /** Refetches Today, used once when the lists and the score disagree. */
+  onRefreshToday: () => void;
   onReturnFocus: () => void;
-}) {
+};
+
+/**
+ * "Your day so far": the numbers from Today's score, the items left and the items done. The items
+ * come from the same hook as Plan, only while the sheet is open, every page of them.
+ */
+export function ScoreBreakdown({ visible, onClose, onReturnFocus, ...rest }: Props) {
   const { daylight } = useTheme(),
     { colors, sizes } = daylight,
     heading = useRef<View>(null),
-    { reduced } = useReducedMotion(),
-    [showIds, setShowIds] = useState(false);
+    { reduced } = useReducedMotion();
   const close = () => {
     onClose();
     requestAnimationFrame(onReturnFocus);
@@ -60,10 +70,10 @@ export function ScoreBreakdown({
               ref={heading}
               accessible
               accessibilityRole="header"
-              accessibilityLabel="Today’s score breakdown"
+              accessibilityLabel="Your day so far"
               style={{ flexShrink: 1 }}
             >
-              <DayText variant="cardTitle">Score breakdown</DayText>
+              <DayText variant="cardTitle">Your day so far</DayText>
             </View>
             <DayPressable
               accessibilityRole="button"
@@ -82,60 +92,163 @@ export function ScoreBreakdown({
               <Icon name="close" size={20} />
             </DayPressable>
           </View>
-          <DayText variant="body" color="textSecondary">
-            Daily plan completion only. Every item has the same weight.
-          </DayText>
-          <View style={{ gap: 10 }}>
-            <DayText variant={score.percentage === null ? 'cardTitle' : 'display'}>
-              {score.percentage === null ? 'No score yet' : `${score.percentage}%`}
-            </DayText>
-            <DayText variant="body">
-              {score.numerator} completed / {score.denominator} eligible items
-            </DayText>
-            <DayText variant="body" color="textSecondary">
-              {score.denominator === 0
-                ? 'No eligible plan items; a percentage cannot be calculated.'
-                : `${score.numerator} ÷ ${score.denominator} × 100, rounded to the nearest whole percent. Halves round up.`}
-            </DayText>
-            {score.percentage !== null ? (
-              <ProgressBar
-                value={score.percentage / 100}
-                accessibilityLabel="Today’s score"
-                valueText={`${score.percentage} percent`}
-              />
-            ) : null}
-          </View>
-          <View>
-            {score.breakdown.map((entry, index) => (
-              <ListRow
-                key={entry.item_id}
-                title={`Plan item ${index + 1}`}
-                subtitle={`${entry.completion_state === 'completed' ? 'Completed' : 'Incomplete'} · ${entry.earned_weight} of ${entry.weight} earned`}
-                meta={`Assigned to the current local date.${showIds ? ` Item ID: ${entry.item_id}` : ''}`}
-                leading={
-                  <View
-                    accessibilityElementsHidden
-                    importantForAccessibility="no-hide-descendants"
-                    style={{ width: 26, height: sizes.minTouchTarget, justifyContent: 'center' }}
-                  >
-                    <CompletionCircle
-                      done={entry.completion_state === 'completed'}
-                      accessibilityLabel={`Plan item ${index + 1}`}
-                    />
-                  </View>
-                }
-                divider={index < score.breakdown.length - 1}
-              />
-            ))}
-          </View>
-          <Button
-            label={showIds ? 'Hide item identifiers' : 'Show item identifiers'}
-            variant="text"
-            expanded={showIds}
-            onPress={() => setShowIds((value) => !value)}
-          />
+          {visible ? <SheetBody {...rest} onClose={close} /> : null}
         </DayScreen>
       </ModalGlassField>
     </Modal>
+  );
+}
+
+/** Mounted only while the sheet is open, so the day's items are loaded only then. */
+function SheetBody({
+  score,
+  localDate,
+  timezone,
+  canOpen,
+  canComplete,
+  onOpenItem,
+  onRefreshToday,
+}: Omit<Props, 'visible' | 'onReturnFocus'>) {
+  const { query, items, connectivity, refresh, loadMore } = usePlanDate(localDate, timezone);
+  // Every page, one after the other.
+  useEffect(() => {
+    if (query.hasNextPage && !query.isFetching) void loadMore();
+  }, [query.hasNextPage, query.isFetching, loadMore]);
+
+  const offline = connectivity === 'offline';
+  const hasData = Boolean(query.data);
+  const loading =
+    !offline &&
+    !query.isError &&
+    (query.isPending || query.hasNextPage || query.isFetchingNextPage);
+  const day = splitDay(items);
+  const loaded = hasData && !loading;
+  const matches = listsMatchScore({ left: day.left.length, done: day.done.length }, score);
+  // The lists and the score should always agree. If they do not, fetch both again once.
+  const [retried, setRetried] = useState(false);
+  useEffect(() => {
+    if (!loaded) return;
+    if (matches) {
+      if (retried) setRetried(false);
+      return;
+    }
+    if (retried || query.isFetching) return;
+    setRetried(true);
+    void refresh();
+    onRefreshToday();
+  }, [loaded, matches, retried, query.isFetching, refresh, onRefreshToday]);
+  const failed = (!loading && !hasData) || (loaded && !matches && retried && !query.isFetching);
+  const retry = () => {
+    setRetried(false);
+    void refresh();
+    onRefreshToday();
+  };
+
+  const { numerator, denominator, percentage } = score;
+  return (
+    <>
+      {denominator > 0 ? (
+        <View style={{ gap: 10 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'flex-end',
+              justifyContent: 'space-between',
+            }}
+          >
+            <DayText variant="display" style={{ flexShrink: 1, fontSize: 40, lineHeight: 46 }}>
+              {numerator} of {denominator} done
+            </DayText>
+            <DayText variant="label" color="textSecondary" style={{ paddingBottom: 6 }}>
+              Score {percentage}%
+            </DayText>
+          </View>
+          <ProgressBar
+            value={(percentage ?? 0) / 100}
+            accessibilityLabel="Today’s score"
+            valueText={`${percentage} percent`}
+          />
+        </View>
+      ) : null}
+      <DayText variant="body" color="textSecondary">
+        {progressLine(numerator, denominator)}
+      </DayText>
+
+      {denominator > 0 && loading ? (
+        <SkeletonGroup accessibilityLabel="Loading your items" style={{ gap: 12 }}>
+          {[0, 1, 2, 3].map((index) => (
+            <View key={index} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Skeleton circle height={26} />
+              <View style={{ flex: 1, gap: 6 }}>
+                <Skeleton height={14} width="60%" radius="chip" />
+                <Skeleton height={11} width="35%" radius="chip" />
+              </View>
+            </View>
+          ))}
+        </SkeletonGroup>
+      ) : null}
+
+      {denominator > 0 && failed ? (
+        <View style={{ gap: 10 }}>
+          <Banner
+            variant={offline ? 'offline' : 'error'}
+            alert
+            message="We couldn’t load your items."
+          />
+          <Button label="Try again" variant="secondary" onPress={retry} />
+        </View>
+      ) : null}
+
+      {denominator > 0 && loaded && !failed ? (
+        <>
+          {day.left.length > 0 ? (
+            <View style={{ gap: 8 }}>
+              <DayText variant="heading" accessibilityRole="header">
+                {day.left.length} left
+              </DayText>
+              <GlassCard radius={26} style={{ padding: 6 }}>
+                {day.left.map((row, index) => (
+                  <TodayRow
+                    key={row.item.plan_item_id}
+                    item={row.item}
+                    label={row.label}
+                    priority={row.priority}
+                    markOrigin={() => undefined}
+                    canOpen={canOpen(row.item.action)}
+                    canComplete={canComplete}
+                    onOpen={() => onOpenItem(row.item.plan_item_id)}
+                    divider={index < day.left.length - 1}
+                  />
+                ))}
+              </GlassCard>
+            </View>
+          ) : null}
+          {day.done.length > 0 ? (
+            <View style={{ gap: 8 }}>
+              <DayText variant="heading" accessibilityRole="header">
+                {day.done.length} done
+              </DayText>
+              <GlassCard radius={26} style={{ padding: 6 }}>
+                {day.done.map((row, index) => (
+                  <TodayRow
+                    key={row.item.plan_item_id}
+                    item={row.item}
+                    markOrigin={() => undefined}
+                    canOpen={canOpen(row.item.action)}
+                    canComplete={false}
+                    onOpen={() => onOpenItem(row.item.plan_item_id)}
+                    divider={index < day.done.length - 1}
+                  />
+                ))}
+              </GlassCard>
+            </View>
+          ) : null}
+        </>
+      ) : null}
+
+      <DayText variant="support" color="textSecondary" style={{ paddingTop: 4 }}>
+        Your score is items done out of items planned for today. Every item counts the same.
+      </DayText>
+    </>
   );
 }

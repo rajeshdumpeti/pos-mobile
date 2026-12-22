@@ -27,7 +27,12 @@ import { useVoiceEntryAction } from '@/features/voice/VoiceEntryButton';
 import { useReturnFocus } from '@/features/today/useReturnFocus';
 import { useReducedMotion } from '@/features/today/motion';
 import { NativePicker } from '@/features/today/NativePicker';
-import { friendlyTime, friendlyCompletion, pickerDate } from '@/features/today/presentation';
+import {
+  endsLabel,
+  friendlyTime,
+  friendlyCompletion,
+  pickerDate,
+} from '@/features/today/presentation';
 import { localDate, resolveTimeZone } from '@/features/today/time';
 import { mapPlanningFailure, type PlanningFailure } from '@/features/today/failure';
 import { adjacentDate, validCalendarDate } from './calendar';
@@ -83,7 +88,7 @@ function Row({
       title={item.title}
       time={
         item.scheduled_start_at
-          ? `${friendlyTime(item.scheduled_start_at, item.timezone)}${item.scheduled_end_at ? ` – ${friendlyTime(item.scheduled_end_at, item.timezone)}` : ''}`
+          ? `${friendlyTime(item.scheduled_start_at, item.timezone)}${item.scheduled_end_at ? ` – ${endsLabel(item.scheduled_start_at, item.scheduled_end_at, item.timezone)}` : ''}`
           : 'No time scheduled'
       }
       status={label}

@@ -164,7 +164,7 @@ describe.each(daylightModes)('DaySummary, %s', (mode) => {
       <DaySummary scorePercent={25} nowMinutes={14 * 60} onPress={onPress} />,
       mode,
     );
-    fireEvent.press(view.getByRole('button', { name: 'View score breakdown, 25 percent' }));
+    fireEvent.press(view.getByRole('button', { name: 'See today’s details, 25 percent' }));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
@@ -214,7 +214,7 @@ describe.each(daylightModes)('DaySummary, %s', (mode) => {
     const svg = view.UNSAFE_getByType(Svg);
     expect(svg).toBeTruthy();
     expect(view.getByRole('button').props.accessibilityLabel).toBe(
-      'View score breakdown, 10 percent',
+      'See today’s details, 10 percent',
     );
   });
 });

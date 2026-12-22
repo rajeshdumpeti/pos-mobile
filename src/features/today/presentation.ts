@@ -23,6 +23,32 @@ export function friendlyTime(value: string, zone: string): string {
     minute: '2-digit',
   }).format(new Date(value));
 }
+/**
+ * The end of a timed item, for "Ends …" lines and Plan time ranges. On the same day as the start
+ * (in the item's time zone) it is just the time, "12:00 PM". On a later day it names the day:
+ * "tomorrow, 12:00 PM", otherwise "Dec 26, 12:00 PM". One formatter for Today, the score sheet
+ * and Plan.
+ */
+export function endsLabel(
+  start: string | null,
+  end: string,
+  zone: string,
+  now: Date = new Date(),
+): string {
+  const time = friendlyTime(end, zone);
+  const endDate = localDate(new Date(end), zone);
+  const startDate = start ? localDate(new Date(start), zone) : endDate;
+  if (endDate === startDate) return time;
+  const tomorrow = new Date(`${localDate(now, zone)}T12:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  if (endDate === tomorrow.toISOString().slice(0, 10)) return `tomorrow, ${time}`;
+  const day = new Intl.DateTimeFormat(undefined, {
+    timeZone: 'UTC',
+    month: 'short',
+    day: 'numeric',
+  }).format(new Date(`${endDate}T12:00:00Z`));
+  return `${day}, ${time}`;
+}
 export function friendlyCompletion(value: string, zone: string): string {
   return new Intl.DateTimeFormat(undefined, {
     timeZone: zone,

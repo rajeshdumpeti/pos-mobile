@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import type { Ref } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useTheme } from '@/design-system/theme';
@@ -9,6 +9,7 @@ import { daylightTimingConfig } from '../motion/animation';
 import { useReducedMotion } from '../motion/hooks';
 import { daylightDuration } from '../motion/tokens';
 import type { DaylightColorToken } from '../tokens';
+import { Icon } from '../icons';
 import { CompletionCircle } from './CompletionCircle';
 import { DayPressable } from './DayPressable';
 import { DayText } from './DayText';
@@ -28,6 +29,14 @@ export type PlanRowProps = {
   trailing?: string;
   /** Layered Glass list row: the small line under the title, for example "Now · Priority". */
   subtitle?: string;
+  /**
+   * The Today list look: 62 high, a small star after the title for a priority (decorative: the
+   * spoken name carries "Priority"), the time 15 semibold, no divider.
+   */
+  card?: boolean;
+  starred?: boolean;
+  /** The one lifted row of the Today list: an accentSoft rounded fill. */
+  emphasis?: boolean;
   done?: boolean;
   /** Glow accent-soft and fade over 1.2 s, for a row that was just added. */
   highlighted?: boolean;
@@ -69,6 +78,9 @@ export function PlanRow({
   priority = false,
   trailing,
   subtitle,
+  card = false,
+  starred = false,
+  emphasis = false,
   done = false,
   highlighted = false,
   onComplete,
@@ -85,6 +97,9 @@ export function PlanRow({
 }: PlanRowProps) {
   const { daylight } = useTheme();
   const { colors, radii, sizes, layered } = daylight;
+  const { fontScale } = useWindowDimensions();
+  // With very large text the time moves under the title instead of squeezing it.
+  const stackTime = fontScale > 1.4;
   const reduced = useReducedMotion();
   const glow = useSharedValue(0);
 
@@ -108,40 +123,62 @@ export function PlanRow({
   ]
     .filter(Boolean)
     .join(', ');
-  const listBody = (
+  const listTitle = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <DayText
+        variant="label"
+        color={done ? 'textSecondary' : 'textPrimary'}
+        style={[
+          { fontSize: 16, lineHeight: 21, flexShrink: 1 },
+          done ? { textDecorationLine: 'line-through' } : null,
+        ]}
+      >
+        {title}
+      </DayText>
+      {card && starred && !done ? (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          testID="plan-row-star"
+        >
+          <Icon name="star" size={14} color="accentStrong" strokeWidth={2} />
+        </View>
+      ) : null}
+    </View>
+  );
+  const listSub = subtitle ? (
+    <DayText variant="support" color={done ? 'textSecondary' : 'accentStrong'}>
+      {subtitle}
+    </DayText>
+  ) : null;
+  const listTime = trailing ? (
+    <DayText
+      variant="label"
+      color={card ? 'textPrimary' : 'textSecondary'}
+      style={{
+        fontSize: card ? 15 : 14,
+        lineHeight: card ? 20 : 19,
+        flexShrink: 0,
+        textAlign: stackTime ? 'left' : 'right',
+        ...(stackTime ? null : { maxWidth: '42%' }),
+      }}
+    >
+      {trailing}
+    </DayText>
+  ) : null;
+  const listBody = stackTime ? (
+    <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+      {listTitle}
+      {listSub}
+      {listTime}
+    </View>
+  ) : (
     <>
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-        <DayText
-          variant="label"
-          color={done ? 'textSecondary' : 'textPrimary'}
-          style={[
-            { fontSize: 16, lineHeight: 21 },
-            done ? { textDecorationLine: 'line-through' } : null,
-          ]}
-        >
-          {title}
-        </DayText>
-        {subtitle ? (
-          <DayText variant="support" color={done ? 'textSecondary' : 'accentStrong'}>
-            {subtitle}
-          </DayText>
-        ) : null}
+        {listTitle}
+        {listSub}
       </View>
-      {trailing ? (
-        <DayText
-          variant="label"
-          color="textSecondary"
-          style={{
-            fontSize: 14,
-            lineHeight: 19,
-            flexShrink: 0,
-            maxWidth: '42%',
-            textAlign: 'right',
-          }}
-        >
-          {trailing}
-        </DayText>
-      ) : null}
+      {listTime}
     </>
   );
   const body = glass ? (
@@ -177,14 +214,14 @@ export function PlanRow({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: 6,
-    minHeight: glass ? 50 : sizes.minTouchTarget,
+    minHeight: glass ? (card ? 54 : 50) : sizes.minTouchTarget,
   };
 
   return (
     <View
       testID={testID}
       style={{
-        minHeight: glass ? 58 : undefined,
+        minHeight: glass ? (card ? 62 : 58) : undefined,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
@@ -192,8 +229,16 @@ export function PlanRow({
         paddingHorizontal: glass ? 14 : 0,
         borderBottomWidth: divider ? 1 : 0,
         borderBottomColor: glass ? layered.divider : colors.border,
+        ...(emphasis ? { backgroundColor: colors.accentSoft, borderRadius: 19 } : null),
       }}
     >
+      {emphasis ? (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          testID="plan-row-emphasis"
+        />
+      ) : null}
       <Animated.View
         pointerEvents="none"
         style={[

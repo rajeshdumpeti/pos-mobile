@@ -1,8 +1,20 @@
 import { useRef } from 'react';
 import { View } from 'react-native';
 import { Banner, PlanRow, type PlanRowWhen } from '@/design-system/daylight';
-import { friendlyTime } from './presentation';
+import { endsLabel, friendlyTime } from './presentation';
 import type { PlanSummary } from './types';
+
+/** What a row needs. A Today summary and a Plan day item both fit. */
+export type RowItem = Pick<
+  PlanSummary,
+  | 'plan_item_id'
+  | 'title'
+  | 'scheduled_start_at'
+  | 'scheduled_end_at'
+  | 'timezone'
+  | 'completed_at'
+  | 'action'
+>;
 import { useRowComplete } from './useRowComplete';
 import type { useReturnFocus } from './useReturnFocus';
 
@@ -14,6 +26,8 @@ export function TodayRow({
   item,
   label,
   priority = false,
+  card = false,
+  highlight = false,
   markOrigin,
   canOpen,
   canComplete,
@@ -21,9 +35,13 @@ export function TodayRow({
   divider = true,
   glass = true,
 }: {
-  item: PlanSummary;
+  item: RowItem;
   label?: 'NOW' | 'NEXT' | 'LATER';
   priority?: boolean;
+  /** The Today list look: a star for a priority, 62 high and the time in 15 semibold. */
+  card?: boolean;
+  /** The one highlighted row of the Today list. */
+  highlight?: boolean;
   markOrigin: ReturnType<typeof useReturnFocus>;
   canOpen: boolean;
   canComplete: boolean;
@@ -41,12 +59,12 @@ export function TodayRow({
       ? friendlyTime(item.scheduled_start_at, item.timezone)
       : 'Anytime';
   const subtitle = done
-    ? 'Completed'
+    ? undefined
     : [
-        label === 'NOW' ? 'Now' : undefined,
-        priority ? 'Priority' : undefined,
+        label === 'NOW' ? 'Now' : highlight && label === 'NEXT' ? 'Next' : undefined,
+        priority && !card ? 'Priority' : undefined,
         item.scheduled_end_at
-          ? `Ends ${friendlyTime(item.scheduled_end_at, item.timezone)}`
+          ? `Ends ${endsLabel(item.scheduled_start_at, item.scheduled_end_at, item.timezone)}`
           : undefined,
       ]
         .filter(Boolean)
@@ -71,6 +89,9 @@ export function TodayRow({
         priority={priority}
         done={done}
         glass={glass}
+        card={card}
+        starred={card && priority}
+        emphasis={highlight}
         divider={divider && !failure}
         accessibilityLabel={`View ${item.title}${label ? `, ${label}` : ''}${priority && !done ? ', Priority' : ''}`}
         disabled={!canOpen}
