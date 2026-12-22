@@ -77,12 +77,33 @@ test('voice is a second option on Quick Log only when available', () => {
   );
 });
 
-test('"Coming later" chips are read as coming later and cannot be pressed', () => {
+test('the six log tiles are read as coming soon, look inactive and cannot be pressed', () => {
   const screen = view();
-  for (const name of ['Water', 'Mood', 'Workout', 'Spend']) {
-    expect(screen.getByLabelText(`${name}, coming later`)).toBeTruthy();
+  expect(screen.getByText('Log something')).toBeTruthy();
+  expect(screen.getByText('Coming soon')).toBeTruthy();
+  for (const name of ['Water', 'Meal', 'Workout', 'Spending', 'Weight', 'Mood']) {
+    const tile = screen.getByLabelText(`${name}, coming soon`);
+    expect(tile).toBeTruthy();
+    expect(screen.getByText(name)).toBeTruthy();
+    // Not a button, no press handler, no disabled-looking opacity that would hide the text.
+    expect(tile.props.accessibilityRole).toBeUndefined();
+    expect(tile.props.onPress ?? tile.props.onClick).toBeUndefined();
     expect(screen.queryByRole('button', { name: new RegExp(name) })).toBeNull();
+    fireEvent.press(tile);
   }
+  expect(mockOpen).not.toHaveBeenCalled();
+  expect(screen.getByText('Nothing is saved until you confirm it.')).toBeTruthy();
+  expect(screen.getByText('What’s on your mind?')).toBeTruthy();
+  // The old pills are gone.
+  expect(screen.queryByText('COMING LATER')).toBeNull();
+});
+
+test('without voice, Type it is the only tile and fills the row', () => {
+  mockVoiceEnabled = false;
+  const screen = view();
+  expect(screen.queryByText('Say it')).toBeNull();
+  expect(screen.getByText('Type it')).toBeTruthy();
+  expect(screen.getByText('Add to your plan')).toBeTruthy();
 });
 
 test('Say it and Type it keep their spoken names', () => {
@@ -90,6 +111,7 @@ test('Say it and Type it keep their spoken names', () => {
   const screen = view();
   expect(screen.getByText('Say it')).toBeTruthy();
   expect(screen.getByText('Type it')).toBeTruthy();
+  expect(screen.getByText('“Call mom at 6”')).toBeTruthy();
   fireEvent.press(screen.getByRole('button', { name: 'Add by voice' }));
   expect(mockVoiceOpen).toHaveBeenCalled();
 });

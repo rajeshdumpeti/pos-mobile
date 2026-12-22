@@ -18,9 +18,10 @@ export const routes = {
   app: {
     index: '/(app)/(tabs)',
     plan: '/(app)/(tabs)/plan',
-    focus: '/(app)/(tabs)/focus',
+    life: '/(app)/(tabs)/life',
     review: '/(app)/(tabs)/review',
     profile: '/(app)/profile',
+    privacy: '/(app)/privacy',
     notifications: '/(app)/notifications',
     notificationPermission: '/(app)/notification-permission',
     quickLog: '/(app)/quick-log',

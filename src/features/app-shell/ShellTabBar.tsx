@@ -7,21 +7,21 @@ import { routes } from '@/navigation';
 import { useShellDestination } from './useShellDestination';
 
 /**
- * The glass tab bar: Today, Plan, Focus, Review, with the round "Open Quick Log" button in the
- * centre slot between Plan and Focus (the only way into Quick Log, as before).
+ * The glass tab bar: Today, Plan, Life, Review, with the round "Open Quick Log" button in the
+ * centre slot between Plan and Life (the only way into Quick Log, as before).
  */
 const tabIcons: Record<string, DaylightIconName> = {
-  index: 'sun',
+  index: 'sunrise',
   plan: 'cal',
-  focus: 'target',
-  review: 'checkCircle',
+  life: 'grid',
+  review: 'bars',
 };
 
 export function ShellTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets(),
     chrome = floatingChromeLayout(insets.bottom),
     open = useShellDestination(),
-    { colors, layered } = useTheme().daylight;
+    { colors } = useTheme().daylight;
   const tabs = state.routes.map((route) => ({
     key: route.key,
     label: descriptors[route.key]?.options.title ?? route.name,
@@ -48,20 +48,17 @@ export function ShellTabBar({ state, descriptors, navigation }: BottomTabBarProp
           accessibilityLabel="Open Quick Log"
           onPress={() => open(routes.app.quickLog)}
           style={({ pressed }) => ({
-            // The raised orb: 58 pt, lifted 14 pt, with a 5 pt ring in the bar's colour.
-            width: 58 + 10,
-            height: 58 + 10,
-            borderRadius: (58 + 10) / 2,
-            borderWidth: 5,
-            borderColor: layered.orbRing,
+            // Inside the bar, not raised: a 52 pt ink circle with a white plus.
+            width: 52,
+            height: 52,
+            borderRadius: 26,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: colors.accent,
-            transform: [{ translateY: -14 }],
+            backgroundColor: colors.ink,
             opacity: pressed ? 0.86 : 1,
           })}
         >
-          <Icon name="grid" size={24} color="onAccent" />
+          <Icon name="plus" size={24} color="onInk" />
         </DayPressable>
       }
     />

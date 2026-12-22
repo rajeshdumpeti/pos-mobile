@@ -20,10 +20,22 @@ import { useToday } from './useToday';
 import { FailureNotice } from './PlanItemPage';
 import { mapPlanningFailure } from './failure';
 
-const later = ['Water', 'Mood', 'Workout', 'Spend'] as const;
+const logTiles = [
+  { label: 'Water', icon: 'drop', tint: 'accentSoft' },
+  { label: 'Meal', icon: 'meal', tint: 'successSoft' },
+  { label: 'Workout', icon: 'dumbbell', tint: 'accentSoft' },
+  { label: 'Spending', icon: 'card', tint: 'surfaceMuted' },
+  { label: 'Weight', icon: 'scale', tint: 'accentSoft' },
+  { label: 'Mood', icon: 'smile', tint: 'accentSoft' },
+] as const satisfies readonly {
+  label: string;
+  icon: DaylightIconName;
+  tint: 'accentSoft' | 'successSoft' | 'surfaceMuted';
+}[];
 
 function Tile({
   label,
+  caption,
   accessibilityLabel,
   icon,
   tone,
@@ -31,6 +43,7 @@ function Tile({
   tileRef,
 }: {
   label: string;
+  caption: string;
   accessibilityLabel: string;
   icon: DaylightIconName;
   tone: 'accent' | 'ink';
@@ -39,6 +52,7 @@ function Tile({
 }) {
   const { daylight } = useTheme();
   const { colors } = daylight;
+  const ink = tone === 'accent' ? 'onAccent' : 'onInk';
   return (
     <DayPressable
       ref={tileRef}
@@ -47,7 +61,7 @@ function Tile({
       onPress={onPress}
       style={({ pressed }) => ({
         flex: 1,
-        minHeight: 120,
+        minHeight: 148,
         justifyContent: 'space-between',
         padding: 18,
         borderRadius: 26,
@@ -55,33 +69,63 @@ function Tile({
         opacity: pressed ? 0.85 : 1,
       })}
     >
-      <Icon name={icon} size={26} color={tone === 'accent' ? 'onAccent' : 'onInk'} />
-      <DayText variant="heading" color={tone === 'accent' ? 'onAccent' : 'onInk'}>
-        {label}
-      </DayText>
+      <Icon name={icon} size={26} color={ink} />
+      <View style={{ gap: 2 }}>
+        <DayText variant="heading" color={ink}>
+          {label}
+        </DayText>
+        <DayText variant="support" color={ink}>
+          {caption}
+        </DayText>
+      </View>
     </DayPressable>
   );
 }
 
-/** A "coming later" pill: muted, dashed, with no press feedback. Spoken as "Water, coming later". */
-function ComingLater({ label }: { label: string }) {
+/** A log tile that is not built yet: readable, clearly inactive, no press feedback. */
+function LogTile({
+  label,
+  icon,
+  tint,
+}: {
+  label: string;
+  icon: DaylightIconName;
+  tint: 'accentSoft' | 'successSoft' | 'surfaceMuted';
+}) {
   const { daylight } = useTheme();
+  const { colors } = daylight;
   return (
     <View
       accessible
-      accessibilityLabel={`${label}, coming later`}
+      accessibilityLabel={`${label}, coming soon`}
+      testID={`log-tile-${label.toLowerCase()}`}
       style={{
-        minHeight: 40,
+        width: '31.5%',
+        flexGrow: 1,
+        minHeight: 92,
+        alignItems: 'center',
         justifyContent: 'center',
-        paddingHorizontal: 16,
-        borderRadius: 999,
+        gap: 8,
+        paddingHorizontal: 6,
+        borderRadius: 22,
+        backgroundColor: colors.surface,
         borderWidth: 1,
-        borderStyle: 'dashed',
-        borderColor: daylight.colors.border,
-        opacity: 0.75,
+        borderColor: colors.border,
       }}
     >
-      <DayText variant="label" color="textTertiary">
+      <View
+        style={{
+          width: 40,
+          height: 40,
+          borderRadius: 12,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: colors[tint],
+        }}
+      >
+        <Icon name={icon} size={22} color="textSecondary" />
+      </View>
+      <DayText variant="label" color="textSecondary" style={{ textAlign: 'center' }}>
         {label}
       </DayText>
     </View>
@@ -96,11 +140,10 @@ export function QuickActionsScreen() {
     markOrigin = useReturnFocus();
   const canCreate = query.data?.capabilities.actions.includes('plan_item.create');
   return (
-    <SecondaryScreen
-      title="Quick Log"
-      body="Plan your day with supported actions."
-      closeIcon="close"
-    >
+    <SecondaryScreen title="Quick Log" closeIcon="close">
+      <DayText variant="title" accessibilityRole="header" style={{ fontSize: 26, lineHeight: 32 }}>
+        What’s on your mind?
+      </DayText>
       {connectivity === 'offline' && (
         <Banner
           variant="offline"
@@ -136,6 +179,7 @@ export function QuickActionsScreen() {
             {voice.available ? (
               <Tile
                 label="Say it"
+                caption="“Call mom at 6”"
                 accessibilityLabel={voiceCopy.micLabel}
                 icon="mic"
                 tone="accent"
@@ -145,8 +189,9 @@ export function QuickActionsScreen() {
             <Tile
               tileRef={origin}
               label="Type it"
+              caption="Add to your plan"
               accessibilityLabel="Create a plan item"
-              icon="edit"
+              icon="type"
               tone="ink"
               onPress={() => {
                 markOrigin(origin);
@@ -154,17 +199,26 @@ export function QuickActionsScreen() {
               }}
             />
           </View>
-          <DayText color="textSecondary">
-            Open a plan item from Today to view, edit or complete it.
-          </DayText>
-          <DayText variant="overline" color="textTertiary" accessibilityRole="header">
-            COMING LATER
-          </DayText>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'baseline',
+              justifyContent: 'space-between',
+            }}
+          >
+            <DayText variant="heading" accessibilityRole="header" style={{ fontSize: 17 }}>
+              Log something
+            </DayText>
+            <DayText variant="caption" color="textSecondary">
+              Coming soon
+            </DayText>
+          </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {later.map((label) => (
-              <ComingLater key={label} label={label} />
+            {logTiles.map((tile) => (
+              <LogTile key={tile.label} {...tile} />
             ))}
           </View>
+          <DayText color="textSecondary">Nothing is saved until you confirm it.</DayText>
         </>
       )}
       {query.data && !canCreate && (

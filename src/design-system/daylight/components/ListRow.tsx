@@ -7,6 +7,7 @@ import { Icon, type DaylightIconName } from '../icons';
 import type { DaylightColorToken } from '../tokens';
 import { DayPressable } from './DayPressable';
 import { DayText } from './DayText';
+import { GlassCard } from './GlassCard';
 
 export type ListRowTone = 'accent' | 'dusk' | 'neutral';
 
@@ -41,6 +42,8 @@ export type ListRowProps = {
   /** Dims the row and ignores presses, for example while a request is working. */
   disabled?: boolean;
   testID?: string;
+  /** Profile look inside a glass `ListGroup`: 38 pt tile, 16 pt title, at least 54 high. */
+  glass?: boolean;
 };
 
 const tiles: Record<ListRowTone, { fill: DaylightColorToken; icon: DaylightColorToken }> = {
@@ -70,10 +73,11 @@ export function ListRow({
   accessibilityHint,
   disabled = false,
   testID,
+  glass = false,
 }: ListRowProps) {
   const { daylight } = useTheme();
   const { colors, sizes, spacing } = daylight;
-  const tile = size === 'large' ? 48 : 40;
+  const tile = glass ? 38 : size === 'large' ? 48 : 40;
   const look = destructive
     ? { fill: 'surfaceMuted' as const, icon: 'danger' as const }
     : tiles[leadingTone];
@@ -87,13 +91,13 @@ export function ListRow({
         style={{
           width: tile,
           height: tile,
-          borderRadius: size === 'large' ? 16 : 12,
+          borderRadius: glass ? 12 : size === 'large' ? 16 : 12,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: colors[look.fill],
         }}
       >
-        <Icon name={leadingIcon} size={size === 'large' ? 22 : 20} color={look.icon} />
+        <Icon name={leadingIcon} size={glass || size !== 'large' ? 20 : 22} color={look.icon} />
       </View>
     ) : null);
 
@@ -110,7 +114,10 @@ export function ListRow({
         <DayText
           variant="rowTitle"
           color={destructive ? 'danger' : 'textPrimary'}
-          style={unread ? { fontFamily: daylight.type.button.fontFamily } : undefined}
+          style={[
+            glass ? { fontSize: 16, lineHeight: 21 } : null,
+            unread ? { fontFamily: daylight.type.button.fontFamily } : null,
+          ]}
         >
           {title}
         </DayText>
@@ -150,10 +157,10 @@ export function ListRow({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm + 2,
-    minHeight: sizes.minTouchTarget + 12,
-    paddingVertical: spacing.sm,
+    minHeight: glass ? 54 : sizes.minTouchTarget + 12,
+    paddingVertical: glass ? spacing.xs : spacing.sm,
     borderBottomWidth: divider ? 1 : 0,
-    borderBottomColor: colors.border,
+    borderBottomColor: glass ? daylight.layered.divider : colors.border,
   };
   if (!onPress) {
     return (
@@ -183,13 +190,22 @@ export function ListGroup({
   children,
   style,
   testID,
+  glass = false,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /** A glass card (radius 24) instead of the plain card. */
+  glass?: boolean;
 }) {
   const { daylight } = useTheme();
   const { colors, radii, spacing } = daylight;
+  if (glass)
+    return (
+      <GlassCard radius={24} testID={testID} style={[{ paddingHorizontal: spacing.md }, style]}>
+        {children}
+      </GlassCard>
+    );
   return (
     <View
       testID={testID}

@@ -106,9 +106,9 @@ describe.each(modes)('Layered Glass contrast, %s', (mode) => {
 
     test('tab icons are at least 3:1 on the bar, the selected pill and the solid fallback', () => {
       const bar = over(layered.tabBarFill, back);
-      const capsule = over(layered.tabCapsule, bar);
+      const capsule = solid(colors.accentSoft);
       const flat = over(layered.solidFill, solid(colors.background));
-      const flatCapsule = over(layered.tabCapsule, flat);
+      const flatCapsule = solid(colors.accentSoft);
       expect(contrast(solid(colors.textSecondary), bar)).toBeGreaterThanOrEqual(3);
       expect(contrast(solid(colors.accentStrong), capsule)).toBeGreaterThanOrEqual(3);
       expect(contrast(solid(colors.textSecondary), flat)).toBeGreaterThanOrEqual(3);
@@ -118,20 +118,34 @@ describe.each(modes)('Layered Glass contrast, %s', (mode) => {
       expect(contrast(solid(colors.accentStrong), flatCapsule)).toBeGreaterThanOrEqual(4.5);
     });
 
-    test('the priority star is at least 3:1 on its chip and the chip on the glass card', () => {
-      const chip = solid(colors.accentSoft);
-      expect(contrast(solid(colors.accentStrong), chip)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(chip, glassCard)).toBeGreaterThanOrEqual(1);
-      expect(contrast(solid(colors.accentStrong), glassCard)).toBeGreaterThanOrEqual(3);
+    test('UI-M1 switches, log tiles and the selected tab keep their contrast', () => {
+      const card = glassCard;
+      const solidCard = over(layered.solidFill, back);
+      for (const surface of [card, solidCard]) {
+        // Switch: the off track and the on track against the card (non-text 3:1).
+        expect(contrast(solid(colors.circleRing), surface)).toBeGreaterThanOrEqual(3);
+        expect(contrast(solid(colors.success), surface)).toBeGreaterThanOrEqual(3);
+      }
+      // The thumb against both tracks.
+      expect(contrast(solid(colors.surface), solid(colors.success))).toBeGreaterThanOrEqual(3);
+      expect(contrast(solid(colors.surface), solid(colors.circleRing))).toBeGreaterThanOrEqual(3);
+      // Value pills and log tiles are `surface`: their text and icons, and the pill on the card.
+      for (const token of ['textPrimary', 'textSecondary'] as const)
+        expect(contrast(solid(colors[token]), solid(colors.surface))).toBeGreaterThanOrEqual(4.5);
+      // Inactive tile icons sit on a soft tint.
+      for (const tint of ['accentSoft', 'successSoft', 'surfaceMuted'] as const)
+        expect(contrast(solid(colors.textSecondary), solid(colors[tint]))).toBeGreaterThanOrEqual(
+          3,
+        );
+      // Selected tab: strong accent on the accentSoft pill, and the pill itself on the bar.
+      expect(contrast(solid(colors.accentStrong), solid(colors.accentSoft))).toBeGreaterThanOrEqual(
+        4.5,
+      );
+      // The Priority text under a row title and the green "N completed" text.
+      expect(contrast(solid(colors.accentStrong), card)).toBeGreaterThanOrEqual(4.5);
       expect(
-        contrast(solid(colors.accentStrong), over(layered.solidFill, back)),
-      ).toBeGreaterThanOrEqual(3);
-    });
-
-    test('the NOW accent bar is at least 3:1 on a glass card, also with Reduce Transparency', () => {
-      const bar = solid(colors.accentStrong);
-      expect(contrast(bar, glassCard)).toBeGreaterThanOrEqual(3);
-      expect(contrast(bar, over(layered.solidFill, back))).toBeGreaterThanOrEqual(3);
+        contrast(solid(colors.success), over(layered.successFill, back)),
+      ).toBeGreaterThanOrEqual(4.5);
     });
 
     test('text on a card stays at least 4.5:1 with a ring at full strength under it', () => {
@@ -155,9 +169,9 @@ describe.each(modes)('Layered Glass contrast, %s', (mode) => {
       const bar = over(layered.tabBarFill, back);
       expect(contrast(solid(colors.textSecondary), bar)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(solid(colors.accentStrong), bar)).toBeGreaterThanOrEqual(4.5);
-      expect(
-        contrast(solid(colors.accentStrong), over(layered.tabCapsule, bar)),
-      ).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(solid(colors.accentStrong), solid(colors.accentSoft))).toBeGreaterThanOrEqual(
+        4.5,
+      );
       const flat = over(layered.solidFill, solid(colors.background));
       expect(contrast(solid(colors.accentStrong), flat)).toBeGreaterThanOrEqual(4.5);
     });

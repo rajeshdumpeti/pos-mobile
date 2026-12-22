@@ -8,7 +8,7 @@ export default function ShellTabs() {
     >
       <Tabs.Screen name="index" options={{ title: 'Today' }} />
       <Tabs.Screen name="plan" options={{ title: 'Plan' }} />
-      <Tabs.Screen name="focus" options={{ title: 'Focus' }} />
+      <Tabs.Screen name="life" options={{ title: 'Life' }} />
       <Tabs.Screen name="review" options={{ title: 'Review' }} />
     </Tabs>
   );

@@ -38,20 +38,20 @@ Action words: **keep**, **restyle** (same function and accessible name, new look
 
 ### Welcome, Sign in (`pro-14-account--01…03`, `13…15`)
 
-| Inventory ID | Design picture / component                           | Action  | Notes                                                                       |
-| ------------ | ---------------------------------------------------- | ------- | --------------------------------------------------------------------------- |
-| FI-WELC-01   | Welcome hero: `SunArcMark`, caption, title, subtitle | restyle | Copy unchanged ("PERSONAL OPERATING SYSTEM", "Welcome Back", subtitle). D6. |
-| FI-WELC-02   | `Button` primary "Continue with Email"               | restyle | Same label and route.                                                       |
-| FI-WELC-03   | `Button` text "Create Account" under "New to POS?"   | restyle |                                                                             |
-| FI-SIGNIN-01 | title and subtitle                                   | restyle | "Sign In", "Welcome back. Make space for what matters."                     |
-| FI-SIGNIN-02 | `RoundButton` Back                                   | restyle | Label "Back".                                                               |
-| FI-SIGNIN-03 | `TextField` "Email"                                  | restyle | Email keyboard and autofill kept; validation on blur.                       |
-| FI-SIGNIN-04 | `TextField` "Password" with show/hide                | restyle | Switch label "Password visibility" kept.                                    |
-| FI-SIGNIN-05 | `Button` "Sign In" (loading)                         | restyle |                                                                             |
-| FI-SIGNIN-06 | `Button` text "Forgot Password?"                     | restyle |                                                                             |
-| FI-SIGNIN-07 | `Button` text "Create Account"                       | restyle |                                                                             |
-| FI-SIGNIN-08 | `Banner variant="success"` (alert)                   | restyle | "Email verified—sign in to continue."                                       |
-| FI-SIGNIN-09 | `Banner variant="error"` (alert)                     | restyle | Mapped messages unchanged (`FI-COPY-03`); `pro-14-account--03`.             |
+| Inventory ID | Design picture / component                           | Action  | Notes                                                                         |
+| ------------ | ---------------------------------------------------- | ------- | ----------------------------------------------------------------------------- |
+| FI-WELC-01   | Welcome hero: `SunArcMark`, caption, title, subtitle | restyle | Copy unchanged ("PERSONAL OPERATING SYSTEM", "Welcome to POS", subtitle). D6. |
+| FI-WELC-02   | `Button` primary "Continue with Email"               | restyle | Same label and route.                                                         |
+| FI-WELC-03   | `Button` text "Create Account" under "New to POS?"   | restyle |                                                                               |
+| FI-SIGNIN-01 | title and subtitle                                   | restyle | "Sign In", "Welcome to POS. Make space for what matters."                     |
+| FI-SIGNIN-02 | `RoundButton` Back                                   | restyle | Label "Back".                                                                 |
+| FI-SIGNIN-03 | `TextField` "Email"                                  | restyle | Email keyboard and autofill kept; validation on blur.                         |
+| FI-SIGNIN-04 | `TextField` "Password" with show/hide                | restyle | Switch label "Password visibility" kept.                                      |
+| FI-SIGNIN-05 | `Button` "Sign In" (loading)                         | restyle |                                                                               |
+| FI-SIGNIN-06 | `Button` text "Forgot Password?"                     | restyle |                                                                               |
+| FI-SIGNIN-07 | `Button` text "Create Account"                       | restyle |                                                                               |
+| FI-SIGNIN-08 | `Banner variant="success"` (alert)                   | restyle | "Email verified—sign in to continue."                                         |
+| FI-SIGNIN-09 | `Banner variant="error"` (alert)                     | restyle | Mapped messages unchanged (`FI-COPY-03`); `pro-14-account--03`.               |
 
 ### Create account, Verify email (`pro-14-account--04, 05`, `16, 17`)
 

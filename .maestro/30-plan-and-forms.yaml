@@ -9,19 +9,17 @@ tags: [app]
 - tapOn: 'Next calendar day'
 - takeScreenshot: plan--other-day--${MODE}
 - tapOn: 'Add plan item'
-- assertVisible: 'Create plan item'
+- assertVisible: 'New item'
 - takeScreenshot: item-form--create-empty--${MODE}
-- tapOn:
-    text: 'Create plan item'
-    index: 1
+- tapOn: 'Add to today'
 - takeScreenshot: item-form--create-validation--${MODE}
-- tapOn: 'Schedule a time'
+- tapOn: 'Set a time'
 - takeScreenshot: item-form--create-scheduled--${MODE}
-- tapOn: 'Back from Create plan item'
+- tapOn: 'Back from New item'
 - tapOn: 'Today'
 - tapOn: 'Open Quick Log'
 - assertVisible: 'Quick Log'
 - takeScreenshot: quick-log--default--${MODE}
 - tapOn: 'Back from Quick Log'
 - tapOn: 'Today'
-- assertVisible: 'Add plan item'
+- assertVisible: 'Open Quick Log'

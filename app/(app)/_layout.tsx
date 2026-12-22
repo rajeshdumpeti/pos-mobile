@@ -48,6 +48,7 @@ export default function AppLayout() {
                 contentStyle: { backgroundColor: 'transparent' },
               }}
             />
+            <Stack.Screen name="privacy" options={{ presentation: 'card' }} />
             <Stack.Screen name="quick-log" options={{ presentation: 'card' }} />
             <Stack.Screen
               name="plan-item-new"

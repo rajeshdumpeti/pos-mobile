@@ -27,6 +27,8 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColo
   trailingAccessory?: ReactNode;
   /** Said and shown before the error, for example "Error: ". Default none. */
   errorPrefix?: string;
+  /** The New item field: radius 18 and a strong-accent focus ring instead of the sunrise accent. */
+  formField?: boolean;
 };
 
 /**
@@ -44,6 +46,7 @@ export function TextField({
   inputRef,
   trailingAccessory,
   errorPrefix = '',
+  formField = false,
   hint,
   ...inputProps
 }: TextFieldProps) {
@@ -51,7 +54,13 @@ export function TextField({
   const { colors, radii, spacing } = daylight;
   const [focused, setFocused] = useState(false);
   const invalid = Boolean(error);
-  const ring = invalid ? colors.danger : focused ? colors.accent : colors.fieldBorder;
+  const ring = invalid
+    ? colors.danger
+    : focused
+      ? formField
+        ? colors.accentStrong
+        : colors.accent
+      : colors.fieldBorder;
   const thick = invalid || focused;
 
   useEffect(() => {
@@ -86,7 +95,7 @@ export function TextField({
             daylight.type.field,
             {
               minHeight: 54,
-              borderRadius: radii.field,
+              borderRadius: formField ? 18 : radii.field,
               borderWidth: thick ? 2 : 1,
               borderColor: ring,
               // One point less padding while the border is 2 pt keeps the text from shifting.

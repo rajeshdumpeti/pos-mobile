@@ -4,8 +4,10 @@ tags: [app, voice]
 ---
 - launchApp:
     clearState: false
+- tapOn: 'Open Quick Log'
 - tapOn: 'Add by voice'
 - assertVisible: 'Add a task by voice'
 - takeScreenshot: voice-explainer--default--${MODE}
 - tapOn: 'Not now'
-- assertVisible: 'Add plan item'
+- tapOn: 'Back from Quick Log'
+- assertVisible: 'Open Quick Log'

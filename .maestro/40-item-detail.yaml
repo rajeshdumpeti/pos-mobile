@@ -6,11 +6,11 @@ tags: [app]
 - tapOn:
     text: 'View Draft the weekly plan.*'
     index: 0
-- assertVisible: 'Complete plan item'
+- assertVisible: 'Mark as done'
 - takeScreenshot: item-detail--planned--${MODE}
 - tapOn: 'Edit'
 - assertVisible: 'Save changes'
 - takeScreenshot: item-form--edit--${MODE}
-- tapOn: 'Back from Edit plan item'
-- tapOn: 'Back from Plan item'
-- assertVisible: 'Add plan item'
+- tapOn: 'Back from Edit item'
+- tapOn: 'Back from Item'
+- assertVisible: 'Open Quick Log'

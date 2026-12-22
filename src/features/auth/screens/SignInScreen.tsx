@@ -36,7 +36,7 @@ export function SignInScreen({
   return (
     <AuthScaffold
       title="Sign In"
-      subtitle="Welcome back. Make space for what matters."
+      subtitle="Welcome to POS. Make space for what matters."
       footer={
         <>
           <AuthAction

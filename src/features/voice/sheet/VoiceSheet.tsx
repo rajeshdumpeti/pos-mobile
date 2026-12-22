@@ -103,6 +103,7 @@ export function VoiceSheet({
           controller={controller}
           onCancel={close}
           onTypeInstead={actions.typeInstead}
+          onSayAgain={() => controller.tryAgain()}
         />
       )}
       {state.phase === 'unknown_outcome' && (

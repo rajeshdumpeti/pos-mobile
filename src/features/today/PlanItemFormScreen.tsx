@@ -13,10 +13,11 @@ import { useRouter, useNavigation } from 'expo-router';
 import {
   Banner,
   Button,
-  CheckRow,
   DayText,
+  GlassCard,
   Skeleton,
   SkeletonGroup,
+  SwitchRow,
   TextField,
 } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
@@ -37,6 +38,7 @@ import {
 import { mapPlanningFailure } from './failure';
 import { resolveTimeZone } from './time';
 import { ScheduleFields } from './ScheduleFields';
+import { dayButtonLabel } from './dayButton';
 import { friendlyDate } from './presentation';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { takeVoicePrefill } from '@/features/voice/prefill';
@@ -213,12 +215,17 @@ export function PlanItemFormScreen({
   return (
     <PlanItemPage
       context={context}
-      title={edit ? 'Edit plan item' : 'Create plan item'}
+      title={edit ? 'Edit item' : 'New item'}
+      closeButton
       busy={mutations.busy}
       footer={
         !unresolved && (!edit || (query.data && !query.data.completed_at)) ? (
           <Button
-            label={edit ? 'Save changes' : 'Create plan item'}
+            label={
+              edit
+                ? 'Save changes'
+                : dayButtonLabel(watch('date'), watch('timezone') || resolveTimeZone() || '')
+            }
             loading={mutations.busy}
             disabled={blocked || Boolean(query.data?.completed_at)}
             onPress={() => void submit()}
@@ -255,9 +262,6 @@ export function PlanItemFormScreen({
               />
             )}
             <View style={{ gap: 12 }} key={creationRevision}>
-              <DayText variant="heading" accessibilityRole="header">
-                Essential
-              </DayText>
               <Controller
                 control={control}
                 name="title"
@@ -268,7 +272,8 @@ export function PlanItemFormScreen({
                       ref(node);
                       titleInput.current = node;
                     }}
-                    label="Title"
+                    label="What do you want to do?"
+                    formField
                     value={value}
                     onChangeText={(text) => {
                       titleInteracted.current = true;
@@ -308,33 +313,21 @@ export function PlanItemFormScreen({
                 clearErrors(['date', 'start', 'end']);
               }}
             />
-            <View style={{ gap: 12 }}>
-              <DayText variant="heading" accessibilityRole="header">
-                Importance
-              </DayText>
-              <View
-                style={{
-                  paddingHorizontal: 16,
-                  borderRadius: daylight.radii.card,
-                  borderWidth: 1,
-                  borderColor: daylight.colors.border,
-                  backgroundColor: daylight.colors.surface,
-                }}
-              >
-                <Controller
-                  control={control}
-                  name="priority"
-                  render={({ field: { value, onChange } }) => (
-                    <CheckRow
-                      label="Mark as a priority"
-                      checked={value}
-                      onChange={onChange}
-                      disabled={blocked}
-                    />
-                  )}
-                />
-              </View>
-            </View>
+            <GlassCard radius={24} style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
+              <Controller
+                control={control}
+                name="priority"
+                render={({ field: { value, onChange } }) => (
+                  <SwitchRow
+                    label="Priority"
+                    caption="Shown first on Today"
+                    value={value}
+                    onChange={onChange}
+                    disabled={blocked}
+                  />
+                )}
+              />
+            </GlassCard>
             {errors.timezone && (
               <DayText accessibilityRole="alert" color="danger">
                 {errors.timezone.message}

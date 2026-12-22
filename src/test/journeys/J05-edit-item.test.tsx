@@ -16,10 +16,10 @@ test('J5: open an item, change its title and priority, save, see the change', as
   fireEvent.press(screen.getByRole('button', { name: 'Edit' }));
 
   // The form opens with what is saved.
-  expect(await screen.findByRole('header', { name: 'Edit plan item' })).toBeTruthy();
+  expect(await screen.findByRole('header', { name: 'Edit item' })).toBeTruthy();
   const title = await screen.findByDisplayValue('Prepare report');
   fireEvent.changeText(title, 'Prepare quarterly report');
-  fireEvent.press(screen.getByRole('checkbox', { name: 'Mark as a priority' }));
+  fireEvent.press(screen.getByRole('switch', { name: 'Priority' }));
   fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
 
   // Back on the item, showing the saved values.
@@ -42,7 +42,7 @@ test('J5b: leaving the edit form without saving changes nothing', async () => {
   );
   fireEvent.press(await screen.findByRole('button', { name: 'Edit' }));
   fireEvent.changeText(await screen.findByDisplayValue('Keep me'), 'Changed my mind');
-  fireEvent.press(screen.getByRole('button', { name: 'Back from Edit plan item' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Back from Edit item' }));
   expect(await screen.findByRole('header', { name: 'Keep me' })).toBeTruthy();
   expect(journey.calls.filter((c) => c.method === 'PATCH')).toHaveLength(0);
 });

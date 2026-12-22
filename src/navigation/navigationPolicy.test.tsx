@@ -64,9 +64,10 @@ test('route inventory contains only the authorized root, auth, and protected fil
       '(app)/(tabs)/_layout.tsx',
       '(app)/(tabs)/index.tsx',
       '(app)/(tabs)/plan.tsx',
-      '(app)/(tabs)/focus.tsx',
+      '(app)/(tabs)/life.tsx',
       '(app)/(tabs)/review.tsx',
       '(app)/profile.tsx',
+      '(app)/privacy.tsx',
       '(app)/notifications.tsx',
       '(app)/notification-permission.tsx',
       '(app)/quick-log.tsx',
@@ -96,6 +97,19 @@ test('route inventory contains only the authorized root, auth, and protected fil
       'index.tsx',
     ].sort(),
   );
+});
+
+test('Privacy and data is a protected route: it lives in the (app) group behind the sign-in boundary', () => {
+  expect(routes.app.privacy).toBe('/(app)/privacy');
+  expect(routes.app.privacy.startsWith('/(app)/')).toBe(true);
+  expect(Object.values(routes.app).every((route) => route.startsWith('/(app)'))).toBe(true);
+  const layout = fs.readFileSync(path.resolve(__dirname, '../../app/(app)/_layout.tsx'), 'utf8');
+  expect(layout).toContain('ProtectedAppBoundary');
+  expect(layout).toContain('name="privacy"');
+  expect(fs.existsSync(path.resolve(__dirname, '../../app/(app)/privacy.tsx'))).toBe(true);
+  // Signed-out people are sent to Welcome by the boundary, and no auth entry lists the route.
+  expect(shouldRedirectAuthRoute('signedOut', routes.app.privacy)).toBe(false);
+  expect(resolveUnknownRouteDestination('signedOut')).toBe(routes.auth.welcome);
 });
 
 test('navigation source contains no API, session persistence, token logging, or external redirect', () => {

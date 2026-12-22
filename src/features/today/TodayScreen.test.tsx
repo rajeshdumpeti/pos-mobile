@@ -215,15 +215,17 @@ test('unsupported create capability hides working quick actions', () => {
   expect(view.queryByText('Quick Actions')).toBeNull();
 });
 
-test('the mic is absent unless voice is available, and then sits next to Add plan item', () => {
+test('Today has no floating mic or Add plan item; the empty day keeps Say it and Type it', () => {
   const hidden = render(wrap());
   expect(hidden.queryByRole('button', { name: 'Add by voice' })).toBeNull();
+  expect(hidden.queryByRole('button', { name: 'Add plan item' })).toBeNull();
   hidden.unmount();
   mockVoiceEnabled = true;
   const view = render(wrap());
-  expect(view.getByRole('button', { name: 'Add plan item' })).toBeTruthy();
+  expect(view.queryByRole('button', { name: 'Add plan item' })).toBeNull();
   fireEvent.press(view.getByRole('button', { name: 'Add by voice' }));
   expect(mockVoiceOpen).toHaveBeenCalledWith('today', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
+  expect(view.getByRole('button', { name: 'Create a plan item' })).toBeTruthy();
 });
 
 function withUpNext(hidden: number) {
@@ -286,7 +288,7 @@ test('an older backend that leaves hidden_count out reads as nothing hidden', ()
 });
 
 const S = (n: number, extra: object = {}) => ({
-  plan_item_id: `20000000-0000-4000-8000-00000000001${n}`,
+  plan_item_id: `20000000-0000-4000-8000-0000000000${String(10 + n)}`,
   title: `Task ${n}`,
   scheduled_start_at: null,
   scheduled_end_at: null,
@@ -298,15 +300,26 @@ const S = (n: number, extra: object = {}) => ({
   completed_at: null,
   ...extra,
 });
-function stackDay(upNext: number[], priorities: number[], wins: number[] = []) {
+function restDay(opts: {
+  upNext?: number[];
+  priorities?: number[];
+  wins?: number[];
+  hidden?: number;
+  remaining?: number;
+  completed?: number;
+}) {
+  const { upNext = [], priorities = [], wins = [], hidden = 0 } = opts;
   const data = todayFixture();
   data.up_next = {
     state: upNext.length ? 'available' : 'empty',
     action: 'plan_item.create',
-    hidden_count: 0,
-    items: upNext.map((n) => ({
-      label: 'NEXT' as const,
-      item: S(n, { scheduled_start_at: '2026-10-02T22:00:00Z' }),
+    hidden_count: hidden,
+    items: upNext.map((n, index) => ({
+      label: index === 0 ? ('NOW' as const) : ('NEXT' as const),
+      item: S(n, {
+        scheduled_start_at: '2026-10-02T22:00:00Z',
+        scheduled_end_at: n === 1 ? '2026-10-02T23:30:00Z' : null,
+      }),
     })),
   };
   data.top_priorities = {
@@ -319,59 +332,103 @@ function stackDay(upNext: number[], priorities: number[], wins: number[] = []) {
     action: 'plan_item.create',
     items: wins.map((n) => S(n, { state: 'completed', completed_at: '2026-10-02T15:00:00Z' })),
   };
+  data.daily_status = {
+    ...data.daily_status,
+    state: 'available',
+    remaining: opts.remaining ?? 0,
+    completed: opts.completed ?? 0,
+  };
   return data;
 }
-test('a priority task in Up Next appears once, starred, and not again in Top Priorities', () => {
-  mockData = stackDay([1, 2], [2, 3]);
+test('"Rest of today" lists Up Next, then extra priorities, each task once, with Open Plan', () => {
+  mockData = restDay({ upNext: [1, 2], priorities: [2, 3] });
   const view = render(wrap());
-  expect(view.getAllByRole('button', { name: /^View Task 2/ })).toHaveLength(1);
-  expect(view.getByRole('button', { name: 'View Task 2, NEXT, Priority' })).toBeTruthy();
-  expect(view.getByRole('button', { name: 'View Task 1, NEXT' })).toBeTruthy();
-  expect(view.getAllByTestId('plan-row-star', { includeHiddenElements: true })).toHaveLength(1);
-  expect(view.getByText('Top Priorities')).toBeTruthy();
-  expect(view.getByRole('button', { name: 'View Task 3' })).toBeTruthy();
+  expect(view.getByText('Rest of today')).toBeTruthy();
+  for (const old of ['Up Next', 'Top Priorities', 'Today’s Wins'])
+    expect(view.queryByText(old)).toBeNull();
+  const names = view
+    .getAllByRole('button')
+    .map((button) => button.props.accessibilityLabel as string)
+    .filter((label) => /^View Task/.test(label));
+  expect(names).toEqual([
+    'View Task 1, NOW',
+    'View Task 2, NEXT, Priority',
+    'View Task 3, Priority',
+  ]);
+  // The line under the title and the time on the right.
+  expect(view.getByText(/Now · Ends /)).toBeTruthy();
+  expect(view.getAllByText('Priority')).toHaveLength(2);
+  expect(view.getAllByText('Anytime')).toHaveLength(1);
+  fireEvent.press(view.getByRole('button', { name: 'Open Plan' }));
+  expect(mockOpenPlanTab).toHaveBeenCalledWith({
+    pathname: '/(app)/(tabs)/plan',
+    params: { selectedDate: mockData!.local_date, jump: expect.any(String) },
+  });
 });
-test('sections with nothing in them are hidden', () => {
-  mockData = stackDay([1], [1]);
+test('the "+N more in Plan" number is the larger of the backend count and what is left over', () => {
+  mockData = restDay({ upNext: [1, 2], hidden: 1, remaining: 6 });
   const view = render(wrap());
-  expect(view.getByText('Up Next')).toBeTruthy();
-  expect(view.queryByText('Top Priorities')).toBeNull();
-  expect(view.queryByText('Today’s Wins')).toBeNull();
+  expect(view.getByText('+4 more in Plan')).toBeTruthy();
   view.unmount();
-  mockData = stackDay([], []);
-  const empty = render(wrap());
-  expect(empty.queryByText('Up Next')).toBeNull();
-  expect(empty.queryByText('Top Priorities')).toBeNull();
-  expect(empty.queryByText('Nothing scheduled next')).toBeNull();
-  // The progress note is not an item list and stays.
-  expect(empty.getByText('No measurable progress yet')).toBeTruthy();
+  mockData = restDay({ upNext: [1, 2], hidden: 5, remaining: 3 });
+  expect(render(wrap()).getByText('+5 more in Plan')).toBeTruthy();
 });
-test('a section that reports an error keeps its message even with no items', () => {
-  const data = stackDay([], []);
-  data.top_priorities.state = 'error';
-  mockData = data;
+test('the more row stays hidden while offline, and the completed count still shows', () => {
+  mockData = restDay({ upNext: [1], hidden: 4, remaining: 9, completed: 2, wins: [5, 6] });
+  mockConnectivity = 'offline';
   const view = render(wrap());
-  expect(view.getByText('Top Priorities')).toBeTruthy();
-  expect(view.getByText('We couldn’t load this section.')).toBeTruthy();
+  expect(view.queryByText(/more in Plan/)).toBeNull();
+  expect(view.getByRole('button', { name: '2 completed' })).toBeTruthy();
 });
-test('two or three wins fold into one "N completed" row that expands', () => {
-  mockData = stackDay([], [], [1, 2, 3]);
+test('"N completed" opens and closes the completed items, with a link to Plan when more exist', () => {
+  mockData = restDay({ upNext: [1], wins: [5, 6, 7], completed: 5, remaining: 1 });
   const view = render(wrap());
-  expect(view.getByText('Today’s Wins')).toBeTruthy();
-  const fold = view.getByRole('button', { name: '3 completed' });
-  expect(fold.props.accessibilityState.expanded).toBe(false);
-  expect(view.queryByRole('button', { name: /^View Task 1/ })).toBeNull();
-  fireEvent.press(fold);
-  expect(view.getByRole('button', { name: '3 completed' }).props.accessibilityState.expanded).toBe(
+  const row = view.getByRole('button', { name: '5 completed' });
+  expect(row.props.accessibilityState.expanded).toBe(false);
+  expect(view.queryByRole('button', { name: /^View Task 5/ })).toBeNull();
+  fireEvent.press(row);
+  expect(view.getByRole('button', { name: '5 completed' }).props.accessibilityState.expanded).toBe(
     true,
   );
-  expect(view.getAllByRole('button', { name: /^View Task/ })).toHaveLength(3);
-  fireEvent.press(view.getByRole('button', { name: '3 completed' }));
-  expect(view.queryByRole('button', { name: /^View Task 1/ })).toBeNull();
+  expect(view.getAllByRole('button', { name: /^View Task [567]/ })).toHaveLength(3);
+  // Three listed of five: the list ends with a link to Plan (the header link is the other one).
+  expect(view.getAllByRole('button', { name: 'Open Plan' })).toHaveLength(2);
+  fireEvent.press(view.getByRole('button', { name: '5 completed' }));
+  expect(view.queryByRole('button', { name: /^View Task 5/ })).toBeNull();
 });
-test('a single win is shown as it was, with no fold', () => {
-  mockData = stackDay([], [], [1]);
+test('when everything is listed there is no extra Plan link', () => {
+  mockData = restDay({ upNext: [1], wins: [5, 6], completed: 2, remaining: 1 });
   const view = render(wrap());
-  expect(view.queryByRole('button', { name: /^\d+ completed$/ })).toBeNull();
-  expect(view.getByRole('button', { name: 'View Task 1' })).toBeTruthy();
+  fireEvent.press(view.getByRole('button', { name: '2 completed' }));
+  expect(view.getAllByRole('button', { name: 'Open Plan' })).toHaveLength(1);
+});
+test('a day with only completed items hides the card but keeps the title, link and count', () => {
+  mockData = restDay({ wins: [5], completed: 1 });
+  const view = render(wrap());
+  expect(view.getByText('Rest of today')).toBeTruthy();
+  expect(view.getByRole('button', { name: 'Open Plan' })).toBeTruthy();
+  expect(view.getByRole('button', { name: '1 completed' })).toBeTruthy();
+  expect(view.queryByRole('button', { name: /^View Task/ })).toBeNull();
+  expect(view.queryByText(/more in Plan/)).toBeNull();
+});
+test('an empty day shows no "Rest of today" section', () => {
+  mockData = restDay({});
+  const view = render(wrap());
+  expect(view.queryByText('Rest of today')).toBeNull();
+  expect(view.queryByText('Nothing scheduled next')).toBeNull();
+  expect(view.getByText('No measurable progress yet')).toBeTruthy();
+});
+test('a section that reports an error keeps its message', () => {
+  const data = restDay({ upNext: [1] });
+  data.wins.state = 'error';
+  mockData = data;
+  const view = render(wrap());
+  expect(view.getByText('We couldn’t load this section.')).toBeTruthy();
+});
+test('a row opens like before and shows its completion circle', () => {
+  mockData = restDay({ upNext: [1] });
+  const view = render(wrap());
+  fireEvent.press(view.getByRole('button', { name: 'View Task 1, NOW' }));
+  expect(mockOpen).toHaveBeenCalledWith('plan_item.view', expect.any(String));
+  expect(view.getByRole('button', { name: 'Complete Task 1' })).toBeTruthy();
 });
