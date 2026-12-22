@@ -123,12 +123,16 @@ export function DaySummary({
             <DayText variant="cardTitle">{noScoreText}</DayText>
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+<<<<<<< HEAD
               <DayText
                 variant="metric"
                 style={glass ? { fontSize: 46, lineHeight: 50, letterSpacing: -0.92 } : undefined}
               >
                 {scorePercent}
               </DayText>
+=======
+              <DayText variant="metric">{scorePercent}</DayText>
+>>>>>>> origin/develop
               <DayText variant="heading" style={{ lineHeight: 28, fontSize: 18 }}>
                 %
               </DayText>

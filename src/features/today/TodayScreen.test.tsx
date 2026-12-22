@@ -165,7 +165,10 @@ test('a Coach with too little data shows the learning card with the existing tex
   data.up_next = {
     state: 'available',
     action: 'plan_item.create',
+<<<<<<< HEAD
     hidden_count: 0,
+=======
+>>>>>>> origin/develop
     items: [
       {
         label: 'NEXT',

@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import React, { type ReactNode } from 'react';
+=======
+import React from 'react';
+>>>>>>> origin/develop
 import { View, useWindowDimensions } from 'react-native';
 
 import { useTheme } from '@/design-system/theme';
@@ -56,10 +60,14 @@ export function ScreenHeader({
   hideTitle = false,
 }: ScreenHeaderProps) {
   const { daylight } = useTheme();
+<<<<<<< HEAD
   const { colors, sizes, layered } = daylight;
   const blur = useGlassBlur();
   const bellFill = glass ? (blur ? layered.cardFill : layered.solidFill) : colors.surface;
   const bellBorder = glass ? layered.cardBorder : colors.fieldBorder;
+=======
+  const { colors, sizes } = daylight;
+>>>>>>> origin/develop
   const { fontScale } = useWindowDimensions();
   // With very large text the bell and avatar sit on their own row so the title gets the full width.
   const stacked = fontScale > 1.4;
@@ -75,8 +83,12 @@ export function ScreenHeader({
       testID={testID}
       style={{
         flexDirection: stacked ? 'column-reverse' : 'row',
+<<<<<<< HEAD
         // Title-only headers centre the title, the date control, the bell and the avatar on one line.
         alignItems: stacked ? 'stretch' : dateText || statusText ? 'flex-start' : 'center',
+=======
+        alignItems: stacked ? 'stretch' : 'flex-start',
+>>>>>>> origin/develop
         justifyContent: 'space-between',
         gap: 10,
       }}
@@ -103,6 +115,7 @@ export function ScreenHeader({
             ) : null}
           </View>
         ) : null}
+<<<<<<< HEAD
         <View
           style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 }}
         >
@@ -120,6 +133,11 @@ export function ScreenHeader({
           </DayText>
           {titleAccessory}
         </View>
+=======
+        <DayText variant="title" accessibilityRole="header">
+          {greeting}
+        </DayText>
+>>>>>>> origin/develop
       </View>
       <View style={{ flexDirection: 'row', gap: 8, alignSelf: stacked ? 'flex-end' : 'auto' }}>
         <DayPressable
@@ -158,9 +176,12 @@ export function ScreenHeader({
             variant="headline"
             color="onDusk"
             maxFontSizeMultiplier={1.2}
+<<<<<<< HEAD
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.6}
+=======
+>>>>>>> origin/develop
             style={{ fontSize: 16 }}
           >
             {initial}

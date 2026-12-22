@@ -82,9 +82,14 @@ export function DateStrip({
               onPress={() => onSelect(day.key)}
               style={({ pressed }) => ({
                 minWidth: 50,
+<<<<<<< HEAD
                 minHeight: 56,
                 paddingTop: 6,
                 paddingBottom: 3,
+=======
+                minHeight: 64,
+                paddingTop: 8,
+>>>>>>> origin/develop
                 paddingHorizontal: 6,
                 borderRadius: 20,
                 alignItems: 'center',

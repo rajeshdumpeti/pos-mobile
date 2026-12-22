@@ -25,7 +25,12 @@ export function PlanItemPage({
   footer?: ReactNode;
   context?: PlanContext;
 }) {
+<<<<<<< HEAD
   const navigation = useSafeNavigation(),
+=======
+  const { daylight } = useTheme(),
+    navigation = useSafeNavigation(),
+>>>>>>> origin/develop
     router = useRouter(),
     { fontScale } = useWindowDimensions();
   // With very large text the header scrolls with the form, so the fields keep the screen.

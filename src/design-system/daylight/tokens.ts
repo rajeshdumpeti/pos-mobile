@@ -93,8 +93,13 @@ export const daylightLightColors: DaylightColors = {
   danger: '#B42318',
   dangerSoft: '#FDECEA',
   // Pro source #AAB3BD (2.12:1 on surface). Founder decision: at least 3:1 on every ground.
+<<<<<<< HEAD
   circleRing: '#6F7983',
   fieldBorder: '#6F7983',
+=======
+  circleRing: '#808B97',
+  fieldBorder: '#808B97',
+>>>>>>> origin/develop
   track: '#E3E8ED',
   glass: 'rgba(255, 255, 255, 0.78)',
   glassBorder: 'rgba(255, 255, 255, 0.9)',
@@ -136,8 +141,13 @@ export const daylightDarkColors: DaylightColors = {
   dangerSoft: '#3A1F1E',
   // Pro source #5C6775. Founder chose #6B7684, which is 2.965:1 on surfaceMuted; one step lighter
   // passes 3:1 on surface, background and surfaceMuted.
+<<<<<<< HEAD
   circleRing: '#737E8B',
   fieldBorder: '#737E8B',
+=======
+  circleRing: '#6C7785',
+  fieldBorder: '#6C7785',
+>>>>>>> origin/develop
   track: '#2A323E',
   glass: 'rgba(32, 39, 50, 0.72)',
   glassBorder: 'rgba(255, 255, 255, 0.08)',

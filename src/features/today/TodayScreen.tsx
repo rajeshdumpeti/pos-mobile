@@ -249,7 +249,10 @@ export function TodayScreen() {
               />
             ) : (
               <CoachCard
+<<<<<<< HEAD
                 glass
+=======
+>>>>>>> origin/develop
                 {...(data.next_best_action.state === 'insufficient_data'
                   ? { variant: 'learning' as const }
                   : { label: 'NEXT BEST ACTION' })}

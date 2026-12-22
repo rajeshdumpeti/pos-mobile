@@ -17,9 +17,13 @@ export default function AppLayout() {
             screenOptions={{
               headerShown: false,
               animation: 'none',
+<<<<<<< HEAD
               // Transparent, so the shared colour field behind the navigator shows through.
               // Native modals draw their own copy of it (ModalGlassField) over an opaque base.
               contentStyle: { backgroundColor: 'transparent' },
+=======
+              contentStyle: { backgroundColor: theme.daylight.colors.background },
+>>>>>>> origin/develop
             }}
           >
             <Stack.Screen name="(tabs)" />
