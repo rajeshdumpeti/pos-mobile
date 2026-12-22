@@ -23,6 +23,8 @@ export const iconShapes = {
   chev: [p('M9 6l6 6-6 6')],
   /** Not in the 26-icon board; used by "Done today (n)" in the Today frames. */
   chevDown: [p('M6 9l6 6 6-6')],
+  /** The completed footer on Today flips to this when it is open. */
+  chevUp: [p('M6 15l6-6 6 6')],
   back: [p('M15 6l-6 6 6 6')],
   close: [p('M6 6l12 12M18 6 6 18')],
   cal: [r(3.5, 5, 17, 15, 3), p('M3.5 10h17M8 3v4M16 3v4')],

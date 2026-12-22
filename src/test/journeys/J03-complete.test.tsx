@@ -36,7 +36,7 @@ test('J3: open an item from Today, complete it, and see it as done', async () =>
   // Today now counts it.
   fireEvent.press(screen.getByRole('button', { name: 'Back from Item' }));
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'View score breakdown, 100 percent' })).toBeTruthy(),
+    expect(screen.getByRole('button', { name: 'See today’s details, 100 percent' })).toBeTruthy(),
   );
   expect(screen.getByText('1 of 1 plan items completed')).toBeTruthy();
 });

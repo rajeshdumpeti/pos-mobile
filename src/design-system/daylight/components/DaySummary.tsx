@@ -38,7 +38,7 @@ export type DaySummaryProps = {
   winTone?: 'success' | 'neutral';
   /** Text shown instead of the number when there is no score, for example "No score yet". */
   noScoreText?: string;
-  /** A link-styled end of the footer line, for example "View breakdown →". */
+  /** A link-styled end of the footer line, for example "See details →". */
   footerLinkText?: string;
   /** Draw the arc fill in over 600 ms. Use on the first open of the day. */
   animateDraw?: boolean;
@@ -113,7 +113,7 @@ export function DaySummary({
   };
   const label =
     accessibilityLabel ??
-    `View score breakdown, ${scorePercent === null ? 'no score yet' : `${scorePercent} percent`}`;
+    `See today’s details, ${scorePercent === null ? 'no score yet' : `${scorePercent} percent`}`;
 
   const content = (
     <>

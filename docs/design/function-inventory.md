@@ -497,3 +497,12 @@ Each claim is classified by the founder's RD-M0 rule:
 | FI-GAP-16 | Sign out clears voice state, visible to the person       | Works (J12); Log Out is under Profile only.                                                                                     | BUILD IN REDESIGN                                                               | Existing behavior. Keep Log Out in Profile and restyle.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 Totals: 16 claims. BUILD IN REDESIGN 6 (02, 03, 06, 10, 14, 16). NOT IN REDESIGN 7 (04, 07, 08, 09, 11, 12, 15). Mixed 3 (01, 05, 13: part built, part not).
+
+## UI-M3 / UI-M4 changes (Today below the score card, score sheet)
+
+- FI-TODAY-01, 02, 07 (Daily status block, Today's Progress card): removed from the screen. The API fields and schemas stay. The one summary line under "Rest of today" replaces them (all done / "N left · K past its start time" / "N left · next at T" / "N left · no set times", or the section's own state message).
+- FI-TODAY-05 score card link: "See details →"; spoken "See today's details, N percent" or "no score yet".
+- Rest of today: one card, 62 high rows, no dividers, star after the title for priorities (spoken "Priority"), one highlighted row (first NOW, else first NEXT), "+N more in Plan" rule unchanged.
+- Completed footer (inside the card): "N completed", hidden at 0, opens and closes, loads all completed items for today through `usePlanDate`; falls back to Today's wins plus the Plan link if loading fails or offline.
+- FI-SCORE-01..06 score sheet: now "Your day so far" with "N of M done", "Score X%", a progress line, "N left" and "N done" lists of real titles (complete through `useRowComplete`, tap a row to open it), loading, failed and offline states, and the new footer. "Plan item N", weights, formula, eligible items, ids and the identifiers toggle are removed.
+- Shared `endsLabel` (Today, sheet, Plan rows): "Ends tomorrow, 12:00 PM" or "Ends Dec 26, 12:00 PM" when the end date differs from the start date.

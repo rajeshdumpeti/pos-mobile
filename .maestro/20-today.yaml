@@ -12,8 +12,8 @@ tags: [app]
 - scroll
 - scroll
 - tapOn:
-    text: 'View score breakdown.*'
-- assertVisible: 'Score breakdown'
+    text: 'See today’s details.*'
+- assertVisible: 'Your day so far'
 - takeScreenshot: score-breakdown--default--${MODE}
 - tapOn: 'Close score breakdown'
 - tapOn: 'Open Profile'

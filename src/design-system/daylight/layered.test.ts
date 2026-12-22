@@ -141,6 +141,17 @@ describe.each(modes)('Layered Glass contrast, %s', (mode) => {
       expect(contrast(solid(colors.accentStrong), solid(colors.accentSoft))).toBeGreaterThanOrEqual(
         4.5,
       );
+      // Rows in the Today card: text on the orange highlight and the green completed rows,
+      // and the circle against each.
+      for (const tint of ['accentSoft', 'successSoft'] as const) {
+        for (const token of ['textPrimary', 'accentStrong'] as const)
+          if (!(tint === 'successSoft' && token === 'accentStrong'))
+            expect(contrast(solid(colors[token]), solid(colors[tint]))).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(solid(colors.circleRing), solid(colors[tint]))).toBeGreaterThanOrEqual(3);
+      }
+      expect(contrast(solid(colors.success), solid(colors.successSoft))).toBeGreaterThanOrEqual(
+        4.5,
+      );
       // The Priority text under a row title and the green "N completed" text.
       expect(contrast(solid(colors.accentStrong), card)).toBeGreaterThanOrEqual(4.5);
       expect(

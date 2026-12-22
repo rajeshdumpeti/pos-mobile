@@ -129,7 +129,7 @@ describe.each(daylightModes)('RD-M2 additions, %s', (mode) => {
         nowMinutes={14 * 60}
         winText="0 of 0 plan items completed"
         winTone="neutral"
-        footerLinkText="View breakdown →"
+        footerLinkText="See details →"
         scoreLabel="TODAY’S SCORE"
         onPress={jest.fn()}
       />,
@@ -138,8 +138,8 @@ describe.each(daylightModes)('RD-M2 additions, %s', (mode) => {
     expect(view.getByText('No score yet')).toBeTruthy();
     expect(view.getByText('TODAY’S SCORE')).toBeTruthy();
     expect(view.getByText('0 of 0 plan items completed')).toBeTruthy();
-    expect(view.getByText('View breakdown →')).toBeTruthy();
-    expect(view.getByRole('button', { name: 'View score breakdown, no score yet' })).toBeTruthy();
+    expect(view.getByText('See details →')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'See today’s details, no score yet' })).toBeTruthy();
     const text = view.getByText('0 of 0 plan items completed');
     expect((text.props.style as { color: string }[]).flat().find((s) => s?.color)?.color).toBe(
       colors.textSecondary,

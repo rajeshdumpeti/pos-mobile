@@ -110,12 +110,12 @@ describe.each(daylightModes)('Layered Glass components, %s', (mode) => {
         scorePercent={100}
         nowMinutes={13 * 60}
         winText="3 of 3 plan items completed"
-        footerLinkText="View breakdown →"
+        footerLinkText="See details →"
         onPress={onPress}
       />,
       mode,
     );
-    fireEvent.press(view.getByRole('button', { name: 'View score breakdown, 100 percent' }));
+    fireEvent.press(view.getByRole('button', { name: 'See today’s details, 100 percent' }));
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(view.getByText('100')).toBeTruthy();
   });

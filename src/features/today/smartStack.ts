@@ -1,4 +1,5 @@
-import type { PlanSummary, TodayResource } from './types';
+import { friendlyTime } from './presentation';
+import type { PlanSummary, SectionState, TodayResource } from './types';
 
 export type RestRow = {
   item: PlanSummary;
@@ -45,4 +46,41 @@ export function restOfToday(data: TodayResource, showMore: boolean) {
 export function sectionMessages(data: TodayResource) {
   const states = [data.up_next.state, data.top_priorities.state, data.wins.state];
   return [...new Set(states.filter((state) => state !== 'available' && state !== 'empty'))];
+}
+
+/** The one row that gets the accentSoft fill: the first NOW row, otherwise the first NEXT row. */
+export function highlightedRow(rows: readonly RestRow[]): number {
+  const now = rows.findIndex((row) => row.label === 'NOW');
+  return now >= 0 ? now : rows.findIndex((row) => row.label === 'NEXT');
+}
+
+export type RestSummary =
+  { kind: 'text'; text: string } | { kind: 'state'; state: SectionState } | undefined;
+
+/**
+ * The line under "Rest of today". First match wins: everything done, items past their start time,
+ * an upcoming timed item, otherwise no set times. "Left" is `daily_status.remaining`. When the
+ * daily status is not available the screen shows that state's own message and no number.
+ */
+export function restSummary(data: TodayResource): RestSummary {
+  const status = data.daily_status;
+  if (status.state !== 'available') return { kind: 'state', state: status.state };
+  if (status.eligible === 0) return undefined;
+  if (status.remaining === 0)
+    return { kind: 'text', text: 'Everything planned for today is done.' };
+  const left = `${status.remaining} left`;
+  if (status.overdue > 0)
+    return {
+      kind: 'text',
+      text: `${left} · ${status.overdue === 1 ? '1 past its start time' : `${status.overdue} past their start time`}`,
+    };
+  const next = data.up_next.items.find(
+    (entry) => entry.label === 'NEXT' && entry.item.scheduled_start_at,
+  );
+  if (next?.item.scheduled_start_at)
+    return {
+      kind: 'text',
+      text: `${left} · next at ${friendlyTime(next.item.scheduled_start_at, next.item.timezone)}`,
+    };
+  return { kind: 'text', text: `${left} · no set times` };
 }
