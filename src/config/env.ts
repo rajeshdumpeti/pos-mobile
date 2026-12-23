@@ -13,3 +13,11 @@ export const appConfig = {
 export function isVoiceBuildEnabled(): boolean {
   return process.env.EXPO_PUBLIC_VOICE_ENABLED === 'true';
 }
+
+/**
+ * Build-time switch for the reminder engine (NTF). Only the exact string "true" enables it; anything
+ * else, including a missing variable, keeps it off. Nothing in the product reads it until NTF-N2.
+ */
+export function isRemindersBuildEnabled(): boolean {
+  return process.env.EXPO_PUBLIC_REMINDERS_ENABLED === 'true';
+}
