@@ -5,6 +5,7 @@ import {
   type ReminderRequest,
   type ReminderType,
 } from '@/lib/reminders';
+import { MORNING_REMINDER_TYPE } from '@/features/today/reminders';
 import { localReminderAdapter } from '@/services/reminders';
 
 /** Registered only by the developer screen. No product module may use it. */
@@ -24,7 +25,7 @@ export function createDebugEngine(deps: {
   checkAuthorization: () => Promise<string>;
 }): ReminderEngine {
   return createReminderEngine({
-    types: [DEBUG_REMINDER_TYPE],
+    types: [DEBUG_REMINDER_TYPE, MORNING_REMINDER_TYPE],
     getAccountId: deps.getAccountId,
     now: () => Date.now(),
     adapters: { local: localReminderAdapter },

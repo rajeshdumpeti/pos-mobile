@@ -4,6 +4,7 @@ import { useTheme } from '@/design-system/theme';
 
 import { ProtectedAppBoundary } from '@/navigation';
 import { PlanningSessionScope } from '@/features/today/PlanningProvider';
+import { RemindersProvider } from '@/features/reminders/RemindersProvider';
 import { VoiceEntryProvider } from '@/features/voice/VoiceEntryProvider';
 
 export default function AppLayout() {
@@ -12,6 +13,7 @@ export default function AppLayout() {
   return (
     <ProtectedAppBoundary>
       <PlanningSessionScope>
+        <RemindersProvider />
         <VoiceEntryProvider>
           <Stack
             screenOptions={{

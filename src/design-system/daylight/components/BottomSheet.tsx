@@ -25,6 +25,7 @@ import { BlurView } from 'expo-blur';
 import { useTheme } from '@/design-system/theme';
 
 import { useGlassBlur } from './GlassCard';
+import { useRegisterOpenSheet } from './openSheets';
 
 /** Lets content inside a fixed-header sheet scroll itself into view, for example a question. */
 const SheetScrollContext = createContext<((y: number) => void) | undefined>(undefined);
@@ -99,6 +100,7 @@ export function BottomSheet({
       hide.remove();
     };
   }, [fixed]);
+  useRegisterOpenSheet(visible);
   const [reduceMotion, setReduceMotion] = useState(true);
   useEffect(() => {
     let active = true;

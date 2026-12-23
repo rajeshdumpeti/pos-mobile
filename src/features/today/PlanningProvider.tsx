@@ -8,6 +8,7 @@ import { createPlanningService, type PlanningService } from './service';
 import { createCreationCoordinator, type CreationCoordinator } from './creation';
 import { mapPlanningFailure } from './failure';
 import type { PlanDraft } from './draft';
+import { withSaveNotifications, type SavedItemListener } from './savedItems';
 export type SavedPlanDraft = { values: PlanDraft; version?: number };
 export const planningRoot = ['daily-planning'] as const;
 export const planningKeys = {
@@ -41,6 +42,8 @@ type PlanningContext = {
   credential: () => string;
   current: () => boolean;
   recover: (error: unknown) => Promise<void>;
+  /** Hears every confirmed create, update and complete for this account. Returns an unsubscribe. */
+  onSaved: (listener: SavedItemListener) => () => void;
 };
 const Context = createContext<PlanningContext | undefined>(undefined);
 export function PlanningProvider({
@@ -57,10 +60,27 @@ export function PlanningProvider({
   const active = useRef(true),
     creation = useRef(createCreationCoordinator()),
     drafts = useRef(new Map<string, SavedPlanDraft>());
+  const savedListeners = useRef(new Set<SavedItemListener>());
   const value = useMemo<PlanningContext>(
     () => ({
       account,
-      service,
+      // The single hook for reminders: saves are announced after they are confirmed, never awaited.
+      service: withSaveNotifications(service, (event) => {
+        const state = auth.session.getState();
+        if (!active.current || state.status !== 'signedIn' || state.account.accountId !== account)
+          return;
+        for (const listener of [...savedListeners.current]) {
+          void Promise.resolve()
+            .then(() => listener(event))
+            .catch(() => undefined);
+        }
+      }),
+      onSaved: (listener) => {
+        savedListeners.current.add(listener);
+        return () => {
+          savedListeners.current.delete(listener);
+        };
+      },
       creation: creation.current,
       drafts: drafts.current,
       current: () =>

@@ -7,6 +7,7 @@ import { GlassFieldProvider, LaunchOverlay, useDaylightFonts } from '@/design-sy
 import { useTheme } from '@/design-system/theme';
 import { AppProviders } from '@/providers/AppProviders';
 import { PasswordResetLinkIngress } from '@/features/auth/integration';
+import { SessionRemindersGuard } from '@/features/reminders/SessionRemindersGuard';
 
 // Keep the native splash up until the fonts are ready; the launch overlay then takes over from
 // the same first frame. Best effort: a failure here must never block the app.
@@ -29,6 +30,7 @@ function ThemedRootNavigator() {
   return (
     <GlassFieldProvider>
       <PasswordResetLinkIngress />
+      <SessionRemindersGuard />
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
       <ThemeProvider value={clearNavigationTheme}>
         <Stack screenOptions={{ headerShown: false }}>

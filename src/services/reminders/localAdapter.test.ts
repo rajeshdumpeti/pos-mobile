@@ -53,7 +53,7 @@ describe('local reminder adapter', () => {
     expect(r).toEqual({ ok: true });
     const call = native.schedule.mock.calls[0][0];
     expect(call.identifier).toBe('pos.v1:a:t:e');
-    expect(call.content).toMatchObject({ title: 'TITLE', body: 'BODY', sound: false });
+    expect(call.content).toMatchObject({ title: 'TITLE', body: 'BODY', sound: 'default' });
     expect(JSON.stringify(call.content.data)).not.toMatch(/TITLE|BODY/);
     expect(Object.keys(call.content.data).sort()).toEqual([
       'entityId',
@@ -111,7 +111,7 @@ describe('foreground handler', () => {
   it('shows a banner with no sound and clears with null', async () => {
     const set = jest.fn();
     expect(
-      await installForegroundBannerHandler(async () => ({ setNotificationHandler: set })),
+      await installForegroundBannerHandler('t', async () => ({ setNotificationHandler: set })),
     ).toBe(true);
     const handler = set.mock.calls[0][0];
     expect(await handler.handleNotification()).toEqual({
@@ -120,13 +120,15 @@ describe('foreground handler', () => {
       shouldPlaySound: false,
       shouldSetBadge: false,
     });
-    expect(await clearForegroundHandler(async () => ({ setNotificationHandler: set }))).toBe(true);
+    expect(await clearForegroundHandler('t', async () => ({ setNotificationHandler: set }))).toBe(
+      true,
+    );
     expect(set).toHaveBeenLastCalledWith(null);
   });
 
   it('fails safely', async () => {
     expect(
-      await installForegroundBannerHandler(async () => {
+      await installForegroundBannerHandler('t', async () => {
         throw new Error('x');
       }),
     ).toBe(false);
@@ -145,6 +147,7 @@ describe('boundary', () => {
     ...sources(join(root, 'services', 'reminders')),
     ...sources(join(root, 'lib', 'reminders')),
     ...sources(join(root, 'features', 'reminders-debug')),
+    ...sources(join(root, 'features', 'reminders')),
   ];
 
   it('never imports the expo-notifications package root', () => {
@@ -168,6 +171,7 @@ describe('boundary', () => {
     expect(importing.map((f) => f.split('/').pop()).sort()).toEqual([
       'foregroundHandler.ts',
       'localAdapter.ts',
+      'responses.ts',
     ]);
   });
 
