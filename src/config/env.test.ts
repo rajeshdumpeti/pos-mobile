@@ -62,3 +62,27 @@ describe('EXPO_PUBLIC_VOICE_ENABLED (VOICE-M4)', () => {
     expect(voiceEnabled()).toBe(true);
   });
 });
+
+describe('EXPO_PUBLIC_REMINDERS_ENABLED (NTF-N1)', () => {
+  const original = process.env.EXPO_PUBLIC_REMINDERS_ENABLED;
+  const enabled = () =>
+    jest.requireActual<typeof import('./env')>('./env').isRemindersBuildEnabled();
+  afterEach(() => {
+    if (original === undefined) delete process.env.EXPO_PUBLIC_REMINDERS_ENABLED;
+    else process.env.EXPO_PUBLIC_REMINDERS_ENABLED = original;
+  });
+
+  it('is off by default and for anything but the exact string "true"', () => {
+    delete process.env.EXPO_PUBLIC_REMINDERS_ENABLED;
+    expect(enabled()).toBe(false);
+    for (const value of ['TRUE', '1', 'yes', ' true', '']) {
+      process.env.EXPO_PUBLIC_REMINDERS_ENABLED = value;
+      expect(enabled()).toBe(false);
+    }
+  });
+
+  it('is on for "true"', () => {
+    process.env.EXPO_PUBLIC_REMINDERS_ENABLED = 'true';
+    expect(enabled()).toBe(true);
+  });
+});

@@ -94,6 +94,15 @@ Every piece of work is one milestone with an ID (for example `VOICE-M4`). The st
   depend on OS permission. No push tokens yet.
 - Onboarding is 8 sequential screens ending with the heading "You're Ready".
 
+## Reminders
+
+One shared reminder engine (`src/lib/reminders`) with a local delivery adapter
+(`src/services/reminders`). Modules never call expo-notifications, Apple or Google. Read
+`docs/reminders.md` before adding any reminder. Approved exception to "never store personal
+content": item titles may be stored, only inside the phone's own notification queue (the visible
+text of a waiting local notification). They are never logged, never put in notification data, and
+never sent to a server.
+
 ## Page pattern (every tab and module screen)
 
 Every tab screen is built on `TabScreen` (`src/features/app-shell/TabScreen.tsx`) and follows one

@@ -77,6 +77,7 @@ test('route inventory contains only the authorized root, auth, and protected fil
       '(app)/dev/auth-states-preview.tsx',
       '(app)/dev/component-gallery.tsx',
       '(app)/dev/notification-permission-preview.tsx',
+      '(app)/dev/reminders-debug.tsx',
       '(app)/dev/voice-debug.tsx',
       '(auth)/_layout.tsx',
       '(auth)/create-account.tsx',

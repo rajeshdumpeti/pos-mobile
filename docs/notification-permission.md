@@ -12,7 +12,7 @@ The pure view owns presentation. A small memory-only controller owns checking/re
 
 Only explicit Enable reads current OS state and then requests if authorization is not already granted and the OS says another request is allowed. The default adapter shares concurrent native requests. iOS native authorization takes precedence over the generic granted boolean: provisional and ephemeral states show distinct limited-access copy, never full-success copy. Android uses native status/canAskAgain, including pre-runtime-permission OS behavior. No unsupported restriction cause is inferred. Denial stays nonblocking. Supported non-requestable states offer device settings; opening failure has safe recovery copy. Unknown checks fail safely with Check again. No raw errors are logged or displayed.
 
-Granted copy confirms permission only, explains device settings, and provides Continue. Permission is separate from onboarding preferences, token registration and delivery readiness; no reminders are scheduled or promised after authorization.
+Granted copy confirms permission only, explains device settings, and provides Continue. Permission is separate from onboarding preferences, token registration and delivery readiness; no reminders are scheduled or promised by this screen. The shared reminder engine (see `docs/reminders.md`) can schedule local reminders once a module uses it, and only while permission is authorized, provisional or ephemeral. In NTF-N1 only the hidden developer screen uses it.
 
 ## Dependency and native requirements
 
@@ -44,7 +44,7 @@ A cold/deep-link entry may have no prior native history and safely returns to To
 4. Deny and retry only when the OS permits it; test non-requestable denial and supported settings recovery. Return from settings after changing permission and verify a fresh check. Also check request/check failure and settings-opening failure safely.
 5. Verify iOS provisional and ephemeral access using an appropriate test environment: limited access is never presented as full alert permission. On Android, cover current runtime-permission and older supported system-settings behavior. No restriction cause should be guessed.
 6. Dismiss/background during a delayed check or request, then foreground. No dismissed screen should reopen or update; the OS prompt itself cannot be cancelled by POS. Verify previous Plan date/history and return focus through the contextual opener.
-7. Confirm onboarding preferences, Today, Plan, item forms, account transitions and the existing Notifications panel are preserved. Granting permission must not register tokens, call a backend, schedule or deliver anything.
+7. Confirm onboarding preferences, Today, Plan, item forms, account transitions and the existing Notifications panel are preserved. Granting permission on this screen must not register tokens, call a backend, schedule or deliver anything; scheduling happens only through the reminder engine, never from this screen.
 
 Real OS dialogs, rebuilt development-client operation, Android native behavior, screen readers and physical devices remain founder acceptance requirements. Automated tests and JavaScript exports do not establish those outcomes.
 
