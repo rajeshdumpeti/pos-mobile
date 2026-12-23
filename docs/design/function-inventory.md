@@ -526,3 +526,11 @@ Totals: 16 claims. BUILD IN REDESIGN 6 (02, 03, 06, 10, 14, 16). NOT IN REDESIGN
 - "You said": 16 regular, two lines, "Show all" / "Show less" only when really cut; VoiceOver always reads all of it.
 - Title field (`TitleField`, also New item and Edit item): one line growing to three then scrolling, no line breaks (Return closes the keyboard, pasted breaks become spaces), tip over 80 characters, counter "N of 200" from 160. A cut title shows the counter and tip instead of the purple banner and is announced once. Other hints keep their banner.
 - Date, Starts and Ends (shared `ScheduleFields`, so New item too): surfaceMuted pill, 44 high, value and a small chevron; rows 57 high.
+
+## UI-M7 changes (list style, Do it later, Plan timeline, Plan my day)
+
+- Today "Rest of today": one glass card for all rows (radius 26, padding 7), rows 66 high, labels NOW / NEXT / LATER at the right, one raised highlighted row with a haloed circle, "+N more in Plan" as the last row; completed is its own green card ("N completed", "N of M"). Plan's Anytime list uses the same card and row.
+- Today Next Best Action: "Later" button (only for a real, incomplete, editable task) opens "Do it later" (In 1 hour, This evening, Tomorrow, Pick a time); the move shows "Moved to …" with Undo.
+- Plan: timed tasks are a timeline (start time left, "Until …" card right) with dashed free-gap buttons ("Free 1:30–3:00") that open New item on that date with the start filled. Gaps need the whole day confirmed (every page loaded, online, no failed refresh).
+- Plan: "Plan my day" card (replaces the insight card only when untimed tasks exist and some fit) and sheet (tick, time pill, overlap note, "Add N times", "Not now", partial-failure retry).
+- New item accepts an optional, validated `startAt` route value from a tapped gap.

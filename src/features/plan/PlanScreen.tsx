@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, AppState, RefreshControl, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import {
@@ -33,6 +33,11 @@ import { mapPlanningFailure, type PlanningFailure } from '@/features/today/failu
 import { dateTitle, localeFirstDay, shiftDate, validCalendarDate, weekOf } from './calendar';
 import { buildPlanList, planSummaryLine, type PlanListRow } from './planList';
 import { usePlanDate } from './usePlanDate';
+import { freeGaps, type Gap } from './freeTime';
+import { PlanTimeline } from './PlanTimeline';
+import { PlanMyDayCard, PlanMyDaySheet } from './PlanMyDay';
+import { suggestTimes } from './daySuggestions';
+import { buildTimeline } from './timeline';
 
 function Transition({ children, duration = 230 }: { children: ReactNode; duration?: number }) {
   const { reduced } = useReducedMotion(),
@@ -129,6 +134,41 @@ export function PlanScreen() {
     data && list
       ? planSummaryLine(data.summary, data.date_relation, list, query.hasNextPage)
       : undefined;
+  // The clock for free time: a new minute re-works the gaps, so "now" never goes stale.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const tick = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(tick);
+  }, []);
+  const [planMyDayOpen, setPlanMyDayOpen] = useState(false);
+  // Gaps and Plan my day need the whole day, confirmed: every page loaded, not offline, no failed refresh.
+  const wholeDay =
+    Boolean(data && timezone && !query.hasNextPage && !query.isFetchNextPageError && !failure) &&
+    connectivity !== 'offline';
+  const gaps: Gap[] = useMemo(
+    () =>
+      wholeDay && data && timezone
+        ? freeGaps({ date, zone: timezone, relation: data.date_relation, now, items })
+        : [],
+    [wholeDay, data, timezone, date, now, items],
+  );
+  const untimed = useMemo(
+    () => items.filter((item) => !item.completed_at && !item.scheduled_start_at),
+    [items],
+  );
+  const fit = useMemo(
+    () =>
+      suggestTimes(
+        untimed.map((item) => ({ id: item.id, title: item.title, priority: item.is_priority })),
+        gaps,
+      ),
+    [untimed, gaps],
+  );
+  const planMyDay = wholeDay && untimed.length > 0 && fit.suggestions.length > 0;
+  const held = useMemo(
+    () => items.filter((item) => !item.completed_at && item.scheduled_start_at),
+    [items],
+  );
   const doneOpen = doneOpenFor === date;
   const showMore = query.hasNextPage;
   const previousWeek = date ? shiftDate(date, -7) : undefined,
@@ -151,25 +191,29 @@ export function PlanScreen() {
   const headline = target && plainLine ? target.title : insight?.recommendation;
   const reason = target && plainLine ? plainLine : insight?.reason;
   const renderRow = (entry: PlanListRow, anytime: boolean) => (
-    <RowBox key={entry.key}>
-      <TodayRow
-        key={entry.key}
-        card
-        item={entry.item}
-        label={entry.label}
-        priority={entry.priority}
-        highlight={entry.key === list?.highlightKey}
-        statusText={entry.statusText}
-        zoneNote={entry.zoneNote}
-        showAnytime={!anytime}
-        markOrigin={mark}
-        canOpen
-        canComplete
-        onOpen={() => open('plan_item.view', entry.item.plan_item_id)}
-        divider={false}
-      />
-    </RowBox>
+    <TodayRow
+      key={entry.key}
+      card
+      item={entry.item}
+      label={entry.label}
+      priority={entry.priority}
+      highlight={entry.key === list?.highlightKey}
+      statusText={entry.statusText}
+      zoneNote={entry.zoneNote}
+      showAnytime={!anytime}
+      timeLine={anytime ? 'range' : 'until'}
+      markOrigin={mark}
+      canOpen
+      canComplete
+      onOpen={() => open('plan_item.view', entry.item.plan_item_id)}
+      divider={false}
+    />
   );
+  const timeline = list ? buildTimeline(list.timed, gaps) : [];
+  const addAtGap = (gap: Gap) => {
+    mark(dateButton);
+    open('plan_item.create', undefined, { startAt: gap.start });
+  };
   return (
     <TabScreen
       testID="plan-screen"
@@ -332,22 +376,30 @@ export function PlanScreen() {
               onAction={() => void refresh()}
             />
           )}
-          <CoachCard
-            glass
-            label="Plan Insight"
-            headline={headline ?? ''}
-            reason={reason ?? ''}
-            {...(insight.state !== 'unavailable' && insight.state !== 'error' && insight.action
-              ? {
-                  actionLabel:
-                    insight.action === 'plan_item.create' ? 'Add to this day' : 'Open task',
-                  onAction: () => {
-                    mark(dateButton);
-                    open(insight.action!, insight.plan_item_id);
-                  },
-                }
-              : {})}
-          />
+          {planMyDay ? (
+            <PlanMyDayCard
+              count={untimed.length}
+              fits={fit.suggestions.length}
+              onPress={() => setPlanMyDayOpen(true)}
+            />
+          ) : (
+            <CoachCard
+              glass
+              label="Plan Insight"
+              headline={headline ?? ''}
+              reason={reason ?? ''}
+              {...(insight.state !== 'unavailable' && insight.state !== 'error' && insight.action
+                ? {
+                    actionLabel:
+                      insight.action === 'plan_item.create' ? 'Add to this day' : 'Open task',
+                    onAction: () => {
+                      mark(dateButton);
+                      open(insight.action!, insight.plan_item_id);
+                    },
+                  }
+                : {})}
+            />
+          )}
           {!empty && (
             <GlassCard radius={24} style={{ padding: 16, gap: 10 }}>
               <View
@@ -399,7 +451,15 @@ export function PlanScreen() {
               <View style={{ gap: 8 }}>
                 {(list.timed.length > 0 || list.anytime.length > 0 || showMore) && (
                   <View style={{ gap: 8 }}>
-                    {list.timed.map((entry) => renderRow(entry, false))}
+                    {timeline.length > 0 && (
+                      <PlanTimeline
+                        entries={timeline}
+                        zone={timezone!}
+                        highlightKey={list.highlightKey}
+                        renderTask={(row) => renderRow(row, false)}
+                        onGap={addAtGap}
+                      />
+                    )}
                     {list.anytime.length > 0 && (
                       <DayText
                         variant="label"
@@ -414,7 +474,9 @@ export function PlanScreen() {
                         Anytime
                       </DayText>
                     )}
-                    {list.anytime.map((entry) => renderRow(entry, true))}
+                    {list.anytime.length > 0 && (
+                      <RowBox>{list.anytime.map((entry) => renderRow(entry, true))}</RowBox>
+                    )}
                     {showMore && (
                       <RowBox>
                         <DayPressable
@@ -451,25 +513,36 @@ export function PlanScreen() {
                   </View>
                 )}
                 {data.summary.completed > 0 && (
-                  <RowBox>
-                    <CompletedFooter
-                      count={data.summary.completed}
-                      open={doneOpen}
-                      onToggle={() => setDoneOpenFor(doneOpen ? undefined : date)}
-                    >
-                      <CompletedItems
-                        list={list.done}
-                        canOpen={() => true}
-                        onOpen={(item) => open('plan_item.view', item.plan_item_id)}
-                      />
-                    </CompletedFooter>
-                  </RowBox>
+                  <CompletedFooter
+                    count={data.summary.completed}
+                    total={data.summary.total}
+                    open={doneOpen}
+                    onToggle={() => setDoneOpenFor(doneOpen ? undefined : date)}
+                  >
+                    <CompletedItems
+                      list={list.done}
+                      canOpen={() => true}
+                      onOpen={(item) => open('plan_item.view', item.plan_item_id)}
+                    />
+                  </CompletedFooter>
                 )}
               </View>
             </View>
           )}
         </Transition>
       )}
+      {planMyDayOpen && timezone && data ? (
+        <PlanMyDaySheet
+          visible
+          onClose={() => setPlanMyDayOpen(false)}
+          zone={timezone}
+          tasks={untimed}
+          suggestions={fit.suggestions}
+          held={held}
+          now={() => new Date()}
+          onSaved={() => void refresh()}
+        />
+      ) : null}
       {picker && timezone && (
         <NativePicker
           mode="date"

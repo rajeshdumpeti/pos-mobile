@@ -30,12 +30,13 @@ export type PlanRowProps = {
   /** Layered Glass list row: the small line under the title, for example "Now · Priority". */
   subtitle?: string;
   /**
-   * The Today list look: 62 high, a small star after the title for a priority (decorative: the
-   * spoken name carries "Priority"), the time 15 semibold, no divider.
+   * The list look: 66 high, title 17 semibold, a small line, and NOW / NEXT / LATER at the right
+   * (the time is in the small line). A small star after the title for a priority (decorative: the
+   * spoken name carries "Priority"), no divider.
    */
   card?: boolean;
   starred?: boolean;
-  /** The one lifted row of the Today list: an accentSoft rounded fill. */
+  /** The one lifted row of the list: a solid surface, radius 19, a soft shadow, a haloed circle. */
   emphasis?: boolean;
   done?: boolean;
   /** Glow accent-soft and fade over 1.2 s, for a row that was just added. */
@@ -129,7 +130,7 @@ export function PlanRow({
         variant="label"
         color={done ? 'textSecondary' : 'textPrimary'}
         style={[
-          { fontSize: 16, lineHeight: 21, flexShrink: 1 },
+          { fontSize: card ? 17 : 16, lineHeight: card ? 22 : 21, flexShrink: 1 },
           done ? { textDecorationLine: 'line-through' } : null,
         ]}
       >
@@ -147,17 +148,46 @@ export function PlanRow({
     </View>
   );
   const listSub = subtitle ? (
-    <DayText variant="support" color={done ? 'textSecondary' : 'accentStrong'}>
+    <DayText
+      variant="support"
+      color={done || (card && !emphasis) ? 'textSecondary' : 'accentStrong'}
+      style={card ? { fontSize: 14, lineHeight: 19 } : undefined}
+    >
       {subtitle}
     </DayText>
   ) : null;
-  const listTime = trailing ? (
+  const cardTag =
+    card && tag && when ? (
+      <View
+        testID={`plan-row-tag-${when}`}
+        style={{
+          flexShrink: 0,
+          paddingHorizontal: when === 'later' ? 6 : 14,
+          paddingVertical: 8,
+          borderRadius: 999,
+          backgroundColor:
+            when === 'now' ? colors.accentSoft : when === 'next' ? colors.surface : 'transparent',
+        }}
+      >
+        <DayText
+          variant="tag"
+          color={
+            when === 'now' ? 'accentStrong' : when === 'next' ? 'textPrimary' : 'textSecondary'
+          }
+        >
+          {tag}
+        </DayText>
+      </View>
+    ) : null;
+  const listTime = card ? (
+    cardTag
+  ) : trailing ? (
     <DayText
       variant="label"
-      color={card ? 'textPrimary' : 'textSecondary'}
+      color="textSecondary"
       style={{
-        fontSize: card ? 15 : 14,
-        lineHeight: card ? 20 : 19,
+        fontSize: 14,
+        lineHeight: 19,
         flexShrink: 0,
         textAlign: stackTime ? 'left' : 'right',
         ...(stackTime ? null : { maxWidth: '42%' }),
@@ -214,22 +244,24 @@ export function PlanRow({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: 6,
-    minHeight: glass ? (card ? 54 : 50) : sizes.minTouchTarget,
+    minHeight: glass ? (card ? 58 : 50) : sizes.minTouchTarget,
   };
 
   return (
     <View
       testID={testID}
       style={{
-        minHeight: glass ? (card ? 62 : 58) : undefined,
+        minHeight: glass ? (card ? 66 : 58) : undefined,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
         paddingVertical: 4,
-        paddingHorizontal: glass ? 14 : 0,
+        paddingHorizontal: glass ? (card ? 10 : 14) : 0,
         borderBottomWidth: divider ? 1 : 0,
         borderBottomColor: glass ? layered.divider : colors.border,
-        ...(emphasis ? { backgroundColor: colors.accentSoft, borderRadius: 19 } : null),
+        ...(emphasis
+          ? { backgroundColor: colors.surface, borderRadius: 19, ...layered.shadows.raised }
+          : null),
       }}
     >
       {emphasis ? (
@@ -257,6 +289,7 @@ export function PlanRow({
       <CompletionCircle
         done={done}
         priority={priority}
+        emphasis={emphasis && card}
         onToggle={onComplete}
         pending={completing}
         accessibilityLabel={done ? `${title}, completed` : (completeLabel ?? `Complete ${title}`)}

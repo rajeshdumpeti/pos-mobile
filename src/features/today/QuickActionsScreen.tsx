@@ -22,7 +22,7 @@ import { mapPlanningFailure } from './failure';
 
 const logTiles = [
   { label: 'Water', icon: 'drop', tint: 'accentSoft' },
-  { label: 'Meal', icon: 'meal', tint: 'successSoft' },
+  { label: 'Nutrition', icon: 'meal', tint: 'successSoft' },
   { label: 'Workout', icon: 'dumbbell', tint: 'accentSoft' },
   { label: 'Spending', icon: 'card', tint: 'surfaceMuted' },
   { label: 'Weight', icon: 'scale', tint: 'accentSoft' },

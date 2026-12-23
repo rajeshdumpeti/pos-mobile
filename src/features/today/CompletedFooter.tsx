@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { DayPressable, DayText, Icon } from '@/design-system/daylight';
+import { DayPressable, DayText, GlassCard, Icon } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { friendlyTime } from './presentation';
 import type { PlanSummary } from './types';
@@ -11,16 +11,19 @@ export type DoneItem = Pick<
 >;
 
 /**
- * The green footer at the bottom of a list card ("6 completed"), shared by Today and Plan. It
- * opens and closes; what shows when open is passed as children. Hidden when the count is 0.
+ * The green card under a list ("6 completed", "6 of 10"), shared by Today and Plan. It opens and
+ * closes; what shows when open is passed as children. Hidden when the count is 0.
  */
 export function CompletedFooter({
   count,
+  total,
   open,
   onToggle,
   children,
 }: {
   count: number;
+  /** All the items of the day, for "N of M". Left out when it is not known. */
+  total?: number;
   open: boolean;
   onToggle: () => void;
   children?: ReactNode;
@@ -28,20 +31,22 @@ export function CompletedFooter({
   const { daylight } = useTheme();
   if (count <= 0) return null;
   return (
-    <>
+    <GlassCard variant="success" radius={26} testID="completed-card">
       <DayPressable
         accessibilityRole="button"
         accessibilityLabel={`${count} completed`}
+        {...(total !== undefined && total >= count
+          ? { accessibilityValue: { text: `${count} of ${total}` } }
+          : null)}
         accessibilityState={{ expanded: open }}
         onPress={onToggle}
         style={({ pressed }) => ({
-          minHeight: 54,
+          minHeight: 60,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 8,
           paddingHorizontal: 16,
-          backgroundColor: daylight.colors.successSoft,
           opacity: pressed ? 0.85 : 1,
         })}
       >
@@ -64,10 +69,17 @@ export function CompletedFooter({
             {count} completed
           </DayText>
         </View>
-        <Icon name={open ? 'chevUp' : 'chevDown'} size={18} color="success" />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          {total !== undefined && total >= count ? (
+            <DayText variant="label" color="success" style={{ fontSize: 15 }}>
+              {count} of {total}
+            </DayText>
+          ) : null}
+          <Icon name={open ? 'chevUp' : 'chevDown'} size={18} color="success" />
+        </View>
       </DayPressable>
       {open ? children : null}
-    </>
+    </GlassCard>
   );
 }
 
@@ -89,7 +101,6 @@ export function CompletedItems({
     <View
       testID="completed-rows"
       style={{
-        backgroundColor: daylight.colors.successSoft,
         paddingHorizontal: 16,
         paddingBottom: 8,
       }}

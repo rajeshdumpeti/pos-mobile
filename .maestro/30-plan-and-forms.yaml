@@ -4,7 +4,7 @@ tags: [app]
 - launchApp:
     clearState: false
 - tapOn: 'Plan'
-- assertVisible: 'Plan Insight'
+- assertVisible: 'Plan Insight|Plan my day'
 - takeScreenshot: plan--default--${MODE}
 - tapOn: 'Next week'
 - takeScreenshot: plan--other-day--${MODE}

@@ -59,6 +59,13 @@ jest.mock('@/features/today/useRowComplete', () => ({
 }));
 jest.mock('@/features/today/useReturnFocus', () => ({ useReturnFocus: () => jest.fn() }));
 jest.mock('@/features/today/motion', () => ({ useReducedMotion: () => ({ reduced: true }) }));
+jest.mock('./PlanMyDay', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    ...jest.requireActual('./PlanMyDay'),
+    PlanMyDaySheet: () => <Text>Plan my day sheet</Text>,
+  };
+});
 jest.mock('@/features/today/NativePicker', () => ({ NativePicker: () => null }));
 jest.mock('@/features/today/time', () => ({
   ...jest.requireActual('@/features/today/time'),
@@ -305,6 +312,8 @@ describe('insight card', () => {
   });
   const show = (code: PlanDateResource['insight']['code'], itemOver: Partial<PlanDayItem> = {}) => {
     const loaded = { ...item, ...itemOver };
+    // A task with no time would turn the card into Plan my day; one more page keeps it the insight card.
+    if (loaded.scheduled_start_at === null) mockMore = true;
     mockData = { ...day('2026-12-22', [loaded]), insight: insight(code) };
     return screen();
   };
@@ -354,7 +363,7 @@ describe('insight card', () => {
       insight: insight(code, { action, plan_item_id: null }),
     };
     const view = screen();
-    expect(view.getByText('Server recommendation')).toBeTruthy();
+    expect(view.getByText('Pay the rent')).toBeTruthy();
     expect(view.getByText('Server reason.')).toBeTruthy();
   });
 
@@ -378,7 +387,7 @@ describe('insight card', () => {
       }),
     };
     const view = screen();
-    expect(view.getByText('Server recommendation')).toBeTruthy();
+    expect(view.getByText('Pay the rent')).toBeTruthy();
     expect(view.queryByRole('button', { name: 'Open task' })).toBeNull();
     expect(view.queryByRole('button', { name: 'Add to this day' })).toBeNull();
   });
@@ -446,14 +455,14 @@ describe('the list card', () => {
     expect(screen().queryByText('Anytime')).toBeNull();
   });
 
-  test('today: the next row is highlighted with the small line "Next · Ends 3:30 PM"', () => {
+  test('today: the next row is highlighted, with the small line "Until 3:30 PM · Priority" and a NEXT label', () => {
     mockData = day('2026-12-22', todayItems());
     const view = screen();
-    expect(view.getByText('Next · Ends 3:30 PM')).toBeTruthy();
+    expect(view.getByText('Until 3:30 PM · Priority')).toBeTruthy();
+    expect(view.getByText('NEXT')).toBeTruthy();
     expect(view.getAllByTestId('plan-row-emphasis', { includeHiddenElements: true })).toHaveLength(
       1,
     );
-    expect(view.getByTestId('plan-row-star', { includeHiddenElements: true })).toBeTruthy();
   });
 
   test('Now wins the highlight over Next, and a past start time is named', () => {
@@ -467,10 +476,11 @@ describe('the list card', () => {
     expect(view.getAllByTestId('plan-row-emphasis', { includeHiddenElements: true })).toHaveLength(
       1,
     );
-    expect(view.getByText('Now')).toBeTruthy();
-    expect(view.getByText('Past start time')).toBeTruthy();
-    // Only the highlighted row says Next; the others do not.
-    expect(view.queryByText('Next')).toBeNull();
+    expect(view.getByText('NOW')).toBeTruthy();
+    expect(view.getByText(/^Past start time/)).toBeTruthy();
+    // NOW is a pill, NEXT a white pill, LATER plain text.
+    expect(view.getByText('NEXT')).toBeTruthy();
+    expect(view.getByText('LATER')).toBeTruthy();
     expect(view.getByRole('button', { name: 'View Late task, Past start time' })).toBeTruthy();
   });
 
@@ -497,14 +507,14 @@ describe('the list card', () => {
       }),
     ]);
     const view = screen();
-    expect(view.getByText('Next · Ends 10:00 PM · Times in Europe/Paris')).toBeTruthy();
+    expect(view.getByText('Until 10:00 PM · Times in Europe/Paris')).toBeTruthy();
   });
 
   test('an end on a later day names the day', () => {
     mockData = day('2026-12-22', [
       timed(1, 'Overnight', 20, 'upcoming', { scheduled_end_at: '2026-12-23T17:00:00Z' }),
     ]);
-    expect(screen().getByText('Next · Ends tomorrow, 12:00 PM')).toBeTruthy();
+    expect(screen().getByText('Until tomorrow, 12:00 PM')).toBeTruthy();
   });
 
   describe('summary line', () => {
@@ -686,5 +696,226 @@ describe('states', () => {
     ]);
     const view = screen(mode);
     expect(view.getByText('Pay the rent')).toBeTruthy();
+  });
+});
+
+describe('timeline and free time', () => {
+  // The test clock is 10:00 AM in New York. 20:00Z is 3:00 PM, 21:00Z is 4:00 PM.
+  const rent = () =>
+    timed(1, 'Pay the rent', 20, 'upcoming', { scheduled_end_at: '2026-12-22T20:30:00Z' });
+  const coffee = () =>
+    timed(2, 'Coffee with Sam', 21, 'upcoming', { scheduled_end_at: '2026-12-22T23:00:00Z' });
+
+  test('each timed task has its start time at the left and "Until" in its card; gaps are dashed buttons', () => {
+    mockData = day('2026-12-22', [rent(), coffee()]);
+    const view = screen();
+    expect(view.getByText('3:00 PM')).toBeTruthy();
+    expect(view.getByText('4:00 PM')).toBeTruthy();
+    expect(view.getByText('Until 3:30 PM')).toBeTruthy();
+    expect(view.getByText('Until 6:00 PM')).toBeTruthy();
+    expect(view.getByText('Free 10:00–3:00')).toBeTruthy();
+    expect(view.getByText('Free 3:30–4:00')).toBeTruthy();
+    expect(view.getByText('Free 6:00–10:00')).toBeTruthy();
+  });
+
+  test('a gap is spoken "Free from 3:30 to 4:00 PM. Add a task." and opens New item with that start', () => {
+    mockData = day('2026-12-22', [rent(), coffee()]);
+    const view = screen();
+    fireEvent.press(view.getByRole('button', { name: 'Free from 3:30 to 4:00 PM. Add a task.' }));
+    expect(mockOpen).toHaveBeenCalledWith('plan_item.create', undefined, {
+      startAt: '2026-12-22T15:30:00-05:00',
+    });
+  });
+
+  test('tasks of an hour or more are taller, up to 96; shorter ones are 66', () => {
+    mockData = day('2026-12-22', [rent(), coffee()]);
+    const view = screen();
+    const heights = view
+      .getAllByTestId('plan-timeline')[0]!
+      .findAll(
+        (node) =>
+          typeof node.props.style !== 'undefined' &&
+          StyleSheet.flatten(node.props.style)?.minHeight >= 66 &&
+          StyleSheet.flatten(node.props.style)?.minHeight <= 96,
+      )
+      .map((node) => StyleSheet.flatten(node.props.style).minHeight);
+    expect(heights).toContain(96);
+    expect(heights).toContain(66);
+  });
+
+  test('overlapping tasks follow one another in start order, with no columns', () => {
+    mockData = day('2026-12-22', [
+      timed(1, 'Second', 20, 'upcoming', { scheduled_end_at: '2026-12-22T22:00:00Z' }),
+      timed(2, 'First', 19, 'upcoming', { scheduled_end_at: '2026-12-22T21:00:00Z' }),
+    ]);
+    const view = screen();
+    const names = view
+      .getAllByRole('button')
+      .map((button) => button.props.accessibilityLabel as string)
+      .filter((label) => /^View (First|Second)/.test(label));
+    expect(names.map((label) => label.split(',')[0])).toEqual(['View First', 'View Second']);
+  });
+
+  test('a task outside the 8 AM to 10 PM window still shows', () => {
+    mockData = day('2026-12-22', [timed(1, 'Early bird', 10, 'past')]);
+    expect(screen().getByRole('button', { name: /^View Early bird/ })).toBeTruthy();
+  });
+
+  test.each([
+    [
+      'more pages',
+      () => {
+        mockMore = true;
+      },
+    ],
+    [
+      'offline',
+      () => {
+        mockOffline = true;
+      },
+    ],
+    [
+      'a failed refresh',
+      () => {
+        mockError = new ApiError('network', 'Network down.');
+      },
+    ],
+  ])('there are no gaps while %s', (_name, change) => {
+    mockData = day('2026-12-22', [rent(), coffee()]);
+    change();
+    const view = screen();
+    expect(view.queryByText(/^Free /)).toBeNull();
+    expect(view.getByText('3:00 PM')).toBeTruthy();
+  });
+
+  test('a past date has no gaps', () => {
+    mockSelectedDate = '2026-12-20';
+    mockData = day(
+      '2026-12-20',
+      [timed(1, 'Old', 20, 'past', { scheduled_start_at: '2026-12-20T20:00:00Z' })],
+      'past',
+    );
+    expect(screen().queryByText(/^Free /)).toBeNull();
+  });
+
+  test('a future date offers the whole window', () => {
+    mockSelectedDate = '2026-12-24';
+    mockData = day(
+      '2026-12-24',
+      [
+        timed(1, 'Later', 20, 'upcoming', {
+          scheduled_start_at: '2026-12-24T20:00:00Z',
+          scheduled_end_at: '2026-12-24T21:00:00Z',
+        }),
+      ],
+      'future',
+    );
+    const view = screen();
+    expect(view.getByText('Free 8:00–3:00')).toBeTruthy();
+    expect(view.getByText('Free 4:00–10:00')).toBeTruthy();
+  });
+});
+
+describe('Plan my day card', () => {
+  const insightLabel = 'Plan Insight';
+  const dayWith = (items: PlanDayItem[]) => {
+    mockData = {
+      ...day('2026-12-22', items),
+      insight: {
+        ...planFixture().insight,
+        code: 'current_upcoming' as const,
+        plan_item_id: items[0]!.id,
+        recommendation: 'Server recommendation',
+        reason: 'Server reason.',
+        action: 'plan_item.view' as const,
+      },
+    };
+  };
+  const rent = () =>
+    timed(1, 'Pay the rent', 20, 'upcoming', { scheduled_end_at: '2026-12-22T20:30:00Z' });
+
+  test('replaces the insight card when untimed tasks fit', () => {
+    dayWith([rent(), anytime(2, 'Call mom'), anytime(3, 'Buy groceries')]);
+    const view = screen();
+    expect(view.getByText('2 tasks have no time')).toBeTruthy();
+    expect(view.getByText('I found room for both.')).toBeTruthy();
+    expect(view.queryByText(insightLabel)).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Plan my day' }));
+    expect(view.getByText('Plan my day sheet')).toBeTruthy();
+  });
+
+  test('one task: "1 task has no time", "I found room for it."', () => {
+    dayWith([rent(), anytime(2, 'Call mom')]);
+    const view = screen();
+    expect(view.getByText('1 task has no time')).toBeTruthy();
+    expect(view.getByText('I found room for it.')).toBeTruthy();
+  });
+
+  test('some fit: "1 of 2 fits this day."', () => {
+    // From now (10:00 AM) a task holds the day until 9:30 PM: only 30 minutes are left.
+    dayWith([
+      timed(1, 'Long block', 15, 'ongoing', { scheduled_end_at: '2026-12-23T02:30:00Z' }),
+      anytime(3, 'Call mom'),
+      anytime(4, 'Buy groceries'),
+    ]);
+    const view = screen();
+    expect(view.getByText('2 tasks have no time')).toBeTruthy();
+    expect(view.getByText('1 of 2 fits this day.')).toBeTruthy();
+  });
+
+  test.each([
+    [
+      'there are more pages',
+      () => {
+        mockMore = true;
+      },
+    ],
+    [
+      'the phone is offline',
+      () => {
+        mockOffline = true;
+      },
+    ],
+    [
+      'a refresh failed',
+      () => {
+        mockError = new ApiError('network', 'Network down.');
+      },
+    ],
+  ])('the insight card shows exactly as before when %s', (_name, change) => {
+    dayWith([rent(), anytime(2, 'Call mom')]);
+    change();
+    const view = screen();
+    expect(view.queryByTestId('plan-my-day-card')).toBeNull();
+    expect(view.getByText(insightLabel)).toBeTruthy();
+    expect(view.getAllByText('Pay the rent').length).toBeGreaterThan(0);
+  });
+
+  test('the insight card stays for a past date, a day with no untimed task, and a day with no room', () => {
+    mockSelectedDate = '2026-12-20';
+    mockData = {
+      ...day('2026-12-20', [anytime(2, 'Call mom')], 'past'),
+      insight: {
+        ...planFixture().insight,
+        recommendation: 'Server recommendation',
+        reason: 'Server reason.',
+      },
+    };
+    const past = screen();
+    expect(past.queryByTestId('plan-my-day-card')).toBeNull();
+    expect(past.getByText(insightLabel)).toBeTruthy();
+    past.unmount();
+    mockSelectedDate = '2026-12-22';
+    dayWith([rent()]);
+    const none = screen();
+    expect(none.queryByTestId('plan-my-day-card')).toBeNull();
+    none.unmount();
+    dayWith([
+      timed(1, 'All day', 13, 'ongoing', { scheduled_end_at: '2026-12-23T04:00:00Z' }),
+      anytime(2, 'Call mom'),
+    ]);
+    const full = screen();
+    expect(full.queryByTestId('plan-my-day-card')).toBeNull();
+    expect(full.getByText(insightLabel)).toBeTruthy();
   });
 });

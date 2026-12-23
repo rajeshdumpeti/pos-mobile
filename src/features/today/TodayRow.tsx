@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { View } from 'react-native';
 import { Banner, PlanRow, type PlanRowWhen } from '@/design-system/daylight';
-import { endsLabel, friendlyTime } from './presentation';
+import { endsLabel, friendlyTime, timeRange } from './presentation';
 import type { PlanSummary } from './types';
 
 /** What a row needs. A Today summary and a Plan day item both fit. */
@@ -31,6 +31,7 @@ export function TodayRow({
   statusText,
   zoneNote,
   showAnytime = true,
+  timeLine = 'range',
   markOrigin,
   canOpen,
   canComplete,
@@ -49,8 +50,13 @@ export function TodayRow({
   statusText?: string;
   /** Plan: the last part of the small line, for example "Times in Europe/Paris". */
   zoneNote?: string;
-  /** Show "Anytime" at the right of an untimed row. Plan turns it off under its own label. */
+  /** An untimed row says "Anytime". Plan turns it off under its own label ("No time set"). */
   showAnytime?: boolean;
+  /**
+   * The time part of the small line on a list row: "range" is "1:00–1:30 PM" (Today and Anytime),
+   * "until" is "Until 1:30 PM" (Plan's timeline, where the start is beside the card).
+   */
+  timeLine?: 'range' | 'until';
   markOrigin: ReturnType<typeof useReturnFocus>;
   canOpen: boolean;
   canComplete: boolean;
@@ -69,18 +75,32 @@ export function TodayRow({
       : showAnytime
         ? 'Anytime'
         : undefined;
+  // The list look keeps the time in the small line and the label at the right.
+  const listTime = !item.scheduled_start_at
+    ? showAnytime
+      ? 'Anytime'
+      : 'No time set'
+    : timeLine === 'until'
+      ? item.scheduled_end_at
+        ? `Until ${endsLabel(item.scheduled_start_at, item.scheduled_end_at, item.timezone)}`
+        : undefined
+      : timeRange(item.scheduled_start_at, item.scheduled_end_at, item.timezone);
   const subtitle = done
     ? undefined
-    : [
-        label === 'NOW' ? 'Now' : highlight && label === 'NEXT' ? 'Next' : statusText,
-        priority && !card ? 'Priority' : undefined,
-        item.scheduled_end_at
-          ? `Ends ${endsLabel(item.scheduled_start_at, item.scheduled_end_at, item.timezone)}`
-          : undefined,
-        zoneNote,
-      ]
-        .filter(Boolean)
-        .join(' · ') || undefined;
+    : card
+      ? [statusText, listTime, priority ? 'Priority' : undefined, zoneNote]
+          .filter(Boolean)
+          .join(' · ') || undefined
+      : [
+          label === 'NOW' ? 'Now' : highlight && label === 'NEXT' ? 'Next' : statusText,
+          priority ? 'Priority' : undefined,
+          item.scheduled_end_at
+            ? `Ends ${endsLabel(item.scheduled_start_at, item.scheduled_end_at, item.timezone)}`
+            : undefined,
+          zoneNote,
+        ]
+          .filter(Boolean)
+          .join(' · ') || undefined;
   const failure = row.failure;
   const detail = [
     failure?.retryAfterSeconds
@@ -102,7 +122,6 @@ export function TodayRow({
         done={done}
         glass={glass}
         card={card}
-        starred={card && priority}
         emphasis={highlight}
         divider={divider && !failure}
         accessibilityLabel={`View ${item.title}${label ? `, ${label}` : ''}${statusText && !done ? `, ${statusText}` : ''}${priority && !done ? ', Priority' : ''}`}

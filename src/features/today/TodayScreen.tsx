@@ -34,6 +34,7 @@ import { CompletedFooter } from './CompletedFooter';
 import { CompletedRows } from './CompletedRows';
 import { useReturnFocus } from './useReturnFocus';
 import { todayHero } from './reasonLine';
+import { DoItLaterSheet, MovedToast, type MovedTask } from './DoItLater';
 import type { SectionState, TodayResource } from './types';
 function SectionMessage({ state, empty }: { state: SectionState; empty: string }) {
   return state === 'available' ? null : (
@@ -50,6 +51,8 @@ export function TodayScreen() {
     voice = useVoiceEntryAction('today');
   const { query, confirmedData, timezone, connectivity, refresh } = useToday();
   const [winsOpen, setWinsOpen] = useState(false);
+  const [laterOpen, setLaterOpen] = useState(false);
+  const [moved, setMoved] = useState<MovedTask | null>(null);
   const pendingItem = useRef<string | undefined>(undefined);
   const [breakdown, setBreakdown] = useState(false),
     scoreButton = useRef<View>(null),
@@ -67,6 +70,8 @@ export function TodayScreen() {
   const hero = data ? recommendationCopy[data.next_best_action.code] : undefined;
   // The real task name and a plain reason, when the item is in Today's own lists.
   const heroTask = data ? todayHero(data) : undefined;
+  // "Later" only for a real, incomplete task the user may edit.
+  const canLater = Boolean(heroTask && !heroTask.completed && permitted('plan_item.update'));
   // An empty day: the recommendation is to create the first item and nothing is planned.
   const emptyDay = Boolean(
     data &&
@@ -113,6 +118,7 @@ export function TodayScreen() {
       entry="today"
       canAdd={canCreate}
       showVoice={!emptyDay}
+      overlay={moved ? <MovedToast moved={moved} onDone={() => setMoved(null)} /> : undefined}
       refreshControl={
         <RefreshControl
           refreshing={query.isFetching && !query.isPending}
@@ -252,6 +258,14 @@ export function TodayScreen() {
                     }
                   : {})}
                 actionButtonRef={heroButton}
+                {...(canLater
+                  ? {
+                      secondaryActionLabel: 'Later',
+                      secondaryActionAccessibilityLabel: 'Do it later',
+                      secondaryActionIcon: 'clock' as const,
+                      onSecondaryAction: () => setLaterOpen(true),
+                    }
+                  : {})}
               />
             )}
           </Rise>
@@ -310,84 +324,90 @@ export function TodayScreen() {
                 <SectionMessage key={state} state={state} empty="" />
               ))}
               {(rest!.rows.length > 0 || rest!.more > 0 || rest!.completed > 0) && (
-                <View style={{ gap: 8 }}>
+                <View style={{ gap: 12 }}>
                   {(rest!.rows.length > 0 || rest!.more > 0) && (
-                    <View style={{ gap: 8 }}>
-                      {rest!.rows.map((row, index) => (
-                        <Rise key={row.item.plan_item_id} index={2 + index}>
-                          <RowBox>
-                            <TodayRow
-                              card
-                              item={row.item}
-                              label={row.label}
-                              priority={row.priority}
-                              highlight={index === highlight}
-                              markOrigin={markOrigin}
-                              canOpen={permitted(row.item.action)}
-                              canComplete={permitted('plan_item.complete')}
-                              onOpen={openFor(row.item.action, row.item.plan_item_id)}
-                              divider={false}
-                            />
-                          </RowBox>
-                        </Rise>
-                      ))}
-                      {rest!.more > 0 && (
-                        <Rise index={2 + rest!.rows.length}>
-                          <RowBox>
-                            <DayPressable
-                              accessibilityRole="button"
-                              accessibilityLabel={moreInPlanCopy(rest!.more).accessibilityLabel}
-                              onPress={openToday}
-                              style={({ pressed }) => ({
-                                minHeight: 44,
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                gap: 8,
-                                paddingHorizontal: 14,
-                                paddingVertical: 8,
-                                opacity: pressed ? 0.7 : 1,
-                              })}
+                    <Rise index={3}>
+                      <RowBox>
+                        {rest!.rows.map((row, index) => (
+                          <TodayRow
+                            key={row.item.plan_item_id}
+                            card
+                            item={row.item}
+                            label={row.label}
+                            priority={row.priority}
+                            highlight={index === highlight}
+                            markOrigin={markOrigin}
+                            canOpen={permitted(row.item.action)}
+                            canComplete={permitted('plan_item.complete')}
+                            onOpen={openFor(row.item.action, row.item.plan_item_id)}
+                            divider={false}
+                          />
+                        ))}
+                        {rest!.more > 0 && (
+                          <DayPressable
+                            accessibilityRole="button"
+                            accessibilityLabel={moreInPlanCopy(rest!.more).accessibilityLabel}
+                            onPress={openToday}
+                            style={({ pressed }) => ({
+                              minHeight: 52,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 8,
+                              marginHorizontal: 10,
+                              paddingVertical: 8,
+                              borderTopWidth: rest!.rows.length > 0 ? 1 : 0,
+                              borderTopColor: daylight.layered.divider,
+                              opacity: pressed ? 0.7 : 1,
+                            })}
+                          >
+                            <DayText
+                              variant="label"
+                              color="textSecondary"
+                              style={{ flexShrink: 1 }}
                             >
-                              <DayText
-                                variant="label"
-                                color="textSecondary"
-                                style={{ flexShrink: 1 }}
-                              >
-                                {moreInPlanCopy(rest!.more).text}
-                              </DayText>
-                              <Icon name="chev" size={16} color="textSecondary" />
-                            </DayPressable>
-                          </RowBox>
-                        </Rise>
-                      )}
-                    </View>
+                              {moreInPlanCopy(rest!.more).text}
+                            </DayText>
+                            <Icon name="chev" size={16} color="textSecondary" />
+                          </DayPressable>
+                        )}
+                      </RowBox>
+                    </Rise>
                   )}
                   {rest!.completed > 0 && (
-                    <Rise index={2 + rest!.rows.length + (rest!.more > 0 ? 1 : 0)}>
-                      <RowBox>
-                        <CompletedFooter
-                          count={rest!.completed}
-                          open={winsOpen}
-                          onToggle={() => setWinsOpen((open) => !open)}
-                        >
-                          <CompletedRows
-                            date={data.local_date}
-                            timezone={data.timezone}
-                            wins={rest!.wins}
-                            total={rest!.completed}
-                            canOpen={permitted}
-                            onOpen={(item) => openFor(item.action, item.plan_item_id)()}
-                            onOpenPlan={openToday}
-                          />
-                        </CompletedFooter>
-                      </RowBox>
+                    <Rise index={4}>
+                      <CompletedFooter
+                        count={rest!.completed}
+                        total={data.score.denominator}
+                        open={winsOpen}
+                        onToggle={() => setWinsOpen((open) => !open)}
+                      >
+                        <CompletedRows
+                          date={data.local_date}
+                          timezone={data.timezone}
+                          wins={rest!.wins}
+                          total={rest!.completed}
+                          canOpen={permitted}
+                          onOpen={(item) => openFor(item.action, item.plan_item_id)()}
+                          onOpenPlan={openToday}
+                        />
+                      </CompletedFooter>
                     </Rise>
                   )}
                 </View>
               )}
             </View>
           )}
+          {laterOpen && heroTask && canLater ? (
+            <DoItLaterSheet
+              id={heroTask.id}
+              title={heroTask.title}
+              visible
+              onClose={() => setLaterOpen(false)}
+              onMoved={setMoved}
+              onEdit={() => open('plan_item.update', heroTask.id)}
+            />
+          ) : null}
           <ScoreBreakdown
             visible={breakdown}
             score={data.score}

@@ -14,6 +14,8 @@ export type CompletionCircleProps = {
   done: boolean;
   /** Ring color while empty: priority rows use the strong accent. */
   priority?: boolean;
+  /** The one lifted row: a strong-accent ring with a soft halo. All circles stay on one line. */
+  emphasis?: boolean;
   /** Tapping completes. Omit when the item cannot be un-completed: a done circle is then inert. */
   onToggle?: () => void;
   /** Completion is in progress (loading the item or saving). Shows a small spinner, ignores taps. */
@@ -32,6 +34,7 @@ export type CompletionCircleProps = {
 export function CompletionCircle({
   done,
   priority = false,
+  emphasis = false,
   onToggle,
   pending = false,
   accessibilityLabel,
@@ -91,6 +94,21 @@ export function CompletionCircle({
         justifyContent: 'center',
       }}
     >
+      {emphasis && !done ? (
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          testID="completion-halo"
+          style={{
+            position: 'absolute',
+            width: sizes.circle + 14,
+            height: sizes.circle + 14,
+            borderRadius: (sizes.circle + 14) / 2,
+            backgroundColor: colors.accentSoft,
+          }}
+        />
+      ) : null}
       <Animated.View
         style={[
           {
@@ -98,7 +116,11 @@ export function CompletionCircle({
             height: sizes.circle,
             borderRadius: sizes.circle / 2,
             borderWidth: sizes.circleBorder,
-            borderColor: done ? colors.success : priority ? colors.accentStrong : colors.circleRing,
+            borderColor: done
+              ? colors.success
+              : priority || emphasis
+                ? colors.accentStrong
+                : colors.circleRing,
             alignItems: 'center',
             justifyContent: 'center',
           },

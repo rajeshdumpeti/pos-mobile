@@ -60,7 +60,12 @@ jest.mock('./usePlanMutations', () => ({
 jest.mock('@/features/auth/integration/useConnectivity', () => ({
   useAuthenticationConnectivity: () => 'online',
 }));
-function screen(edit = false, context?: PlanContext, entrySource?: 'manual' | 'quick_log') {
+function screen(
+  edit = false,
+  context?: PlanContext,
+  entrySource?: 'manual' | 'quick_log',
+  prefillStart?: string,
+) {
   return render(
     <SafeAreaProvider
       initialMetrics={{
@@ -74,6 +79,7 @@ function screen(edit = false, context?: PlanContext, entrySource?: 'manual' | 'q
           id={edit ? itemId : undefined}
           context={context}
           entrySource={entrySource}
+          prefillStart={prefillStart}
         />
       </ThemeProvider>
     </SafeAreaProvider>,
@@ -300,4 +306,35 @@ test('editing says Save changes and the screen is called Edit item', async () =>
   expect(view.getByRole('header', { name: 'Edit item' })).toBeTruthy();
   expect(await view.findByRole('button', { name: 'Save changes' })).toBeTruthy();
   expect(view.queryByRole('button', { name: /^Add to / })).toBeNull();
+});
+
+test('a tapped free gap opens New item with "Set a time" on and the start filled; the end stays empty', async () => {
+  mockCreate.mockResolvedValue(undefined);
+  const view = screen(
+    false,
+    { origin: 'plan', selectedDate: '2026-12-22' },
+    undefined,
+    '2026-12-22T15:30:00-05:00',
+  );
+  expect(view.getByRole('switch', { name: 'Set a time' }).props.accessibilityState.checked).toBe(
+    true,
+  );
+  expect(view.getByRole('button', { name: 'Starts, 3:30 PM' })).toBeTruthy();
+  expect(view.getByRole('button', { name: 'Ends, No end time' })).toBeTruthy();
+  fireEvent.changeText(view.getByLabelText('What do you want to do?'), 'Call mom');
+  fireEvent.press(view.getByRole('button', { name: /^Add to / }));
+  await waitFor(() => expect(mockCreate).toHaveBeenCalled());
+  expect(mockCreate.mock.calls[0]![0]).toMatchObject({
+    title: 'Call mom',
+    scheduled_for_date: '2026-12-22',
+    scheduled_start_at: '2026-12-22T15:30:00-05:00',
+    scheduled_end_at: null,
+  });
+});
+
+test('without a gap start the form opens as before: no time set', () => {
+  const view = screen(false, { origin: 'plan', selectedDate: '2026-12-22' });
+  expect(view.getByRole('switch', { name: 'Set a time' }).props.accessibilityState.checked).toBe(
+    false,
+  );
 });

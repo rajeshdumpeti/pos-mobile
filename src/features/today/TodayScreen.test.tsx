@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@/design-system/theme';
 import { SessionProvider } from '@/features/auth/session';
@@ -70,6 +70,13 @@ const planLoaded = (items: unknown[]) => ({
   loadMore: jest.fn(),
 });
 jest.mock('@/features/plan/usePlanDate', () => ({ usePlanDate: () => mockPlan }));
+jest.mock('./DoItLater', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    DoItLaterSheet: ({ title }: { title: string }) => <Text>{`Do it later sheet: ${title}`}</Text>,
+    MovedToast: () => null,
+  };
+});
 jest.mock('./useReturnFocus', () => ({ useReturnFocus: () => jest.fn() }));
 const mockOpenPlanTab = jest.fn();
 jest.mock('./usePlanAction', () => ({ usePlanAction: () => mockOpen }));
@@ -119,7 +126,7 @@ test.each(['light', 'dark'] as const)(
     // The old Daily Status block and the Today's Progress card are gone.
     expect(view.queryByText('No measurable progress yet')).toBeNull();
     expect(view.queryByText('DAILY STATUS')).toBeNull();
-    expect(view.queryByText('Log Meal')).toBeNull();
+    expect(view.queryByText('Log Nutrition')).toBeNull();
     fireEvent.press(view.getByRole('button', { name: 'Create a plan item' }));
     expect(mockOpen).toHaveBeenCalledWith('plan_item.create', null);
     fireEvent.press(view.getByRole('button', { name: 'See today’s details, no score yet' }));
@@ -424,7 +431,7 @@ test('"Rest of today" lists Up Next, then extra priorities, each task once, with
     'View Task 2, NEXT, Priority',
     'View Task 3, Priority',
   ]);
-  expect(view.getAllByText('Anytime')).toHaveLength(1);
+  expect(view.getAllByText(/^Anytime/)).toHaveLength(1);
   fireEvent.press(view.getByRole('button', { name: 'Open Plan' }));
   expect(mockOpenPlanTab).toHaveBeenCalledWith({
     pathname: '/(app)/(tabs)/plan',
@@ -485,36 +492,36 @@ describe('rows', () => {
     expect(view.getAllByTestId('plan-row-emphasis', { includeHiddenElements: true })).toHaveLength(
       1,
     );
-    expect(view.getByText('Now · Ends 7:30 PM')).toBeTruthy();
-    // The other NOW row keeps its Now line without the fill.
-    expect(view.getAllByText('Now')).toHaveLength(1);
+    // The time is in the small line; the labels are pills at the right.
+    expect(view.getAllByText('6:00–7:30 PM').length).toBeGreaterThan(0);
+    expect(view.getAllByText('NOW')).toHaveLength(2);
+    expect(view.getByText('NEXT')).toBeTruthy();
     view.unmount();
     mockData = restDay({ upNext: [1, 2], labels: ['NEXT', 'LATER'], remaining: 2 });
     const next = render(wrap());
     expect(next.getAllByTestId('plan-row-emphasis', { includeHiddenElements: true })).toHaveLength(
       1,
     );
-    expect(next.getByText('Next · Ends 7:30 PM')).toBeTruthy();
+    expect(next.getByText('NEXT')).toBeTruthy();
+    expect(next.getByText('LATER')).toBeTruthy();
   });
   test('no highlight when nothing is NOW or NEXT', () => {
     mockData = restDay({ priorities: [3, 4], remaining: 2 });
     const view = render(wrap());
     expect(view.queryByTestId('plan-row-emphasis', { includeHiddenElements: true })).toBeNull();
   });
-  test('a priority is a star after the title, spoken as Priority, with no "Priority" word', () => {
+  test('a priority is in the small line ("Anytime · Priority") and spoken as Priority', () => {
     mockData = restDay({ priorities: [3], remaining: 1 });
     const view = render(wrap());
-    expect(view.getAllByTestId('plan-row-star', { includeHiddenElements: true })).toHaveLength(1);
-    expect(view.queryByText('Priority')).toBeNull();
+    expect(view.getByText('Anytime · Priority')).toBeTruthy();
+    expect(view.queryByTestId('plan-row-star', { includeHiddenElements: true })).toBeNull();
     expect(view.getByRole('button', { name: 'View Task 3, Priority' })).toBeTruthy();
   });
   test('an end on another day names the day', () => {
     const data = restDay({ upNext: [1], remaining: 1 });
     data.up_next.items[0]!.item.scheduled_end_at = '2026-10-03T16:00:00Z';
     mockData = data;
-    expect(
-      render(wrap()).getByText(/Now · Ends tomorrow, 12:00 PM|Now · Ends Oct 3, 12:00 PM/),
-    ).toBeTruthy();
+    expect(render(wrap()).getByText(/–tomorrow, 12:00 PM|–Oct 3, 12:00 PM/)).toBeTruthy();
   });
 });
 
@@ -681,5 +688,113 @@ describe('Next Best Action card', () => {
     expect(view.getByRole('button', { name: 'View plan item' })).toBeTruthy();
     expect(view.queryByRole('button', { name: 'Open task' })).toBeNull();
     expect(view.queryByText(/Based on/)).toBeNull();
+  });
+});
+
+describe('the list card', () => {
+  test('all rows and the "+N more" row are in one glass card; the completed card is its own', () => {
+    mockData = restDay({ upNext: [1, 2], priorities: [3], hidden: 2, remaining: 5, completed: 5 });
+    mockData.score = {
+      ...mockData.score,
+      state: 'available',
+      percentage: 50,
+      numerator: 5,
+      denominator: 10,
+    };
+    const view = render(wrap());
+    const card = within(view.getByTestId('list-card'));
+    expect(card.getAllByRole('button', { name: /^View Task/ })).toHaveLength(3);
+    expect(card.getByRole('button', { name: /more items? today/ })).toBeTruthy();
+    expect(card.queryByRole('button', { name: '5 completed' })).toBeNull();
+    // The green card says how many of the day, and keeps its spoken name.
+    const done = within(view.getByTestId('completed-card'));
+    expect(done.getByText('5 completed')).toBeTruthy();
+    expect(done.getByText('5 of 10')).toBeTruthy();
+    expect(view.getByRole('button', { name: '5 completed' })).toBeTruthy();
+  });
+  test('NOW is an accentSoft pill, NEXT a white pill, LATER plain text; other rows have no label', () => {
+    mockData = restDay({
+      upNext: [1, 2, 3],
+      labels: ['NOW', 'NEXT', 'LATER'],
+      priorities: [4],
+      remaining: 4,
+    });
+    const view = render(wrap());
+    const fill = (name: string) => textOf(view.getByTestId(`plan-row-tag-${name}`)).backgroundColor;
+    expect(fill('now')).toBeTruthy();
+    expect(fill('next')).toBeTruthy();
+    expect(fill('now')).not.toBe(fill('next'));
+    expect(fill('later')).toBe('transparent');
+    expect(view.getAllByTestId(/^plan-row-tag-/)).toHaveLength(3);
+  });
+  test('the highlighted row is raised with a haloed circle; no other row has a halo', () => {
+    mockData = restDay({ upNext: [1, 2], labels: ['NOW', 'NEXT'], remaining: 2 });
+    const view = render(wrap());
+    expect(view.getAllByTestId('completion-halo', { includeHiddenElements: true })).toHaveLength(1);
+    expect(view.getAllByTestId('plan-row-emphasis', { includeHiddenElements: true })).toHaveLength(
+      1,
+    );
+  });
+  test('the small line holds the time and Priority; rows are spoken with their label and Priority', () => {
+    mockData = restDay({ upNext: [1, 2], labels: ['NOW', 'NEXT'], priorities: [2], remaining: 2 });
+    const view = render(wrap());
+    expect(view.getByText('6:00–7:30 PM')).toBeTruthy();
+    expect(view.getByText('6:00 PM · Priority')).toBeTruthy();
+    expect(view.getByRole('button', { name: 'View Task 2, NEXT, Priority' })).toBeTruthy();
+  });
+});
+
+describe('Later', () => {
+  function heroDay(over: Partial<TodayResource['next_best_action']> = {}, inLists = true) {
+    const data = restDay({ upNext: [1], remaining: 1, labels: ['NEXT'] });
+    const first = data.up_next.items[0]!.item;
+    first.title = 'Send the invoice';
+    data.next_best_action = {
+      ...data.next_best_action,
+      state: 'populated',
+      code: 'upcoming',
+      action: 'plan_item.view',
+      plan_item_id: inLists ? first.plan_item_id : '99999999-9999-4999-8999-999999999999',
+      ...over,
+    };
+    return data;
+  }
+  test('a real, incomplete task gets a second button that opens "Do it later"; Open task is unchanged', () => {
+    mockData = heroDay();
+    const view = render(wrap());
+    fireEvent.press(view.getByRole('button', { name: 'Open task' }));
+    expect(mockOpen).toHaveBeenCalledWith('plan_item.view', mockData.next_best_action.plan_item_id);
+    expect(view.queryByText(/Do it later sheet/)).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Do it later' }));
+    expect(view.getByText('Do it later sheet: Send the invoice')).toBeTruthy();
+  });
+  test('the button reads "Later"', () => {
+    mockData = heroDay();
+    expect(render(wrap()).getByText('Later')).toBeTruthy();
+  });
+  test('no button when the task is not in Today’s lists', () => {
+    mockData = heroDay({}, false);
+    expect(render(wrap()).queryByText('Later')).toBeNull();
+  });
+  test('no button when the user may not edit', () => {
+    mockData = heroDay();
+    mockData.capabilities.actions = ['plan_item.create', 'plan_item.view', 'plan_item.complete'];
+    expect(render(wrap()).queryByText('Later')).toBeNull();
+  });
+  test('no button for a completed task', () => {
+    const data = heroDay();
+    const win = data.up_next.items[0]!.item;
+    data.up_next = { ...data.up_next, state: 'empty', items: [] };
+    data.wins = {
+      state: 'available',
+      action: 'plan_item.create',
+      items: [{ ...win, state: 'completed', completed_at: '2026-10-02T15:00:00Z' }],
+    };
+    mockData = data;
+    expect(render(wrap()).queryByText('Later')).toBeNull();
+  });
+  test('no button on the empty day or the learning card', () => {
+    mockData = todayFixture();
+    expect(render(wrap()).queryByText('Later')).toBeNull();
   });
 });

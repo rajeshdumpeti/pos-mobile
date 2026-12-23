@@ -49,6 +49,24 @@ export function endsLabel(
   }).format(new Date(`${endDate}T12:00:00Z`));
   return `${day}, ${time}`;
 }
+const trailingPeriod = /\s?([AP]M)$/i;
+/**
+ * "1:00–1:30 PM" for a timed task: the AM/PM is said once when both ends share it. With no end it
+ * is just the start. An end on another day names the day, as everywhere else ("1:00 PM–tomorrow, 12:00 PM").
+ */
+export function timeRange(
+  start: string,
+  end: string | null | undefined,
+  zone: string,
+  now: Date = new Date(),
+): string {
+  const from = friendlyTime(start, zone);
+  if (!end) return from;
+  const to = endsLabel(start, end, zone, now);
+  const a = trailingPeriod.exec(from)?.[1]?.toUpperCase();
+  const b = trailingPeriod.exec(to)?.[1]?.toUpperCase();
+  return `${a && a === b && localDate(new Date(end), zone) === localDate(new Date(start), zone) ? from.replace(trailingPeriod, '') : from}–${to}`;
+}
 export function friendlyCompletion(value: string, zone: string): string {
   return new Intl.DateTimeFormat(undefined, {
     timeZone: zone,

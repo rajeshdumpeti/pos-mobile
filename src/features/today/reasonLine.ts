@@ -82,7 +82,9 @@ export function todayInsightKind(
  * Today's Next Best Action with the real task name: the item the server points at, found in
  * Today's own lists. Undefined when the item is not there (the current text stays).
  */
-export function todayHero(data: TodayResource): { title: string; reason: string } | undefined {
+export function todayHero(
+  data: TodayResource,
+): { id: string; title: string; reason: string; completed: boolean } | undefined {
   const { plan_item_id: id, code, evidence } = data.next_best_action;
   const kind = todayInsightKind(code);
   if (!id || !kind) return undefined;
@@ -99,5 +101,7 @@ export function todayHero(data: TodayResource): { title: string; reason: string 
     item.scheduled_start_at ?? evidence.scheduled_start_at,
     item.timezone,
   );
-  return reason ? { title: item.title, reason } : undefined;
+  return reason
+    ? { id, title: item.title, reason, completed: Boolean(item.completed_at) }
+    : undefined;
 }

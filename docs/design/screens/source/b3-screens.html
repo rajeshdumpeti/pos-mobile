@@ -1,92 +1,102 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>Daylight — Quick Log, notifications, profile, privacy</title>
-  </head>
-  <body>
-    <x-dc>
-      <helmet>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap"
-          rel="stylesheet"
-        />
-        <style>
-          body {
-            margin: 0;
-          }
-          .ph {
-            width: 360px;
-            height: 740px;
-            border-radius: 44px;
-            overflow: hidden;
-            background: #f4f6f8;
-            border: 1px solid #dce1e6;
-            box-shadow: 0 30px 60px -30px rgba(20, 30, 45, 0.35);
-            display: flex;
-            flex-direction: column;
-            position: relative;
-          }
-          .h {
-            font-family: Manrope, sans-serif;
-          }
-          .row {
-            display: flex;
-            align-items: center;
-          }
-          .cap {
-            position: absolute;
-            left: 0;
-            right: 0;
-            top: -34px;
-            text-align: center;
-            font:
-              700 12px Inter,
-              sans-serif;
-            letter-spacing: 0.1em;
-            color: #55606e;
-          }
-          .grp {
-            background: #fff;
-            border: 1px solid #e1e6eb;
-            border-radius: 18px;
-            padding: 0 16px;
-          }
-          .it {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 14px 0;
-            border-bottom: 1px solid #eef1f4;
-            font-size: 15px;
-          }
-          .it:last-child {
-            border-bottom: 0;
-          }
-          .sub {
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            color: #55606e;
-            margin: 4px 4px -6px;
-          }
-          .v {
-            color: #55606e;
-            font-size: 14px;
-          }
-          .back {
-            width: 44px;
-            height: 44px;
-            border: 0;
-            background: transparent;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-          }
-        </style>
-      </helmet>
-      <div
-        style="
+
+<head>
+  <meta charset="utf-8" />
+  <title>Daylight — Quick Log, notifications, profile, privacy</title>
+</head>
+
+<body>
+  <x-dc>
+    <helmet>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap"
+        rel="stylesheet" />
+      <style>
+        body {
+          margin: 0;
+        }
+
+        .ph {
+          width: 360px;
+          height: 740px;
+          border-radius: 44px;
+          overflow: hidden;
+          background: #f4f6f8;
+          border: 1px solid #dce1e6;
+          box-shadow: 0 30px 60px -30px rgba(20, 30, 45, 0.35);
+          display: flex;
+          flex-direction: column;
+          position: relative;
+        }
+
+        .h {
+          font-family: Manrope, sans-serif;
+        }
+
+        .row {
+          display: flex;
+          align-items: center;
+        }
+
+        .cap {
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: -34px;
+          text-align: center;
+          font:
+            700 12px Inter,
+            sans-serif;
+          letter-spacing: 0.1em;
+          color: #55606e;
+        }
+
+        .grp {
+          background: #fff;
+          border: 1px solid #e1e6eb;
+          border-radius: 18px;
+          padding: 0 16px;
+        }
+
+        .it {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 14px 0;
+          border-bottom: 1px solid #eef1f4;
+          font-size: 15px;
+        }
+
+        .it:last-child {
+          border-bottom: 0;
+        }
+
+        .sub {
+          font-size: 12px;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+          color: #55606e;
+          margin: 4px 4px -6px;
+        }
+
+        .v {
+          color: #55606e;
+          font-size: 14px;
+        }
+
+        .back {
+          width: 44px;
+          height: 44px;
+          border: 0;
+          background: transparent;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+      </style>
+    </helmet>
+    <div style="
           width: 1680px;
           height: 1060px;
           box-sizing: border-box;
@@ -97,61 +107,48 @@
           display: flex;
           flex-direction: column;
           gap: 56px;
-        "
-      >
-        <div style="display: flex; flex-direction: column; gap: 6px">
-          <div
-            style="
+        ">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="
               font:
                 700 13px Inter,
                 sans-serif;
               letter-spacing: 0.14em;
               color: #a4500f;
-            "
-          >
-            BATCH 3 · EVERYDAY SCREENS
-          </div>
-          <h1
-            class="h"
-            style="margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.02em"
-          >
-            Quick Log, notifications, profile, privacy
-          </h1>
+            ">
+          BATCH 3 · EVERYDAY SCREENS
         </div>
-        <div class="row" style="gap: 40px; align-items: flex-start">
-          <!-- QUICK LOG -->
-          <div style="position: relative">
-            <div class="cap">1 · QUICK LOG</div>
-            <div class="ph" style="background: #c9cfd6">
-              <div style="flex: 1"></div>
-              <div
-                style="
+        <h1 class="h" style="margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.02em">
+          Quick Log, notifications, profile, privacy
+        </h1>
+      </div>
+      <div class="row" style="gap: 40px; align-items: flex-start">
+        <!-- QUICK LOG -->
+        <div style="position: relative">
+          <div class="cap">1 · QUICK LOG</div>
+          <div class="ph" style="background: #c9cfd6">
+            <div style="flex: 1"></div>
+            <div style="
                   background: #f4f6f8;
                   border-radius: 32px 32px 0 0;
                   padding: 14px 22px 34px;
                   display: flex;
                   flex-direction: column;
                   gap: 16px;
-                "
-              >
-                <div
-                  style="
+                ">
+              <div style="
                     width: 40px;
                     height: 5px;
                     border-radius: 3px;
                     background: #c3cad2;
                     align-self: center;
-                  "
-                ></div>
-                <div class="h" style="font-size: 22px; font-weight: 800">Quick log</div>
-                <div style="font-size: 14px; color: #55606e">
-                  Capture it now. It goes to today unless you say a day.
-                </div>
-                <div
-                  style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px"
-                >
-                  <button
-                    style="
+                  "></div>
+              <div class="h" style="font-size: 22px; font-weight: 800">Quick log</div>
+              <div style="font-size: 14px; color: #55606e">
+                Capture it now. It goes to today unless you say a day.
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+                <button style="
                       height: 120px;
                       border-radius: 22px;
                       border: 0;
@@ -162,31 +159,19 @@
                       justify-content: space-between;
                       padding: 16px;
                       text-align: left;
-                    "
-                  >
-                    <svg
-                      width="28"
-                      height="28"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="#1D2430"
-                      stroke-width="2"
-                      aria-hidden="true"
-                    >
-                      <rect x="9" y="3" width="6" height="11" rx="3" />
-                      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg
-                    ><span
-                      style="
+                    ">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1D2430" stroke-width="2"
+                    aria-hidden="true">
+                    <rect x="9" y="3" width="6" height="11" rx="3" />
+                    <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+                  </svg><span style="
                         font:
                           800 17px Manrope,
                           sans-serif;
                         color: #1d2430;
-                      "
-                      >Say it</span
-                    >
-                  </button>
-                  <button
-                    style="
+                      ">Say it</span>
+                </button>
+                <button style="
                       height: 120px;
                       border-radius: 22px;
                       border: 0;
@@ -197,110 +182,73 @@
                       justify-content: space-between;
                       padding: 16px;
                       text-align: left;
-                    "
-                  >
-                    <svg
-                      width="28"
-                      height="28"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="#fff"
-                      stroke-width="2"
-                      aria-hidden="true"
-                    >
-                      <path d="M12 5v14M5 12h14" /></svg
-                    ><span
-                      style="
+                    ">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"
+                    aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg><span style="
                         font:
                           800 17px Manrope,
                           sans-serif;
                         color: #fff;
-                      "
-                      >Type it</span
-                    >
-                  </button>
-                </div>
-                <div
-                  style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #55606e"
-                >
-                  COMING LATER
-                </div>
-                <div class="row" style="gap: 8px; flex-wrap: wrap">
-                  <span
-                    style="
+                      ">Type it</span>
+                </button>
+              </div>
+              <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #55606e">
+                COMING LATER
+              </div>
+              <div class="row" style="gap: 8px; flex-wrap: wrap">
+                <span style="
                       padding: 8px 12px;
                       border-radius: 999px;
                       background: #eceff2;
                       color: #7a8592;
                       font-size: 13px;
                       font-weight: 600;
-                    "
-                    >Meal</span
-                  ><span
-                    style="
+                    ">Nutrition</span><span style="
                       padding: 8px 12px;
                       border-radius: 999px;
                       background: #eceff2;
                       color: #7a8592;
                       font-size: 13px;
                       font-weight: 600;
-                    "
-                    >Water</span
-                  ><span
-                    style="
+                    ">Water</span><span style="
                       padding: 8px 12px;
                       border-radius: 999px;
                       background: #eceff2;
                       color: #7a8592;
                       font-size: 13px;
                       font-weight: 600;
-                    "
-                    >Workout</span
-                  ><span
-                    style="
+                    ">Workout</span><span style="
                       padding: 8px 12px;
                       border-radius: 999px;
                       background: #eceff2;
                       color: #7a8592;
                       font-size: 13px;
                       font-weight: 600;
-                    "
-                    >Expense</span
-                  ><span
-                    style="
+                    ">Expense</span><span style="
                       padding: 8px 12px;
                       border-radius: 999px;
                       background: #eceff2;
                       color: #7a8592;
                       font-size: 13px;
                       font-weight: 600;
-                    "
-                    >Focus</span
-                  >
-                </div>
+                    ">Focus</span>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- NOTIFICATIONS -->
-          <div style="position: relative">
-            <div class="cap">2 · NOTIFICATIONS</div>
-            <div class="ph">
-              <div class="row" style="padding: 20px 14px 0; justify-content: space-between">
-                <button class="back" aria-label="Close">
-                  <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#1D2430"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <path d="M6 6l12 12M18 6L6 18" />
-                  </svg></button
-                ><button
-                  style="
+        <!-- NOTIFICATIONS -->
+        <div style="position: relative">
+          <div class="cap">2 · NOTIFICATIONS</div>
+          <div class="ph">
+            <div class="row" style="padding: 20px 14px 0; justify-content: space-between">
+              <button class="back" aria-label="Close">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1D2430" stroke-width="2"
+                  aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg></button><button style="
                     height: 44px;
                     border: 0;
                     background: transparent;
@@ -308,21 +256,16 @@
                       600 14px Inter,
                       sans-serif;
                     color: #a4500f;
-                  "
-                >
-                  Mark all read
-                </button>
+                  ">
+                Mark all read
+              </button>
+            </div>
+            <div style="padding: 0 22px; display: flex; flex-direction: column; gap: 16px">
+              <div class="h" style="font-size: 28px; font-weight: 800; letter-spacing: -0.02em">
+                Notifications
               </div>
-              <div style="padding: 0 22px; display: flex; flex-direction: column; gap: 16px">
-                <div class="h" style="font-size: 28px; font-weight: 800; letter-spacing: -0.02em">
-                  Notifications
-                </div>
-                <div
-                  class="row"
-                  style="background: #e3e8ed; border-radius: 14px; padding: 4px; gap: 4px"
-                >
-                  <div
-                    style="
+              <div class="row" style="background: #e3e8ed; border-radius: 14px; padding: 4px; gap: 4px">
+                <div style="
                       flex: 1;
                       text-align: center;
                       padding: 9px 0;
@@ -330,50 +273,41 @@
                       background: #fff;
                       font-size: 14px;
                       font-weight: 700;
-                    "
-                  >
-                    All · 2
-                  </div>
-                  <div
-                    style="
-                      flex: 1;
-                      text-align: center;
-                      padding: 9px 0;
-                      font-size: 14px;
-                      font-weight: 600;
-                      color: #55606e;
-                    "
-                  >
-                    Today
-                  </div>
-                  <div
-                    style="
-                      flex: 1;
-                      text-align: center;
-                      padding: 9px 0;
-                      font-size: 14px;
-                      font-weight: 600;
-                      color: #55606e;
-                    "
-                  >
-                    Plan
-                  </div>
+                    ">
+                  All · 2
                 </div>
-                <div class="sub" style="margin: 0">TODAY</div>
-                <div style="display: flex; flex-direction: column; gap: 10px">
-                  <div
-                    class="row"
-                    style="
+                <div style="
+                      flex: 1;
+                      text-align: center;
+                      padding: 9px 0;
+                      font-size: 14px;
+                      font-weight: 600;
+                      color: #55606e;
+                    ">
+                  Today
+                </div>
+                <div style="
+                      flex: 1;
+                      text-align: center;
+                      padding: 9px 0;
+                      font-size: 14px;
+                      font-weight: 600;
+                      color: #55606e;
+                    ">
+                  Plan
+                </div>
+              </div>
+              <div class="sub" style="margin: 0">TODAY</div>
+              <div style="display: flex; flex-direction: column; gap: 10px">
+                <div class="row" style="
                       gap: 12px;
                       background: #fff;
                       border: 1px solid #e1e6eb;
                       border-radius: 18px;
                       padding: 14px;
                       align-items: flex-start;
-                    "
-                  >
-                    <div
-                      style="
+                    ">
+                  <div style="
                         width: 36px;
                         height: 36px;
                         border-radius: 10px;
@@ -382,50 +316,36 @@
                         align-items: center;
                         justify-content: center;
                         flex-shrink: 0;
-                      "
-                    >
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#A4500F"
-                        stroke-width="2"
-                        aria-hidden="true"
-                      >
-                        <circle cx="12" cy="13" r="8" />
-                        <path d="M12 9v4l2 2" />
-                      </svg>
+                      ">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A4500F" stroke-width="2"
+                      aria-hidden="true">
+                      <circle cx="12" cy="13" r="8" />
+                      <path d="M12 9v4l2 2" />
+                    </svg>
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 15px; font-weight: 700">
+                      Design review starts in 15 min
                     </div>
-                    <div style="flex: 1">
-                      <div style="font-size: 15px; font-weight: 700">
-                        Design review starts in 15 min
-                      </div>
-                      <div style="font-size: 12px; color: #55606e">Plan · 2:45 PM</div>
-                    </div>
-                    <span
-                      style="
+                    <div style="font-size: 12px; color: #55606e">Plan · 2:45 PM</div>
+                  </div>
+                  <span style="
                         width: 9px;
                         height: 9px;
                         border-radius: 5px;
                         background: #f2994a;
                         margin-top: 6px;
-                      "
-                    ></span>
-                  </div>
-                  <div
-                    class="row"
-                    style="
+                      "></span>
+                </div>
+                <div class="row" style="
                       gap: 12px;
                       background: #fff;
                       border: 1px solid #e1e6eb;
                       border-radius: 18px;
                       padding: 14px;
                       align-items: flex-start;
-                    "
-                  >
-                    <div
-                      style="
+                    ">
+                  <div style="
                         width: 36px;
                         height: 36px;
                         border-radius: 10px;
@@ -434,89 +354,66 @@
                         align-items: center;
                         justify-content: center;
                         flex-shrink: 0;
-                      "
-                    >
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#3B3F8F"
-                        stroke-width="2"
-                        aria-hidden="true"
-                      >
-                        <path d="M4 7h16M4 12h10M4 17h7" />
-                      </svg>
-                    </div>
-                    <div style="flex: 1">
-                      <div style="font-size: 15px; font-weight: 700">2 items left today</div>
-                      <div style="font-size: 12px; color: #55606e">Today · 6:00 PM</div>
-                    </div>
-                    <span
-                      style="
+                      ">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3B3F8F" stroke-width="2"
+                      aria-hidden="true">
+                      <path d="M4 7h16M4 12h10M4 17h7" />
+                    </svg>
+                  </div>
+                  <div style="flex: 1">
+                    <div style="font-size: 15px; font-weight: 700">2 items left today</div>
+                    <div style="font-size: 12px; color: #55606e">Today · 6:00 PM</div>
+                  </div>
+                  <span style="
                         width: 9px;
                         height: 9px;
                         border-radius: 5px;
                         background: #f2994a;
                         margin-top: 6px;
-                      "
-                    ></span>
-                  </div>
+                      "></span>
                 </div>
-                <div class="sub" style="margin: 0">EARLIER</div>
-                <div
-                  class="row"
-                  style="
+              </div>
+              <div class="sub" style="margin: 0">EARLIER</div>
+              <div class="row" style="
                     gap: 12px;
                     border-radius: 18px;
                     padding: 14px;
                     align-items: flex-start;
                     opacity: 0.7;
-                  "
-                >
-                  <div
-                    style="
+                  ">
+                <div style="
                       width: 36px;
                       height: 36px;
                       border-radius: 10px;
                       background: #eceff2;
                       flex-shrink: 0;
-                    "
-                  ></div>
-                  <div style="flex: 1">
-                    <div style="font-size: 15px; font-weight: 600">
-                      Client call starts in 15 min
-                    </div>
-                    <div style="font-size: 12px; color: #55606e">Plan · Mon 12:45 PM</div>
+                    "></div>
+                <div style="flex: 1">
+                  <div style="font-size: 15px; font-weight: 600">
+                    Client call starts in 15 min
                   </div>
+                  <div style="font-size: 12px; color: #55606e">Plan · Mon 12:45 PM</div>
                 </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- PROFILE -->
-          <div style="position: relative">
-            <div class="cap">3 · PROFILE</div>
-            <div class="ph">
-              <div class="row" style="padding: 20px 14px 0; justify-content: flex-end">
-                <button class="back" aria-label="Close">
-                  <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#1D2430"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <path d="M6 6l12 12M18 6L6 18" />
-                  </svg>
-                </button>
-              </div>
-              <div style="padding: 0 22px; display: flex; flex-direction: column; gap: 16px">
-                <div class="row" style="gap: 14px">
-                  <div
-                    style="
+        <!-- PROFILE -->
+        <div style="position: relative">
+          <div class="cap">3 · PROFILE</div>
+          <div class="ph">
+            <div class="row" style="padding: 20px 14px 0; justify-content: flex-end">
+              <button class="back" aria-label="Close">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1D2430" stroke-width="2"
+                  aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </div>
+            <div style="padding: 0 22px; display: flex; flex-direction: column; gap: 16px">
+              <div class="row" style="gap: 14px">
+                <div style="
                       width: 60px;
                       height: 60px;
                       border-radius: 30px;
@@ -528,30 +425,28 @@
                       display: flex;
                       align-items: center;
                       justify-content: center;
-                    "
-                  >
-                    R
-                  </div>
-                  <div>
-                    <div class="h" style="font-size: 22px; font-weight: 800">Razz</div>
-                    <div style="font-size: 14px; color: #55606e">razz@example.com</div>
-                  </div>
+                    ">
+                  R
                 </div>
-                <div class="sub">PREFERENCES</div>
-                <div class="grp">
-                  <div class="it">Appearance<span class="v">System</span></div>
-                  <div class="it">Notifications<span class="v">On</span></div>
-                  <div class="it">Voice entry<span class="v">On-device</span></div>
-                  <div class="it">Goals &amp; focus areas<span class="v">3 areas</span></div>
+                <div>
+                  <div class="h" style="font-size: 22px; font-weight: 800">Razz</div>
+                  <div style="font-size: 14px; color: #55606e">razz@example.com</div>
                 </div>
-                <div class="sub">ACCOUNT</div>
-                <div class="grp">
-                  <div class="it">Change password<span class="v">›</span></div>
-                  <div class="it">Privacy &amp; data<span class="v">›</span></div>
-                  <div class="it">Help &amp; feedback<span class="v">›</span></div>
-                </div>
-                <button
-                  style="
+              </div>
+              <div class="sub">PREFERENCES</div>
+              <div class="grp">
+                <div class="it">Appearance<span class="v">System</span></div>
+                <div class="it">Notifications<span class="v">On</span></div>
+                <div class="it">Voice entry<span class="v">On-device</span></div>
+                <div class="it">Goals &amp; focus areas<span class="v">3 areas</span></div>
+              </div>
+              <div class="sub">ACCOUNT</div>
+              <div class="grp">
+                <div class="it">Change password<span class="v">›</span></div>
+                <div class="it">Privacy &amp; data<span class="v">›</span></div>
+                <div class="it">Help &amp; feedback<span class="v">›</span></div>
+              </div>
+              <button style="
                     height: 50px;
                     border-radius: 25px;
                     border: 1px solid #d5dbe1;
@@ -560,96 +455,79 @@
                       700 15px Inter,
                       sans-serif;
                     color: #1d2430;
-                  "
-                >
-                  Sign out
-                </button>
-              </div>
+                  ">
+                Sign out
+              </button>
             </div>
           </div>
+        </div>
 
-          <!-- PRIVACY -->
-          <div style="position: relative">
-            <div class="cap">4 · PRIVACY &amp; DATA</div>
-            <div class="ph">
-              <div class="row" style="padding: 20px 14px 0">
-                <button class="back" aria-label="Back">
-                  <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#1D2430"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <path d="M15 5l-7 7 7 7" />
-                  </svg>
-                </button>
+        <!-- PRIVACY -->
+        <div style="position: relative">
+          <div class="cap">4 · PRIVACY &amp; DATA</div>
+          <div class="ph">
+            <div class="row" style="padding: 20px 14px 0">
+              <button class="back" aria-label="Back">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1D2430" stroke-width="2"
+                  aria-hidden="true">
+                  <path d="M15 5l-7 7 7 7" />
+                </svg>
+              </button>
+            </div>
+            <div style="padding: 0 22px; display: flex; flex-direction: column; gap: 16px">
+              <div class="h" style="font-size: 28px; font-weight: 800; letter-spacing: -0.02em">
+                Privacy &amp; data
               </div>
-              <div style="padding: 0 22px; display: flex; flex-direction: column; gap: 16px">
-                <div class="h" style="font-size: 28px; font-weight: 800; letter-spacing: -0.02em">
-                  Privacy &amp; data
-                </div>
-                <div
-                  class="row"
-                  style="
+              <div class="row" style="
                     gap: 12px;
                     background: #e7f2ec;
                     border-radius: 18px;
                     padding: 14px;
                     align-items: flex-start;
-                  "
-                >
-                  <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#2F7A4F"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />
-                  </svg>
-                  <div style="font-size: 14px; color: #1f5636; line-height: 1.45">
-                    Your data is never sold or used for ads. Voice is processed only on your iPhone.
-                  </div>
+                  ">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F7A4F" stroke-width="2"
+                  aria-hidden="true">
+                  <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />
+                </svg>
+                <div style="font-size: 14px; color: #1f5636; line-height: 1.45">
+                  Your data is never sold or used for ads. Voice is processed only on your iPhone.
                 </div>
-                <div class="grp">
-                  <div class="it">
-                    <div>
-                      <div>Export my data</div>
-                      <div style="font-size: 12px; color: #55606e">
-                        A copy of your plan and settings
-                      </div>
+              </div>
+              <div class="grp">
+                <div class="it">
+                  <div>
+                    <div>Export my data</div>
+                    <div style="font-size: 12px; color: #55606e">
+                      A copy of your plan and settings
                     </div>
-                    <span class="v">›</span>
                   </div>
-                  <div class="it">Terms of Service<span class="v">›</span></div>
-                  <div class="it">Privacy Policy<span class="v">›</span></div>
+                  <span class="v">›</span>
                 </div>
-                <div class="grp" style="border-color: #f1c9c9">
-                  <div class="it" style="color: #b42318; font-weight: 600">
-                    <div>
-                      <div>Delete account</div>
-                      <div style="font-size: 12px; color: #7a2e2e; font-weight: 500">
-                        Permanently removes your account and data
-                      </div>
+                <div class="it">Terms of Service<span class="v">›</span></div>
+                <div class="it">Privacy Policy<span class="v">›</span></div>
+              </div>
+              <div class="grp" style="border-color: #f1c9c9">
+                <div class="it" style="color: #b42318; font-weight: 600">
+                  <div>
+                    <div>Delete account</div>
+                    <div style="font-size: 12px; color: #7a2e2e; font-weight: 500">
+                      Permanently removes your account and data
                     </div>
-                    <span>›</span>
                   </div>
+                  <span>›</span>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </x-dc>
-    <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1680,"height":1060}}'>
+    </div>
+  </x-dc>
+  <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1680,"height":1060}}'>
       class Component extends DCLogic {
       renderVals() { return {}; }
       }
     </script>
-  </body>
+</body>
+
 </html>

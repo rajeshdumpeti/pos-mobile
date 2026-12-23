@@ -48,11 +48,14 @@ export function PlanItemFormScreen({
   mode = 'create',
   context,
   entrySource = 'manual',
+  prefillStart,
 }: {
   id?: string | string[];
   mode?: 'create' | 'edit';
   context?: PlanContext;
   entrySource?: Exclude<EntrySource, 'voice'>;
+  /** From a tapped free gap: "Set a time" starts on, with this start (already checked). The end stays empty. */
+  prefillStart?: string;
 }) {
   const id = validPlanId(input),
     edit = mode === 'edit',
@@ -67,7 +70,11 @@ export function PlanItemFormScreen({
   const baseVersion = useRef<number | undefined>(undefined),
     hydrated = useRef(false),
     titleInput = useRef<NativeTextInput>(null);
-  const draftKey = edit ? `edit:${id}` : context ? `create:plan:${context.selectedDate}` : 'create';
+  const draftKey = edit
+    ? `edit:${id}`
+    : context
+      ? `create:plan:${context.selectedDate}${prefillStart ? `:${prefillStart}` : ''}`
+      : 'create';
   // "Type it instead" from voice hands over what was understood once, in memory only.
   const voicePrefill = useRef<Partial<PlanDraft> | undefined>(undefined);
   const voicePrefillRead = useRef(false);
@@ -86,6 +93,7 @@ export function PlanItemFormScreen({
   const initialDraft = (withPrefill = false): PlanDraft => ({
     ...emptyDraft(resolveTimeZone()),
     ...(context ? { date: context.selectedDate } : {}),
+    ...(prefillStart ? { scheduled: true, start: prefillStart } : {}),
     ...(withPrefill ? voicePrefill.current : {}),
   });
   const stored = planning.drafts?.get(draftKey);

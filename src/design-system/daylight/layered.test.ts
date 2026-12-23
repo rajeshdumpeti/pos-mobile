@@ -156,6 +156,13 @@ describe.each(modes)('Layered Glass contrast, %s', (mode) => {
       expect(contrast(solid(colors.success), solid(colors.successSoft))).toBeGreaterThanOrEqual(
         4.5,
       );
+      // UI-M7: the raised row and the white NEXT pill (surface), the Later and Plan my day text on
+      // the dark coach surface.
+      for (const token of ['textPrimary', 'textSecondary', 'accentStrong'] as const)
+        expect(contrast(solid(colors[token]), solid(colors.surface))).toBeGreaterThanOrEqual(4.5);
+      for (const token of ['coachText', 'coachTextSecondary'] as const)
+        expect(contrast(solid(colors[token]), solid(colors.coach))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(solid(colors.onAccent), solid(colors.accent))).toBeGreaterThanOrEqual(4.5);
       // The Priority text under a row title and the green "N completed" text.
       expect(contrast(solid(colors.accentStrong), card)).toBeGreaterThanOrEqual(4.5);
       expect(

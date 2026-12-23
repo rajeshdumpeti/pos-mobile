@@ -5,7 +5,7 @@ import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-nat
 
 import { useTheme } from '@/design-system/theme';
 
-import { Icon } from '../icons';
+import { Icon, type DaylightIconName } from '../icons';
 import { daylightTimingConfig } from '../motion/animation';
 import { useReducedMotion } from '../motion/hooks';
 import { daylightDuration } from '../motion/tokens';
@@ -37,6 +37,8 @@ export type CoachCardProps = {
   /** A second action beside the first, for example "Type it" next to "Say it". */
   secondaryActionLabel?: string;
   secondaryActionAccessibilityLabel?: string;
+  /** A small icon before the second action's words, for example a clock for "Later". */
+  secondaryActionIcon?: DaylightIconName;
   onSecondaryAction?: () => void;
   /** Dims the action, for example offline, when it would save. */
   actionDisabled?: boolean;
@@ -75,6 +77,7 @@ export function CoachCard({
   actionButtonRef,
   secondaryActionLabel,
   secondaryActionAccessibilityLabel,
+  secondaryActionIcon,
   onSecondaryAction,
   actionDisabled = false,
   whyLabel = 'Why this?',
@@ -186,13 +189,21 @@ export function CoachCard({
               minWidth: sizes.minTouchTarget,
               paddingHorizontal: 16,
               borderRadius: radii.compactButton,
+              flexDirection: 'row',
+              gap: 8,
               alignItems: 'center',
               justifyContent: 'center',
-              borderWidth: 1,
-              borderColor: colors.coachTextTertiary,
+              ...(secondaryActionIcon
+                ? { backgroundColor: 'rgba(255,255,255,0.14)' }
+                : { borderWidth: 1, borderColor: colors.coachTextTertiary }),
               opacity: pressed ? 0.86 : 1,
             })}
           >
+            {secondaryActionIcon ? (
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <Icon name={secondaryActionIcon} size={18} color="coachText" />
+              </View>
+            ) : null}
             <DayText variant="buttonCompact" color="coachText">
               {secondaryActionLabel}
             </DayText>

@@ -81,7 +81,7 @@ test('the six log tiles are read as coming soon, look inactive and cannot be pre
   const screen = view();
   expect(screen.getByText('Log something')).toBeTruthy();
   expect(screen.getByText('Coming soon')).toBeTruthy();
-  for (const name of ['Water', 'Meal', 'Workout', 'Spending', 'Weight', 'Mood']) {
+  for (const name of ['Water', 'Nutrition', 'Workout', 'Spending', 'Weight', 'Mood']) {
     const tile = screen.getByLabelText(`${name}, coming soon`);
     expect(tile).toBeTruthy();
     expect(screen.getByText(name)).toBeTruthy();
