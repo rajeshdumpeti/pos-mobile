@@ -3,9 +3,9 @@
 One shared reminder engine that every module uses. Delivery is local on the phone today and is
 replaceable by Apple/Google server push later without changing any module.
 
-**Status (N1):** the engine, the local adapter, the `EXPO_PUBLIC_REMINDERS_ENABLED` flag
-(`isRemindersBuildEnabled()`, default off) and a hidden developer screen exist. No product screen
-uses them yet. The developer screen is `app/(app)/dev/reminders-debug.tsx` (`__DEV__` only).
+**Status (N2):** the engine and local adapter (N1) now run two real reminder types for Plan and
+Today, behind `EXPO_PUBLIC_REMINDERS_ENABLED` (`isRemindersBuildEnabled()`, default off). The
+developer screen is `app/(app)/dev/reminders-debug.tsx` (`__DEV__` only).
 
 ## Architecture
 
@@ -83,8 +83,11 @@ Injected: `getAccountId`, `now`, `adapters: { local, push? }`, `checkPermission`
 9. `daily` follows the phone's local clock. `at` is an exact UTC instant.
 10. Notification data holds only: `v`, `typeId`, `entityId`, `instant`, `target`. The title and
     body go only into the visible notification. Never log titles, bodies or IDs.
-11. If POS is open when a reminder fires, show a banner with no sound and no badge. N1 sets this
-    handler only while the developer screen is mounted and clears it (null) on leaving.
+11. **Sound.** A reminder carries the phone's default sound, so when POS is closed or in the
+    background it sounds normally. If POS is open when it fires, it shows a banner with no sound and
+    no badge (the foreground handler returns `shouldPlaySound: false`). With the flag on, the handler
+    is set for the whole signed-in app. The handler has owners (`app`, `debug`): it is cleared (null)
+    only when the last owner leaves, so closing the developer screen never turns off the app's.
 12. Engine and adapter calls return safe results; they never throw into the caller.
 
 Privacy: item titles may exist only inside the phone's own notification queue (approved
@@ -105,7 +108,76 @@ exception). They are not stored by POS, logged, put in notification data, or sen
 Modules never call expo-notifications, Apple or Google, and never change the engine or the
 adapters. If a module needs something the engine lacks, report it as a "LOGIC CHANGE SUGGEST".
 
-## Not in N1
+## Reminder types (N2)
 
-Real item or morning reminders, the automatic permission prompt, tap handling, sign-out cleanup,
-the settings page, server push, badges, analytics, backend changes.
+| Type                                                         | When                                                                                  | Words                                                                                                                                                             | Target       |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `plan.item_starting_soon` (`src/features/plan/reminders.ts`) | 15 minutes before an item's start. With less than 15 minutes to go, at the start time | Title "Starting soon". Body `"{title}" starts in 15 minutes.` or `"{title}" starts now.` Private: "An item in your plan starts in 15 minutes." / "...starts now." | `plan_item`  |
+| `today.plan_your_day` (`src/features/today/reminders.ts`)    | daily, 8:00 AM phone time (fixed in N2)                                               | Title "Good morning". Body and private body: "Take a minute to plan your day."                                                                                    | `plan_today` |
+
+Both are user-timed, local and on by default, and both files are pure functions. An item gets a
+reminder only if it is incomplete with a future start inside today and the next 6 local days;
+otherwise its reminder is cancelled. **Alert once per start time:** a small on-device record
+(item ID, start, alert time; no titles; per account; old entries removed; cleared on sign-out)
+means an item whose alert time has passed is not alerted again for the same start. Editing only the
+title after the alert gives no second alert; a changed start time may alert again.
+
+## The single save hook
+
+`PlanningProvider` wraps `create`, `update` and `complete` on the planning service it gives out
+(`src/features/today/savedItems.ts`). After the server confirms a save it announces it to listeners
+through `planning.onSaved`. That one place covers New item, Quick Log, Voice (`planning.service.create`),
+Do it later and its undo, Plan my day (`planning.service.update`), row complete and detail complete.
+Do not add reminder calls in screens. The announcement is never awaited, a listener error cannot
+change the save, and nothing is announced for a failed save or after sign-out or an account change
+(`planning.current()`). The listener (`RemindersProvider`) upserts or cancels the item's reminder.
+
+## Sync (reconcile)
+
+Runs on sign-in or cold start, when permission becomes allowed (including on returning from the
+permission screen), and when POS returns to the foreground (at most once every 15 minutes).
+It reads `GET /api/v1/plan` for today and the next 6 days, one date at a time, following every
+cursor, straight through the planning service (nothing is written to the screens' query cache),
+then calls `reconcile`. If any page fails, or the phone is offline, every existing reminder stays.
+If an item was saved while the reads were running, the result is thrown away and read again, so old
+data never overwrites a new save. A waiting "starts now" reminder that is still valid is kept. Each
+sync also upserts the morning reminder (which puts it back to 8:00 after the developer screen moved
+it). Runs are single-file; a forced run requested meanwhile repeats once.
+
+## Permission prompt
+
+Never at launch. After the first confirmed save with a future start time, the existing permission
+screen opens once, only if permission is `notDetermined`, and only after any form, voice sheet or
+Plan my day sheet is closed and Today or Plan is showing (shared bottom sheets register themselves in
+`openSheets.ts`). It is remembered per account (a yes/no in AsyncStorage). Whatever the user chooses,
+including "Not now", it never opens by itself again.
+
+## Taps
+
+`src/services/reminders/responses.ts` (specific `NotificationsEmitter` import, never the root) reports
+taps with POS open, in the background and fully closed. The data is validated by `parseReminderTap`:
+unknown versions, unknown targets and reminders for another account (read from the notification ID)
+are ignored. The tap waits until the session is restored, signed in and onboarded and the navigator
+is ready, then navigates once and clears the response. Signed out: the tap is dropped. `plan_item`
+opens the plan-item screen (its existing "Item unavailable" state covers a missing item);
+`plan_today` opens Plan on today's date.
+
+## Sign-out and account changes
+
+`SessionRemindersGuard` (mounted at the root, above the signed-in app) follows the session.
+`signedOut` (sign out, sign out everywhere, session ended, signed out at cold start) calls
+`cancelAll` and clears the alert record; it needs no network. `restoring` and `restorationFailed`
+cancel nothing. A different account signing in has the old account's reminders cancelled first.
+The engine's account is set to null at once on sign-out, so reminder work still in progress cannot
+schedule afterwards, and the shared engine's queue puts `cancelAll` behind any work already queued.
+This cleanup runs whether or not the flag is on.
+
+## The flag
+
+With `isRemindersBuildEnabled()` false: no prompt, no sync, no scheduling, no tap handling, no
+foreground handler, and any waiting `pos.v1:` reminders are cancelled once at sign-in.
+
+## Not yet
+
+Settings page, changing the 8:00 time, quiet hours (the policy exists but is not connected),
+coach reminders, Done/Snooze buttons, badges, server push, analytics, backend changes.

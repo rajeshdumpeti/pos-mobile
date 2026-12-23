@@ -62,6 +62,7 @@ describe('RemindersDebugScreen', () => {
       'Remind me in 1 minute',
       'Replace it: move to 2 minutes',
       'Daily reminder 2 minutes from now',
+      'Morning reminder in 2 minutes',
       'Schedule 60 reminders (from tomorrow)',
       'Cancel the 1-minute reminder',
       'Cancel all',

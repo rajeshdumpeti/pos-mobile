@@ -16,7 +16,7 @@ export function isVoiceBuildEnabled(): boolean {
 
 /**
  * Build-time switch for the reminder engine (NTF). Only the exact string "true" enables it; anything
- * else, including a missing variable, keeps it off. Nothing in the product reads it until NTF-N2.
+ * else, including a missing variable, keeps it off. Read by the reminder runtime (NTF-N2).
  */
 export function isRemindersBuildEnabled(): boolean {
   return process.env.EXPO_PUBLIC_REMINDERS_ENABLED === 'true';

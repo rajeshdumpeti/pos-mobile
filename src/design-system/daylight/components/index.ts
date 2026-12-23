@@ -37,3 +37,4 @@ export * from './DayScreen';
 export * from './floatingChrome';
 export * from './RestoringScreen';
 export * from './BottomSheet';
+export { useOpenSheetCount, getOpenSheetCount } from './openSheets';

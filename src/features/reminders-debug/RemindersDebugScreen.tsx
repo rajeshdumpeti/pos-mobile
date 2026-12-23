@@ -16,6 +16,7 @@ import {
   localReminderAdapter,
 } from '@/services/reminders';
 
+import { morningReminderRequest } from '@/features/today/reminders';
 import { createDebugEngine, debugRequest } from './debugType';
 
 const MINUTE = 60_000;
@@ -81,10 +82,10 @@ function RemindersDebugPanel() {
 
   useEffect(() => {
     // Foreground banner only while this screen is open; cleared on leaving.
-    void installForegroundBannerHandler();
+    void installForegroundBannerHandler('debug');
     void refresh();
     return () => {
-      void clearForegroundHandler();
+      void clearForegroundHandler('debug');
     };
   }, [refresh]);
 
@@ -144,6 +145,17 @@ function RemindersDebugPanel() {
                   minute: d.getMinutes(),
                 }),
               ),
+            );
+          }}
+        />
+        <Button
+          label="Morning reminder in 2 minutes"
+          variant="secondary"
+          onPress={() => {
+            // The real type and target. The next sync puts it back to 8:00.
+            const d = new Date(Date.now() + 2 * MINUTE);
+            return run(() =>
+              engine.upsert(morningReminderRequest({ hour: d.getHours(), minute: d.getMinutes() })),
             );
           }}
         />

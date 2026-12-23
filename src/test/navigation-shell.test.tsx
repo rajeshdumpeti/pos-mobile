@@ -46,6 +46,7 @@ jest.mock('expo-router', () => {
       ReactModule.createElement(MockText, null, `redirect:${href}`),
     useRouter: () => ({ replace: mockReplace }),
     usePathname: () => '/welcome',
+    useRootNavigationState: () => ({ key: 'root' }),
     useLocalSearchParams: () => ({}),
   };
 });

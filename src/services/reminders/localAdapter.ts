@@ -17,7 +17,16 @@ import { REMINDER_DATA_VERSION, REMINDER_ID_PREFIX } from '@/lib/reminders';
  */
 type Trigger = { type: 'date'; date: Date } | { type: 'daily'; hour: number; minute: number };
 
-type NativeContent = { title: string; body: string; data: Record<string, unknown>; sound: false };
+/**
+ * 'default' is the phone's own notification sound, used when POS is closed or in the background.
+ * While POS is open the foreground handler returns shouldPlaySound: false, so it stays silent.
+ */
+type NativeContent = {
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  sound: 'default';
+};
 
 export type LocalNative = {
   schedule: (request: {
@@ -67,7 +76,7 @@ export function createLocalReminderAdapter(load: () => Promise<LocalNative>): De
             title: request.title,
             body: request.body,
             data: { ...request.data },
-            sound: false,
+            sound: 'default',
           },
           trigger: toNativeTrigger(request.trigger),
         });
