@@ -21,6 +21,7 @@ export function parseReminderTap(
   if (!target || typeof target !== 'object') return null;
   if (target.screen === 'plan_today') return { screen: 'plan_today' };
   if (target.screen === 'program') return { screen: 'program' };
+  if (target.screen === 'today') return { screen: 'today' };
   if (
     target.screen === 'plan_item' &&
     typeof target.itemId === 'string' &&

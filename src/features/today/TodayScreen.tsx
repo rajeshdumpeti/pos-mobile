@@ -36,6 +36,7 @@ import { useReturnFocus } from './useReturnFocus';
 import { todayHero } from './reasonLine';
 import { DoItLaterSheet, MovedToast, type MovedTask } from './DoItLater';
 import { TodayProgramCard } from '@/features/programs/components/ProgramCards';
+import { WaterCard } from '@/features/water/components/WaterCard';
 import type { SectionState, TodayResource } from './types';
 function SectionMessage({ state, empty }: { state: SectionState; empty: string }) {
   return state === 'available' ? null : (
@@ -400,6 +401,7 @@ export function TodayScreen() {
               )}
             </View>
           )}
+          <WaterCard />
           {laterOpen && heroTask && canLater ? (
             <DoItLaterSheet
               id={heroTask.id}

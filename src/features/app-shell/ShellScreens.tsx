@@ -21,6 +21,7 @@ import { useAuthenticationCapabilities } from '@/features/auth/integration';
 import { useSession } from '@/features/auth/session';
 import { LegalLinkFailure, LegalRows, useLegalLinks } from './LegalLinks';
 import { useShellDestination } from './useShellDestination';
+import { WaterProfileSection } from '@/features/water/components/WaterSwitches';
 /** A tab that is not built yet: its name, and one short "coming soon" card. */
 export function ComingSoonScreen({
   title,
@@ -163,6 +164,7 @@ export function ProfileScreen() {
         <LegalRows links={links} />
       </ListGroup>
       <LegalLinkFailure links={links} />
+      <WaterProfileSection />
       <ListGroup glass>
         <ListRow
           glass

@@ -12,7 +12,10 @@ export type ReminderType = {
 
 /** Closed list of places a tap may open. Never a URL. */
 export type ReminderTarget =
-  { screen: 'plan_item'; itemId: string } | { screen: 'plan_today' } | { screen: 'program' };
+  | { screen: 'plan_item'; itemId: string }
+  | { screen: 'plan_today' }
+  | { screen: 'program' }
+  | { screen: 'today' };
 
 export type ReminderTrigger =
   /** An exact UTC moment, ISO 8601. */
