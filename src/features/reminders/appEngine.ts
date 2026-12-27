@@ -5,6 +5,7 @@ import {
 } from '@/lib/reminders';
 import { ITEM_REMINDER_TYPE } from '@/features/plan/reminders';
 import { MORNING_REMINDER_TYPE } from '@/features/today/reminders';
+import { CHECK_IN_REMINDER_TYPE, HABIT_REMINDER_TYPE } from '@/features/programs/logic/reminders';
 import { notificationPermissionAdapter } from '@/features/notification-permission/platform';
 import { localReminderAdapter } from '@/services/reminders';
 
@@ -28,7 +29,7 @@ export const getReminderAccount = () => account;
 /** One engine for the whole app, so its queue orders every operation, including sign-out cleanup. */
 export function getAppReminderEngine(): ReminderEngine {
   engine ??= createReminderEngine({
-    types: [ITEM_REMINDER_TYPE, MORNING_REMINDER_TYPE],
+    types: [ITEM_REMINDER_TYPE, MORNING_REMINDER_TYPE, HABIT_REMINDER_TYPE, CHECK_IN_REMINDER_TYPE],
     getAccountId: () => account,
     now: () => Date.now(),
     adapters: { local: localReminderAdapter },

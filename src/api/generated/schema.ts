@@ -525,6 +525,137 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/programs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read the current program and past programs
+     * @description Programs contract 1.0. The timezone decides what today is. An account has at most one open program. A finished program stays current for 7 days. Yesterday and today are the only days that can be logged.
+     */
+    get: operations['get_programs_overview'];
+    put?: never;
+    /** Create */
+    post: operations['create_program'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/programs/{program_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get */
+    get: operations['get_program'];
+    /**
+     * Replace the name, check-in time and habits
+     * @description Habits left out are removed. Days before today keep the habits and points they were logged with. The start date and length do not change.
+     */
+    put: operations['edit_program'];
+    post?: never;
+    /** Delete a program and all of its check-ins */
+    delete: operations['delete_program'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/programs/{program_id}/pause': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pause from today. Paused days never count against a week */
+    post: operations['pause_program'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/programs/{program_id}/resume': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Resume from today */
+    post: operations['resume_program'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/programs/{program_id}/end': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End today and keep the history */
+    post: operations['end_program'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/programs/{program_id}/days/{local_date}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Log today or yesterday
+     * @description Only the fields given change, so repeating a request is safe. A day with nothing left on it goes back to not logged.
+     */
+    patch: operations['log_program_day'];
+    trace?: never;
+  };
+  '/api/v1/programs/{program_id}/weeks/{week_number}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Week */
+    get: operations['get_program_week'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -668,6 +799,26 @@ export interface components {
        */
       is_priority: boolean;
     };
+    /** CreateProgramRequest */
+    CreateProgramRequest: {
+      /** Timezone */
+      timezone: string;
+      /** Name */
+      name: string;
+      /** @default blank */
+      template_code: components['schemas']['TemplateCode'];
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+      /** Length Weeks */
+      length_weeks: number;
+      /** Check In Time */
+      check_in_time?: string | null;
+      /** Habits */
+      habits: components['schemas']['HabitInput'][];
+    };
     /** CurrencyPreferenceResponse */
     CurrencyPreferenceResponse: {
       /** Value */
@@ -710,11 +861,43 @@ export interface components {
       /** Overdue */
       overdue: number;
     };
+    /** DayEntryResponse */
+    DayEntryResponse: {
+      /**
+       * Habit Id
+       * Format: uuid
+       */
+      habit_id: string;
+      /** Points */
+      points: number;
+      /** Is Rest Day */
+      is_rest_day: boolean;
+      /** Is Done */
+      is_done: boolean | null;
+    };
+    /**
+     * DayState
+     * @enum {string}
+     */
+    DayState: 'logged' | 'missed' | 'today' | 'upcoming' | 'paused' | 'ended';
     /**
      * DomainType
      * @enum {string}
      */
     DomainType: 'plan_item';
+    /** EditProgramRequest */
+    EditProgramRequest: {
+      /** Timezone */
+      timezone: string;
+      /** Expected Version */
+      expected_version: number;
+      /** Name */
+      name: string;
+      /** Check In Time */
+      check_in_time?: string | null;
+      /** Habits */
+      habits: components['schemas']['HabitEditInput'][];
+    };
     /** EmailNotVerifiedResponse */
     EmailNotVerifiedResponse: {
       /**
@@ -821,6 +1004,120 @@ export interface components {
       | 'focus_minutes_per_day'
       | 'target_sleep_minutes'
       | 'budget_target';
+    /** HabitEditInput */
+    HabitEditInput: {
+      /** Name */
+      name: string;
+      kind: components['schemas']['HabitKind'];
+      target_kind: components['schemas']['TargetKind'];
+      unit?: components['schemas']['HabitUnit'] | null;
+      /** Targets */
+      targets?: components['schemas']['HabitTargetSchema'][];
+      /** Points */
+      points: number;
+      /**
+       * Weekdays
+       * @description ISO weekdays, 1 is Monday. A day that is off is a rest day.
+       */
+      weekdays: number[];
+      /** Reminder Time */
+      reminder_time?: string | null;
+      /**
+       * Id
+       * @description An existing habit. Leave out for a new one.
+       */
+      id?: string | null;
+    };
+    /** HabitInput */
+    HabitInput: {
+      /** Name */
+      name: string;
+      kind: components['schemas']['HabitKind'];
+      target_kind: components['schemas']['TargetKind'];
+      unit?: components['schemas']['HabitUnit'] | null;
+      /** Targets */
+      targets?: components['schemas']['HabitTargetSchema'][];
+      /** Points */
+      points: number;
+      /**
+       * Weekdays
+       * @description ISO weekdays, 1 is Monday. A day that is off is a rest day.
+       */
+      weekdays: number[];
+      /** Reminder Time */
+      reminder_time?: string | null;
+    };
+    /**
+     * HabitKind
+     * @enum {string}
+     */
+    HabitKind:
+      'sleep' | 'workout' | 'food' | 'walk' | 'read' | 'calm' | 'phone' | 'water' | 'other';
+    /** HabitMarkInput */
+    HabitMarkInput: {
+      /**
+       * Habit Id
+       * Format: uuid
+       */
+      habit_id: string;
+      /**
+       * Is Done
+       * @description true done, false not done, null clears the answer
+       */
+      is_done: boolean | null;
+    };
+    /** HabitRateResponse */
+    HabitRateResponse: {
+      /**
+       * Habit Id
+       * Format: uuid
+       */
+      habit_id: string;
+      /** Name */
+      name: string;
+      kind: components['schemas']['HabitKind'];
+      /** Done */
+      done: number;
+      /** Rest Days */
+      rest_days: number;
+      /** Out Of */
+      out_of: number;
+    };
+    /** HabitResponse */
+    HabitResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      kind: components['schemas']['HabitKind'];
+      target_kind: components['schemas']['TargetKind'];
+      unit: components['schemas']['HabitUnit'] | null;
+      /** Targets */
+      targets: components['schemas']['HabitTargetSchema'][];
+      /** Points */
+      points: number;
+      /** Weekdays */
+      weekdays: number[];
+      /** Reminder Time */
+      reminder_time: string | null;
+    };
+    /** HabitTargetSchema */
+    HabitTargetSchema: {
+      /** From Week */
+      from_week: number;
+      /** Amount */
+      amount?: number | null;
+      /** Time */
+      time?: string | null;
+    };
+    /**
+     * HabitUnit
+     * @enum {string}
+     */
+    HabitUnit: 'min' | 'hours' | 'pages' | 'g' | 'glasses' | 'steps' | 'times';
     /** HealthResponse */
     HealthResponse: {
       /** Status */
@@ -1085,6 +1382,49 @@ export interface components {
       /** Completed At */
       completed_at: string | null;
     };
+    /** LogDayRequest */
+    LogDayRequest: {
+      /** Timezone */
+      timezone: string;
+      /** Marks */
+      marks?: components['schemas']['HabitMarkInput'][];
+      /** Food Note */
+      food_note?: string | null;
+      mood?: components['schemas']['Mood'] | null;
+      /**
+       * Is Check In
+       * @default false
+       */
+      is_check_in: boolean;
+    };
+    /**
+     * LoggableDayResponse
+     * @description Today or yesterday, ready to be logged.
+     */
+    LoggableDayResponse: {
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /** Is Today */
+      is_today: boolean;
+      /** Is Logged */
+      is_logged: boolean;
+      /** Score */
+      score: number;
+      /** Done Count */
+      done_count: number;
+      /** Habit Count */
+      habit_count: number;
+      /** Entries */
+      entries: components['schemas']['DayEntryResponse'][];
+      /** Food Note */
+      food_note: string | null;
+      mood: components['schemas']['Mood'] | null;
+      /** Checked In At */
+      checked_in_at: string | null;
+    };
     /** MeasuredValue */
     MeasuredValue: {
       /** Value */
@@ -1105,6 +1445,11 @@ export interface components {
        */
       unit: 'kg' | 'lb';
     };
+    /**
+     * Mood
+     * @enum {string}
+     */
+    Mood: 'good' | 'okay' | 'low';
     /** NotificationPreferencesResponse */
     NotificationPreferencesResponse: {
       /** Workout */
@@ -1268,6 +1613,35 @@ export interface components {
     PasswordResetRequest: {
       /** Email */
       email: string;
+    };
+    /** PastProgramResponse */
+    PastProgramResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      status: components['schemas']['ProgramStatus'];
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+      /**
+       * End Date
+       * Format: date
+       */
+      end_date: string;
+      /** Ended On */
+      ended_on: string | null;
+      /** Length Weeks */
+      length_weeks: number;
+      /** Weeks Completed */
+      weeks_completed: number;
+      /** Average Score */
+      average_score: number | null;
     };
     /**
      * PendingVerificationResponse
@@ -1546,6 +1920,83 @@ export interface components {
       items: components['schemas']['ItemSummaryResponse'][];
       action: components['schemas']['ActionIdentifier'];
     };
+    /** ProgramActionRequest */
+    ProgramActionRequest: {
+      /** Timezone */
+      timezone: string;
+      /** Expected Version */
+      expected_version: number;
+    };
+    /** ProgramResponse */
+    ProgramResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      template_code: components['schemas']['TemplateCode'];
+      status: components['schemas']['ProgramStatus'];
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+      /**
+       * End Date
+       * Format: date
+       */
+      end_date: string;
+      /** Ended On */
+      ended_on: string | null;
+      /** Length Weeks */
+      length_weeks: number;
+      /**
+       * Day Number
+       * @description 1 on the first day; 0 before it starts
+       */
+      day_number: number;
+      /** Day Count */
+      day_count: number;
+      /** Check In Time */
+      check_in_time: string | null;
+      /** Habits */
+      habits: components['schemas']['HabitResponse'][];
+      /** Loggable Days */
+      loggable_days: components['schemas']['LoggableDayResponse'][];
+      current_week: components['schemas']['WeekResponse'];
+      /** Weeks */
+      weeks: components['schemas']['WeekResultResponse'][];
+      /** Version */
+      version: number;
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+    };
+    /**
+     * ProgramStatus
+     * @enum {string}
+     */
+    ProgramStatus: 'upcoming' | 'active' | 'paused' | 'finished' | 'ended';
+    /** ProgramsOverviewResponse */
+    ProgramsOverviewResponse: {
+      /**
+       * Contract Version
+       * @constant
+       */
+      contract_version: '1.0';
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      current: components['schemas']['ProgramResponse'] | null;
+      /** Past */
+      past: components['schemas']['PastProgramResponse'][];
+    };
     /** ProgressResponse */
     ProgressResponse: {
       state: components['schemas']['SectionState'];
@@ -1804,6 +2255,16 @@ export interface components {
        */
       password: string;
     };
+    /**
+     * TargetKind
+     * @enum {string}
+     */
+    TargetKind: 'amount' | 'time' | 'none';
+    /**
+     * TemplateCode
+     * @enum {string}
+     */
+    TemplateCode: 'fitness_reset' | 'better_sleep' | 'reading_habit' | 'blank';
     /** TodayResponse */
     TodayResponse: {
       /**
@@ -1924,6 +2385,69 @@ export interface components {
        * @enum {string}
        */
       unit: 'liters' | 'fluid_ounces';
+    };
+    /** WeekDayResponse */
+    WeekDayResponse: {
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      state: components['schemas']['DayState'];
+      /** Score */
+      score: number | null;
+    };
+    /** WeekInsightResponse */
+    WeekInsightResponse: {
+      /**
+       * Code
+       * @enum {string}
+       */
+      code: 'not_enough_data' | 'on_track' | 'habit_behind';
+      /** Habit Id */
+      habit_id: string | null;
+      /** Done */
+      done: number | null;
+      /** Out Of */
+      out_of: number | null;
+    };
+    /** WeekResponse */
+    WeekResponse: {
+      /** Number */
+      number: number;
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+      /**
+       * End Date
+       * Format: date
+       */
+      end_date: string;
+      result: components['schemas']['WeekResult'];
+      /** Average Score */
+      average_score: number | null;
+      /** Logged Days */
+      logged_days: number;
+      /** Required Days */
+      required_days: number;
+      /** Days */
+      days: components['schemas']['WeekDayResponse'][];
+      /** Habits */
+      habits: components['schemas']['HabitRateResponse'][];
+      insight: components['schemas']['WeekInsightResponse'];
+    };
+    /**
+     * WeekResult
+     * @enum {string}
+     */
+    WeekResult: 'upcoming' | 'in_progress' | 'completed' | 'not_completed' | 'paused' | 'ended';
+    /** WeekResultResponse */
+    WeekResultResponse: {
+      /** Number */
+      number: number;
+      result: components['schemas']['WeekResult'];
     };
     /** WinsSectionResponse */
     WinsSectionResponse: {
@@ -5323,6 +5847,1024 @@ export interface operations {
           'Cache-Control'?: 'no-store';
           /** @description Legacy cache prevention */
           Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  get_programs_overview: {
+    parameters: {
+      query: {
+        timezone: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProgramsOverviewResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  create_program: {
+    parameters: {
+      query?: never;
+      header: {
+        'Idempotency-Key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateProgramRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProgramResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  get_program: {
+    parameters: {
+      query: {
+        timezone: string;
+      };
+      header?: never;
+      path: {
+        program_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProgramResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  edit_program: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        program_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EditProgramRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProgramResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  delete_program: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        program_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  pause_program: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        program_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProgramActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProgramResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  resume_program: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        program_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProgramActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProgramResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  end_program: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        program_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProgramActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProgramResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  log_program_day: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        program_id: string;
+        local_date: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LogDayRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProgramResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  get_program_week: {
+    parameters: {
+      query: {
+        timezone: string;
+      };
+      header?: never;
+      path: {
+        program_id: string;
+        week_number: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WeekResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
           [name: string]: unknown;
         };
         content: {

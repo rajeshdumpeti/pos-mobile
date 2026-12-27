@@ -21,3 +21,11 @@ export function isVoiceBuildEnabled(): boolean {
 export function isRemindersBuildEnabled(): boolean {
   return process.env.EXPO_PUBLIC_REMINDERS_ENABLED === 'true';
 }
+
+/**
+ * Build-time switch for Programs. Only the exact string "true" enables it; anything else, including
+ * a missing variable, keeps it off. The server has its own switch, `PROGRAMS_ENABLED`.
+ */
+export function isProgramsBuildEnabled(): boolean {
+  return process.env.EXPO_PUBLIC_PROGRAMS_ENABLED === 'true';
+}
