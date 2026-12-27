@@ -48,7 +48,7 @@ export function toNativeTrigger(trigger: DeliveryRequest['trigger']): Trigger {
 function isTarget(value: unknown): value is ReminderTarget {
   const t = value as { screen?: unknown; itemId?: unknown } | null;
   if (!t || typeof t !== 'object') return false;
-  if (t.screen === 'program') return true;
+  if (t.screen === 'program' || t.screen === 'today') return true;
   return t.screen === 'plan_today' || (t.screen === 'plan_item' && typeof t.itemId === 'string');
 }
 

@@ -25,7 +25,7 @@ export type HttpRequest<TBody = never> = {
 type FetchLike = typeof fetch;
 const requestIdPattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const allowedPath =
-  /^\/(?:api\/v1\/(?:auth|onboarding)(?:\/|$)|api\/v1\/account\/timezone$|api\/v1\/notifications(?:\/unread-count|\/read-all|\/[0-9a-f-]{36}\/read)?$|api\/v1\/today$|api\/v1\/features$|api\/v1\/plan$|api\/v1\/plan\/items(?:\/[0-9a-f-]{36}(?:\/complete)?)?$|api\/v1\/programs(?:\/[0-9a-f-]{36}(?:\/(?:pause|resume|end)|\/days\/\d{4}-\d{2}-\d{2}|\/weeks\/\d{1,2})?)?$|health$)/i;
+  /^\/(?:api\/v1\/(?:auth|onboarding)(?:\/|$)|api\/v1\/account\/timezone$|api\/v1\/notifications(?:\/unread-count|\/read-all|\/[0-9a-f-]{36}\/read)?$|api\/v1\/today$|api\/v1\/features$|api\/v1\/plan$|api\/v1\/plan\/items(?:\/[0-9a-f-]{36}(?:\/complete)?)?$|api\/v1\/water(?:\/days\/\d{4}-\d{2}-\d{2})?$|api\/v1\/programs(?:\/[0-9a-f-]{36}(?:\/(?:pause|resume|end)|\/days\/\d{4}-\d{2}-\d{2}|\/weeks\/\d{1,2})?)?$|health$)/i;
 function authorization(credential?: string) {
   if (credential === undefined) return undefined;
   if (!credential || /[\r\n\s]/.test(credential))
@@ -131,8 +131,9 @@ export function createHttpClient({
       const inbox = input.path === '/api/v1/notifications';
       const count = input.path === '/api/v1/notifications/unread-count';
       const programs = input.path.startsWith('/api/v1/programs');
+      const water = input.path === '/api/v1/water';
       if (
-        (!plan && !inbox && !count && !programs && input.path !== '/api/v1/today') ||
+        (!plan && !inbox && !count && !programs && !water && input.path !== '/api/v1/today') ||
         input.method !== 'GET' ||
         Object.keys(q).some(
           (key) =>

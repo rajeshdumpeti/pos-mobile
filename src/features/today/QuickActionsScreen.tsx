@@ -19,6 +19,8 @@ import { voiceCopy } from '@/features/voice/copy';
 import { useToday } from './useToday';
 import { FailureNotice } from './PlanItemPage';
 import { mapPlanningFailure } from './failure';
+import { isWaterBuildEnabled } from '@/config/env';
+import { WaterLogTile } from '@/features/water/components/WaterLogTile';
 
 const logTiles = [
   { label: 'Water', icon: 'drop', tint: 'accentSoft' },
@@ -210,13 +212,17 @@ export function QuickActionsScreen() {
               Log something
             </DayText>
             <DayText variant="caption" color="textSecondary">
-              Coming soon
+              {isWaterBuildEnabled() ? 'More coming soon' : 'Coming soon'}
             </DayText>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {logTiles.map((tile) => (
-              <LogTile key={tile.label} {...tile} />
-            ))}
+            {logTiles.map((tile) =>
+              tile.label === 'Water' ? (
+                <WaterLogTile key={tile.label} soon={<LogTile {...tile} />} />
+              ) : (
+                <LogTile key={tile.label} {...tile} />
+              ),
+            )}
           </View>
           <DayText color="textSecondary">Nothing is saved until you confirm it.</DayText>
         </>

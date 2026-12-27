@@ -72,7 +72,7 @@ function parseInstant(value: unknown): number | null {
 
 function validTarget(target: ReminderRequest['target'] | undefined): boolean {
   if (!target) return false;
-  if (target.screen === 'plan_today' || target.screen === 'program') return true;
+  if (['plan_today', 'program', 'today'].includes(target.screen)) return true;
   return target.screen === 'plan_item' && SAFE_PART.test(String(target.itemId));
 }
 

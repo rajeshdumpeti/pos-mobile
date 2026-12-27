@@ -5,6 +5,7 @@ import { useTheme } from '@/design-system/theme';
 import { ProtectedAppBoundary } from '@/navigation';
 import { PlanningSessionScope } from '@/features/today/PlanningProvider';
 import { ProgramsRuntime } from '@/features/programs/ProgramsRuntime';
+import { WaterRuntime } from '@/features/water/WaterRuntime';
 import { RemindersProvider } from '@/features/reminders/RemindersProvider';
 import { VoiceEntryProvider } from '@/features/voice/VoiceEntryProvider';
 
@@ -16,6 +17,7 @@ export default function AppLayout() {
       <PlanningSessionScope>
         <RemindersProvider />
         <ProgramsRuntime />
+        <WaterRuntime />
         <VoiceEntryProvider>
           <Stack
             screenOptions={{
