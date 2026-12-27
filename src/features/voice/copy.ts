@@ -11,7 +11,7 @@ export const voiceCopy = {
     continue: 'Continue',
     notNow: 'Not now',
   },
-  listening: { label: 'Listening…', hint: 'Say one task.', stop: 'Stop', cancel: 'Cancel' },
+  listening: { label: 'Listening…', hint: 'Say one task.', stop: 'Done', cancel: 'Cancel' },
   parsing: 'Working it out…',
   review: {
     add: 'Add',

@@ -19,9 +19,12 @@ import {
 import { canAdd, initialVoiceState, isActive, voiceReducer } from './reducer';
 import type { VoiceAction, VoiceEntryPoint, VoiceSessionState } from './types';
 
+const MAX_LISTENING_MS = 30_000;
+
 export const VOICE_LIMITS = {
-  maxDurationMs: 30_000,
-  silenceTimeoutMs: 1_500,
+  maxDurationMs: MAX_LISTENING_MS,
+  /** The same as the limit, so a pause to think never ends listening: only Done or the limit does. */
+  silenceTimeoutMs: MAX_LISTENING_MS,
   idleExpiryMs: 10 * 60_000,
   backgroundExpiryMs: 5 * 60_000,
   saveTimeoutMs: 8_000,
@@ -242,7 +245,7 @@ export function createVoiceSessionController(deps: VoiceControllerDeps) {
       announce('Voice stopped. Try again.');
       return;
     }
-    // stopped | silence | max_duration deliver final text; give it a moment to arrive.
+    // stopped (Done) | max_duration | silence deliver final text; give it a moment to arrive.
     haptic('stop');
     announce('Stopped listening');
     if (finalText === null) {

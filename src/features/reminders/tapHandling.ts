@@ -4,9 +4,11 @@ import type { ReminderTapResponse, TapSource } from '@/services/reminders';
 
 export type TapRoute =
   | { pathname: '/(app)/plan-item'; params: { id: string } }
-  | { pathname: '/(app)/(tabs)/plan'; params: { selectedDate: string; jump: string } };
+  | { pathname: '/(app)/(tabs)/plan'; params: { selectedDate: string; jump: string } }
+  | { pathname: '/(app)/programs/home' };
 
 export function targetToRoute(target: ReminderTarget, today: string, nonce: string): TapRoute {
+  if (target.screen === 'program') return { pathname: '/(app)/programs/home' };
   return target.screen === 'plan_item'
     ? { pathname: '/(app)/plan-item', params: { id: target.itemId } }
     : { pathname: '/(app)/(tabs)/plan', params: { selectedDate: today, jump: nonce } };

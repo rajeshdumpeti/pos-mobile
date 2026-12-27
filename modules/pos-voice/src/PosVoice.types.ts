@@ -28,7 +28,7 @@ export type VoiceStartOptions = {
   locale: VoiceLocale;
   /** Hard cap on one session. Product value: 30000. */
   maxDurationMs: number;
-  /** Silence after speech began that ends the session. Product value: 1500. */
+  /** Silence after speech began that ends the session. Product value: 30000, so a pause never ends it. */
   silenceTimeoutMs: number;
   contextualStrings?: string[];
 };

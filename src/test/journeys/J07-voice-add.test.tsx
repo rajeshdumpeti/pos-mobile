@@ -36,7 +36,7 @@ test('J7: say a task, answer the AM/PM question, add it, see the confirmation', 
   await waitFor(() => expect(nativeModule.start).toHaveBeenCalledTimes(1));
   act(() => speech.listening());
   expect(await screen.findByRole('header', { name: 'Listening…' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
 
   // The person speaks; the phone reports the words, then silence.

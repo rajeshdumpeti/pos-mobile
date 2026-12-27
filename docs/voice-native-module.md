@@ -44,15 +44,15 @@ End reasons: `stopped`, `cancelled`, `silence`, `max_duration`, `interrupted`, `
 
 ## End conditions
 
-| Trigger                                                                  | Reason           | Final text delivered |
-| ------------------------------------------------------------------------ | ---------------- | -------------------- |
-| `stop()`                                                                 | `stopped`        | yes                  |
-| `cancel()`                                                               | `cancelled`      | no                   |
-| `maxDurationMs` elapsed (product value 30000)                            | `max_duration`   | yes                  |
-| `silenceTimeoutMs` (1500) with no new recognized text after speech began | `silence`        | yes                  |
-| Audio session interruption (call, Siri)                                  | `interrupted`    | no                   |
-| App enters background                                                    | `backgrounded`   | no                   |
-| Any error                                                                | `error` + `code` | no                   |
+| Trigger                                                                   | Reason           | Final text delivered |
+| ------------------------------------------------------------------------- | ---------------- | -------------------- |
+| `stop()`                                                                  | `stopped`        | yes                  |
+| `cancel()`                                                                | `cancelled`      | no                   |
+| `maxDurationMs` elapsed (product value 30000)                             | `max_duration`   | yes                  |
+| `silenceTimeoutMs` (30000) with no new recognized text after speech began | `silence`        | yes                  |
+| Audio session interruption (call, Siri)                                   | `interrupted`    | no                   |
+| App enters background                                                     | `backgrounded`   | no                   |
+| Any error                                                                 | `error` + `code` | no                   |
 
 Every path stops the engine, removes the tap, releases the analyzer, and deactivates the audio
 session with `.notifyOthersOnDeactivation`. The audio session is `.record` only while listening.

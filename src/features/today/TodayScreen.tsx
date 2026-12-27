@@ -35,6 +35,7 @@ import { CompletedRows } from './CompletedRows';
 import { useReturnFocus } from './useReturnFocus';
 import { todayHero } from './reasonLine';
 import { DoItLaterSheet, MovedToast, type MovedTask } from './DoItLater';
+import { TodayProgramCard } from '@/features/programs/components/ProgramCards';
 import type { SectionState, TodayResource } from './types';
 function SectionMessage({ state, empty }: { state: SectionState; empty: string }) {
   return state === 'available' ? null : (
@@ -284,6 +285,7 @@ export function TodayScreen() {
               onPress={() => setBreakdown(true)}
             />
           </Rise>
+          <TodayProgramCard />
           {(rest!.rows.length > 0 || rest!.completed > 0 || messageStates.length > 0) && (
             <View style={{ gap: 8 }}>
               <Rise index={2}>
