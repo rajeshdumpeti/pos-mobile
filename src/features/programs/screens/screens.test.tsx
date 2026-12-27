@@ -460,5 +460,11 @@ describe('Week', () => {
     expect(await screen.findByText('Phone away was done 3 of 7 days')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Remind me/ })).toBeNull();
     expect(within(screen.getByTestId('program-week')).getByText('Delete program')).toBeTruthy();
+    mockService.remove.mockResolvedValue(undefined);
+    fireEvent.press(button('Delete program'));
+    fireEvent.press(button('Delete everything'));
+    await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(app)/programs'));
+    expect(mockService.program).toHaveBeenCalledTimes(1);
+    expect(mockService.overview).toHaveBeenCalledTimes(2);
   });
 });

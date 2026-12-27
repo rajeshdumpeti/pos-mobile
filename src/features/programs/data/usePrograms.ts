@@ -186,8 +186,11 @@ export function useProgramActions() {
       // Weeks, and lists that lost or gained a program, are read again.
       await client.invalidateQueries({
         queryKey: programKeys.all(planning.account),
-        predicate: (query) =>
-          query.queryKey[4] !== 'overview' || ['create', 'end', 'delete'].includes(operation.type),
+        predicate: ({ queryKey }) => {
+          // A deleted program is never asked for again.
+          if (operation.type === 'delete' && queryKey[5] === operation.id) return false;
+          return queryKey[4] !== 'overview' || ['create', 'end', 'delete'].includes(operation.type);
+        },
       });
     },
     onError: async (error) => {
