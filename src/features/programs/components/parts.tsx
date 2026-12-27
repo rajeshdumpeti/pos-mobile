@@ -8,6 +8,7 @@ import {
   FloatingTabBar,
   GlassCard,
   Icon,
+  InfoTip,
   RoundButton,
   floatingChromeLayout,
   type DaylightIconName,
@@ -63,10 +64,13 @@ export function PageHeader({
 export function SectionTitle({
   title,
   line,
+  info,
   trailing,
 }: {
   title: string;
   line?: string;
+  /** A tooltip beside the title. */
+  info?: string;
   trailing?: ReactNode;
 }) {
   const { daylight } = useTheme();
@@ -81,13 +85,16 @@ export function SectionTitle({
       }}
     >
       <View style={{ flex: 1, gap: 2 }}>
-        <DayText
-          variant="heading"
-          accessibilityRole="header"
-          style={{ fontFamily: daylight.type.title.fontFamily }}
-        >
-          {title}
-        </DayText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+          <DayText
+            variant="heading"
+            accessibilityRole="header"
+            style={{ flexShrink: 1, fontFamily: daylight.type.title.fontFamily }}
+          >
+            {title}
+          </DayText>
+          {info ? <InfoTip about={title} text={info} /> : null}
+        </View>
         {line ? (
           <DayText color="textSecondary" style={{ fontSize: 14, lineHeight: 19 }}>
             {line}
@@ -111,11 +118,14 @@ export function FormCard({ children }: { children: ReactNode }) {
 export function FormRow({
   label,
   caption,
+  info,
   children,
   last = false,
 }: {
   label: string;
   caption?: string;
+  /** A tooltip beside the label. */
+  info?: string;
   children: ReactNode;
   last?: boolean;
 }) {
@@ -135,9 +145,12 @@ export function FormRow({
       }}
     >
       <View style={{ flexShrink: 1, gap: 2 }}>
-        <DayText variant="label" style={{ fontSize: 16, lineHeight: 21 }}>
-          {label}
-        </DayText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+          <DayText variant="label" style={{ flexShrink: 1, fontSize: 16, lineHeight: 21 }}>
+            {label}
+          </DayText>
+          {info ? <InfoTip about={label} text={info} /> : null}
+        </View>
         {caption ? (
           <DayText variant="support" color="textSecondary">
             {caption}

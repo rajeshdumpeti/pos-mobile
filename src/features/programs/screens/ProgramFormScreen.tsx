@@ -232,6 +232,7 @@ function Form({ draft }: { draft: ProgramDraft }) {
           <SectionTitle
             title="Daily habits"
             line="Tap one to change it"
+            info="Every day is worth 10 points, shared between your habits. You can save when they add up to 10."
             trailing={
               <DayText
                 variant="label"
@@ -319,8 +320,9 @@ function Form({ draft }: { draft: ProgramDraft }) {
           ) : null}
           <FormCard>
             <SwitchRow
-              label="Evening check-in"
-              caption="One reminder to log your day"
+              label="Evening reminder"
+              caption="One notification to log your day"
+              info="At this time the app asks how your day was, so you can log all your habits together. If you already checked in, nothing comes."
               value={draft.checkInTime !== null}
               onChange={(on) => update({ checkInTime: on ? '21:30' : null })}
             />

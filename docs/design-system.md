@@ -42,7 +42,8 @@ src/design-system/daylight/
   icons/        Icon: the 26 Pro icons (+ chevDown) drawn with react-native-svg
   components/   Button, Chip, CoachCard, DaySummary, PlanRow, PlanCard, FloatingActions,
                 FloatingTabBar, Toast, Banner, Skeleton, TextField, DateStrip, DateTimePickerSheet,
-                ScreenHeader, ListRow/ListGroup, EmptyState, StateCard, ProgressBar, SunArcMark
+                ScreenHeader, ListRow/ListGroup, EmptyState, StateCard, ProgressBar, SunArcMark,
+                InfoTip (the small "i" that explains a label; also `info` on SwitchRow)
                 (+ DayText, DayPressable, CompletionCircle)
 ```
 

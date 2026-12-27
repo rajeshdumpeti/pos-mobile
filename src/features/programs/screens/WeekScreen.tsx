@@ -10,6 +10,7 @@ import {
   DayText,
   GlassCard,
   Icon,
+  InfoTip,
   Skeleton,
   SkeletonGroup,
   StateCard,
@@ -291,9 +292,15 @@ function Scores({ week }: { week: ProgramWeek }) {
           <DayText variant="metric" style={{ fontSize: 40, lineHeight: 44 }}>
             {week.average_score ?? '–'}
           </DayText>
-          <DayText variant="link" color="textSecondary">
-            average score of 10
-          </DayText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <DayText variant="link" color="textSecondary">
+              average score of 10
+            </DayText>
+            <InfoTip
+              about="average score"
+              text="Every day you log gets a score from 0 to 10. This is the average of those days. Days without a log are left out."
+            />
+          </View>
         </View>
         <DayText variant="link" color="textSecondary" style={{ textAlign: 'right' }}>
           {`${week.logged_days} of 7 days logged`}

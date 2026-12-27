@@ -50,7 +50,8 @@ export function WaterReminderSwitch() {
     <>
       <SwitchRow
         label="Water reminders"
-        caption="Only when you’re behind, up to 3 a day"
+        caption="Only when you’re behind"
+        info="At 11 AM, 2 PM and 5 PM the app looks at your glasses. You get a notification only if you have had less water than planned by then."
         value={reminders === 'on'}
         onChange={(on) => void choose(on)}
       />

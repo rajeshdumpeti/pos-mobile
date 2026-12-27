@@ -37,7 +37,7 @@ The server owns scores, weeks and dates. The app never calculates a stored score
 | Type                | What                       | Planned ahead |
 | ------------------- | -------------------------- | ------------- |
 | `programs.habit`    | A habit with a reminder on | 3 days        |
-| `programs.check_in` | The evening check-in       | 7 days        |
+| `programs.check_in` | The evening reminder       | 7 days        |
 
 They are planned only a few days ahead because iPhone keeps a limited number of waiting
 notifications. They are renewed each time POS opens. Habits already done and rest days get none.

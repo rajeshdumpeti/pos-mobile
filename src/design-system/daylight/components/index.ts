@@ -29,6 +29,7 @@ export * from './LaunchOverlay';
 export * from './RoundButton';
 export * from './CheckRow';
 export * from './SwitchRow';
+export * from './InfoTip';
 export * from './MicCore';
 export * from './WorkingMark';
 export * from './SegmentedControl';

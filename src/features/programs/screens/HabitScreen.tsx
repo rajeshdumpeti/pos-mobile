@@ -142,7 +142,11 @@ function HabitForm({ program, existing }: { program: ProgramDraft; existing?: Ha
               </View>
             </View>
           </FormCard>
-          <SectionTitle title="Target" line="It can change as the weeks go by" />
+          <SectionTitle
+            title="Target"
+            line="It can change as the weeks go by"
+            info="This is what you want to do each day. With an amount or a time, you can tap Add a change to set a new target from a later week."
+          />
           <View
             accessibilityRole="radiogroup"
             style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}
@@ -304,6 +308,7 @@ function HabitForm({ program, existing }: { program: ProgramDraft; existing?: Ha
                   }
                   style={{
                     width: 44,
+                    flexShrink: 1,
                     height: 44,
                     borderRadius: 22,
                     alignItems: 'center',
@@ -326,7 +331,10 @@ function HabitForm({ program, existing }: { program: ProgramDraft; existing?: Ha
             A day you turn off is a rest day. It still earns full points.
           </DayText>
           <FormCard>
-            <FormRow label="Points a day">
+            <FormRow
+              label="Points a day"
+              info="You earn these points when you do the habit. All your habits together make 10 points a day, so give more points to what matters most."
+            >
               <Stepper
                 label="Points"
                 value={habit.points}
@@ -336,7 +344,9 @@ function HabitForm({ program, existing }: { program: ProgramDraft; existing?: Ha
               />
             </FormRow>
             <SwitchRow
-              label="Reminder"
+              label="Remind me about this habit"
+              caption="A notification on the days you do it"
+              info="You get one notification at the time you choose. Nothing comes on rest days, or after you log this habit for the day."
               value={habit.reminderTime !== null}
               onChange={(on) => change({ reminderTime: on ? '09:00' : null })}
             />
