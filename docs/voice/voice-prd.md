@@ -91,7 +91,7 @@ The experience is tap, speak, check, add. The review card is the single moment o
 **The journey**
 
 1. **First use.** A short POS screen explains: "Speak one task. It's turned into text on your iPhone. Audio and words never leave your device." Continue leads to the iOS microphone prompt, then the speech recognition prompt. Not now returns to the screen with nothing changed.
-2. **Listening.** A bottom sheet shows a live waveform, the words as they are recognized, a 30-second countdown ring, and Stop and Cancel. Listening ends on Stop, after about 1.5 seconds of silence, or at 30 seconds.
+2. **Listening.** A bottom sheet shows a live waveform, the words as they are recognized, a 30-second countdown ring, and Done and Cancel. Listening ends on Done or at 30 seconds. A pause never ends it (founder decision, 2026-12-27; it used to end after about 1.5 seconds of silence).
 3. **Review card.** It shows the title as a text field, a date chip, an optional time chip, a priority toggle, plus Add and Cancel. Each value can be tapped to edit with the same pickers as manual entry. A short line shows what was heard, so the user can spot a misrecognition.
 4. **Clarify when needed.** When something is ambiguous, the card asks inline instead of guessing. For "at 7" it offers chips for 7 AM and 7 PM. Add stays disabled until it is answered.
 5. **Saving.** Add turns into a spinner and cannot be tapped again. On success the sheet closes, the new item is highlighted in the list, and a toast says "Added to Today" (or the Plan date). The toast has View.
@@ -114,8 +114,8 @@ There are 25 requirements: 22 Must Have and 3 Should Have. The "Was" column link
 | ID    | Requirement                                                                                                                                    | Priority | Was                 |
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------- |
 | VX-01 | Capture starts only from an explicit tap on a POS mic button. No wake word, no background or passive listening.                                | Must     | VOICE-001, 017      |
-| VX-02 | While listening, show a recording indicator, live words, a countdown, Stop and Cancel.                                                         | Must     | VOICE-001           |
-| VX-03 | Stop listening at 30 seconds, on Stop, or after about 1.5 s of trailing silence. Stopping never saves anything.                                | Must     | VOICE-002           |
+| VX-02 | While listening, show a recording indicator, live words, a countdown, Done and Cancel.                                                         | Must     | VOICE-001           |
+| VX-03 | Stop listening on Done or at 30 seconds, never because of a pause (founder decision, 2026-12-27). Stopping never saves anything.               | Must     | VOICE-002           |
 | VX-04 | Use on-device recognition only. If the device cannot guarantee it, do not listen; explain and offer manual entry. Never fall back to a server. | Must     | new                 |
 | VX-05 | Recognize English (en-US) only. If the en-US on-device model is missing, explain that it needs to download in iOS Settings.                    | Must     | VOICE-016           |
 | VX-06 | Turn the words into at most one create proposal. Several tasks, or edit, complete or delete requests, produce no proposal and a clear message. | Must     | VOICE-003, 010      |

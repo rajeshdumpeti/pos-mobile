@@ -163,7 +163,7 @@ describe('listening', () => {
       await jest.advanceTimersByTimeAsync(10_250);
     });
     expect(screen.getByLabelText('20 seconds left')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('Stop'));
+    fireEvent.press(screen.getByLabelText('Done'));
     expect(t.native.stop).toHaveBeenCalledTimes(1);
   });
 
@@ -178,7 +178,7 @@ describe('listening', () => {
     await flush();
     expect(t.native.cancel).toHaveBeenCalled();
     expect(t.create).not.toHaveBeenCalled();
-    expect(screen.queryByLabelText('Stop')).toBeNull();
+    expect(screen.queryByLabelText('Done')).toBeNull();
   });
 
   it.each(['interrupted', 'backgrounded', 'error'])(

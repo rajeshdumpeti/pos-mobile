@@ -115,7 +115,7 @@ describe('opening, consent and permissions', () => {
     expect(t.native.start).toHaveBeenCalledWith({
       locale: 'en-US',
       maxDurationMs: 30_000,
-      silenceTimeoutMs: 1_500,
+      silenceTimeoutMs: 30_000,
     });
     t.emit.listening();
     expect(phase(t)).toBe('listening');

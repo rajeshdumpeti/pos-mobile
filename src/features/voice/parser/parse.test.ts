@@ -22,6 +22,19 @@ describe('parseVoiceInput', () => {
     expect(parse(text)).toEqual(parse(text));
   });
 
+  it.each([
+    'Call mom. Tomorrow at 5 PM.',
+    'Call mom, tomorrow, at 5 PM.',
+    'Call mom. Tomorrow. At 5 PM.',
+    'Um. Call mom tomorrow. At 5 PM.',
+    'Tomorrow. Call mom at 5 PM.',
+  ])('reads a task spoken with pauses as one task: %s', (text) => {
+    expect(parse(text)).toMatchObject({
+      kind: 'proposal',
+      proposal: { title: 'Call mom', date: '2026-11-19', startTime: '17:00' },
+    });
+  });
+
   it('uses the supplied clock, not the system clock', () => {
     const early = parse('Gym at 8 am', { now: new Date('2026-11-18T12:00:00.000Z') }); // 07:00 EST
     const late = parse('Gym at 8 am', { now: new Date('2026-11-18T19:00:00.000Z') }); // 14:00 EST
