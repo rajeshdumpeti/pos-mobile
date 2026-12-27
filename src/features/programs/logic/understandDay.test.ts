@@ -98,3 +98,32 @@ test('number words', () => {
 test('empty words give an empty answer', () => {
   expect(hear('')).toEqual({ answers: {} });
 });
+
+describe('pauses, which the phone may write as full stops', () => {
+  test.each<[string, Record<string, boolean>]>([
+    ['I walked. For twenty minutes. And read. Ten pages.', { Walk: true, Read: true }],
+    ['Did my workout. And. Um. I also meditated.', { Workout: true, Meditate: true }],
+    ["I didn't eat breakfast. Did my workout.", { Workout: true }],
+    ['I will read later. Did my workout.', { Workout: true }],
+    ['I skipped my walk. Did my workout.', { Walk: false, Workout: true }],
+  ])('%s', (text, answers) => {
+    expect(hear(text).answers).toEqual(answers);
+  });
+
+  test.each([
+    'I did not. Meditate.',
+    "I didn't. Um. Meditate.",
+    'I skipped. My workout.',
+    'I skipped my. Workout.',
+    'I almost. Finished my walk.',
+    'I forgot to. Read.',
+  ])('never a wrong "done": %s', (text) => {
+    expect(hear(text).answers).toEqual({});
+  });
+
+  test('food said with a pause is one note', () => {
+    expect(hear('Eggs for breakfast. Um. Chicken for lunch.').foodNote).toBe(
+      'Eggs for breakfast. Chicken for lunch',
+    );
+  });
+});

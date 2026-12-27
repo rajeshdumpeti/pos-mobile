@@ -409,9 +409,19 @@ describe('Check your day', () => {
     await waitFor(() => expect(mockNative.native.start).toHaveBeenCalled());
     act(() => mockNative.emit.listening());
     expect(screen.getAllByText('Listening…').length).toBeGreaterThan(0);
+    // A long pause changes nothing: the phone is told to wait for the whole limit.
+    expect(mockNative.native.start).toHaveBeenCalledWith(
+      expect.objectContaining({ maxDurationMs: 30_000, silenceTimeoutMs: 30_000 }),
+    );
+    act(() => mockNative.emit.partial('Did my workout'));
+    act(() => void jest.advanceTimersByTime(12_000));
+    expect(screen.getByText('Did my workout')).toBeTruthy();
+    expect(screen.getByText('18s')).toBeTruthy();
+    fireEvent.press(button('Done'));
+    expect(mockNative.native.stop).toHaveBeenCalledTimes(1);
     act(() => {
       mockNative.emit.final('Did my workout, no phone away. Eggs for breakfast. Feeling good.');
-      mockNative.emit.end('silence');
+      mockNative.emit.end('stopped');
     });
     expect(await screen.findByText(/^“Did my workout/)).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Workout' })).toBeChecked();

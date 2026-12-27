@@ -8,8 +8,8 @@ export type SpeechPhase =
   'idle' | 'consent' | 'starting' | 'listening' | 'heard' | 'denied' | 'failed';
 
 export const MAX_SPEECH_MS = 30_000;
-/** Longer than for one task: people pause between "I walked" and what they ate. */
-export const SPEECH_SILENCE_MS = 2_500;
+/** The same as the limit, so a pause to think never ends listening: only Done or the limit does. */
+export const SPEECH_SILENCE_MS = MAX_SPEECH_MS;
 const FINAL_WAIT_MS = 600;
 
 /**

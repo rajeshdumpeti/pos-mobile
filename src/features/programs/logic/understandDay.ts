@@ -36,6 +36,10 @@ const negative =
   /\b(no|not|never|didn['’]?t|did not|haven['’]?t|couldn['’]?t|wasn['’]?t|don['’]?t|skip(?:ped)?|miss(?:ed)?|forgot|without|failed)\b/;
 const unsure =
   /\b(almost|nearly|half|part|some of|maybe|later|will|going to|gonna|tomorrow|yesterday|plan(?:ning)? to)\b/;
+/** "I did not. (pause) Meditate.": a pause left the "not" at the end, away from its habit. */
+const leftHanging =
+  /\b(?:no|not|never|\w+n['’]?t|skip(?:ped)?|miss(?:ed)?|forgot|without|failed|almost|nearly|half|part of|some of|maybe|will|going|gonna|plan(?:ning)?)(?: (?:my|the|a|an|any|to|do|did|even|really|actually|i|um|uh))*$/;
+const filler = /^(?:um+|uh+|so|well|i|my|the|to|like|also)(?: (?:um+|uh+|so|i|my|the|to|like))*$/;
 const feeling = /\b(feel(?:ing|s)?|felt|mood|i['’]?m|i am|today was|day was)\b/;
 const low =
   /\b(bad|low|sad|awful|terrible|stressed|anxious|tired|exhausted|sick|down|rough|not\b.*\b(?:good|great|well))\b/;
@@ -138,6 +142,7 @@ export function understandDay(text: string, habits: readonly SpokenHabit[]): Und
   const conflicted = new Set<string>();
   const food: string[] = [];
   let mood: Mood | undefined;
+  let hanging = false;
   for (const sentence of text.split(/[.!?;\n]+/)) {
     const kept: string[] = [];
     for (const part of sentence.split(',')) {
@@ -152,7 +157,9 @@ export function understandDay(text: string, habits: readonly SpokenHabit[]): Und
         for (const habit of about(clause, habits)) {
           matched = true;
           aboutFood = aboutFood.replace(nameOf(habit), ' ');
-          const result = answer(clause, habit);
+          const heard = answer(clause, habit);
+          // What came before the pause may change this "yes", so the screen asks.
+          const result = hanging && heard ? undefined : heard;
           if (result === undefined || (habit.id in answers && answers[habit.id] !== result))
             conflicted.add(habit.id);
           else answers[habit.id] = result;
@@ -170,6 +177,7 @@ export function understandDay(text: string, habits: readonly SpokenHabit[]): Und
             matched = true;
           }
         }
+        if (!filler.test(clause)) hanging = leftHanging.test(clause);
         if (matched) used = true;
         else plain = true;
       }

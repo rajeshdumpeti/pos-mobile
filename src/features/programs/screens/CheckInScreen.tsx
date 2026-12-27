@@ -26,7 +26,7 @@ import { useProgramActions, useProgramsOverview } from '../data/usePrograms';
 import { dayAndDate, pointsLabel, targetInWeek, targetLabel } from '../logic/format';
 import { understandDay } from '../logic/understandDay';
 import { programRoutes } from '../routes';
-import { useDaySpeech, type SpeechPhase } from '../speech/useDaySpeech';
+import { MAX_SPEECH_MS, useDaySpeech, type SpeechPhase } from '../speech/useDaySpeech';
 import type { LoggableDay, Mood, Program, ProgramHabit } from '../types';
 
 const moods: [Mood, string][] = [
@@ -195,6 +195,7 @@ function CheckIn({
         <SpeechPanel
           phase={speech.phase}
           words={speech.words}
+          startedAt={speech.startedAt}
           onAccept={speech.accept}
           onStop={speech.stop}
           onAgain={() => void speech.begin()}
@@ -388,9 +389,25 @@ function weekOf(start: string, date: string): number {
   return Math.floor(Math.round(days) / 7) + 1;
 }
 
+function SecondsLeft({ since }: { since: number | null }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, []);
+  const left = MAX_SPEECH_MS - (since === null ? 0 : Math.max(0, now - since));
+  const seconds = Math.max(0, Math.ceil(left / 1000));
+  return (
+    <DayText variant="caption" color="textSecondary" accessibilityLabel={`${seconds} seconds left`}>
+      {seconds}s
+    </DayText>
+  );
+}
+
 function SpeechPanel({
   phase,
   words,
+  startedAt,
   onAccept,
   onStop,
   onAgain,
@@ -398,6 +415,7 @@ function SpeechPanel({
 }: {
   phase: SpeechPhase;
   words: string;
+  startedAt: number | null;
   onAccept: () => void;
   onStop: () => void;
   onAgain: () => void;
@@ -437,6 +455,7 @@ function SpeechPanel({
               Listening…
             </DayText>
             <MicCore size={84} active />
+            <SecondsLeft since={startedAt} />
             <DayText
               variant="bodyLarge"
               color={words ? 'textPrimary' : 'textSecondary'}
@@ -445,7 +464,7 @@ function SpeechPanel({
               {words || 'Say what you did, what you ate and how you feel.'}
             </DayText>
           </View>
-          <Button label="Stop" onPress={onStop} />
+          <Button label="Done" onPress={onStop} />
         </>
       ) : null}
       {phase === 'denied' ? (
