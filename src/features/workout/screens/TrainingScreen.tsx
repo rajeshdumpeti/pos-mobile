@@ -45,7 +45,7 @@ import {
   swap,
   type Training,
 } from '../logic/training';
-import { lastTime, setLabel, setSpoken } from '../logic/words';
+import { setLabel, setSpoken, setsLine } from '../logic/words';
 import { workoutRoutes } from '../routes';
 
 /** At the gym: one exercise at a time, and one big button that is always the next step. */
@@ -238,14 +238,15 @@ function Gym({ training }: { training: Training }) {
                   }
                   line={
                     exercise.last.length && fontScale > WIDEST_TABLE_TEXT
-                      ? lastTime(
+                      ? `Last: ${setsLine(
                           exercise.last.map((item) => ({
                             amount: item.amount,
                             load_grams: item.loadGrams,
+                            distance_meters: item.distanceMeters,
                           })),
-                          exercise,
+                          exercise.measure,
                           unit,
-                        )
+                        )}`
                       : undefined
                   }
                 />

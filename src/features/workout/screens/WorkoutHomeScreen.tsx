@@ -11,6 +11,7 @@ import {
   Skeleton,
   SkeletonGroup,
   StateCard,
+  Toast,
 } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { LifeTabBar } from '@/features/app-shell/LifeTabBar';
@@ -20,17 +21,18 @@ import { useTraining } from '../TrainingContext';
 import { Appear } from '../components/Appear';
 import { DayPlan } from '../components/DayPlan';
 import { SomethingElse } from '../components/SomethingElse';
+import { TodayCoach, type DayUndo } from '../components/TodayCoach';
 import { TrainingToast } from '../components/TrainingToast';
 import { Waiting } from '../components/Waiting';
 import { WeekCard } from '../components/WeekCard';
 import { FailureBanner, PageHeader, Row, RowCard } from '../components/parts';
 import { useStart } from '../data/useStart';
-import { useFirstUnit, useWorkout } from '../data/useWorkout';
+import { useFirstUnit, usePlanActions, useWorkout } from '../data/useWorkout';
 import { addDays, longDate } from '../logic/dates';
 import { draftFromPlan } from '../logic/draft';
 import { commonPlans, ownPlan } from '../logic/planMaker';
 import { weekOf, type Schedule } from '../logic/schedule';
-import { goingLine, todayCoach } from '../logic/words';
+import { goingLine } from '../logic/words';
 import { workoutRoutes } from '../routes';
 import type { WorkoutOverview } from '../types';
 
@@ -40,7 +42,13 @@ export function WorkoutHomeScreen() {
   const router = useRouter();
   const { begin } = usePlanDraft();
   const { overview, schedule, today, loading, failure, offline, off, refresh } = useWorkout();
-  const { unsent } = useTraining();
+  const { unsent, forgetUndo } = useTraining();
+  const { run, failure: undoFailure } = usePlanActions();
+  const [dayUndo, setDayUndo] = useState<DayUndo & { id: number }>();
+  const changed = (undo: DayUndo) => {
+    forgetUndo();
+    setDayUndo((old) => ({ ...undo, id: (old?.id ?? 0) + 1 }));
+  };
   if (off) return <Redirect href={routes.app.life} />;
   const plan = overview?.plan;
   const noSignal = offline || failure?.kind === 'offline';
@@ -52,7 +60,23 @@ export function WorkoutHomeScreen() {
       }
       overlay={
         <>
-          <TrainingToast bottom={92} />
+          {dayUndo ? (
+            <Toast
+              key={dayUndo.id}
+              visible
+              message={dayUndo.text}
+              actionLabel="Undo"
+              onAction={() => {
+                setDayUndo(undefined);
+                void run({ type: 'days', changes: dayUndo.changes });
+              }}
+              onDismiss={() => setDayUndo(undefined)}
+              duration={6000}
+              bottom={92}
+            />
+          ) : (
+            <TrainingToast bottom={92} />
+          )}
           <LifeTabBar />
         </>
       }
@@ -90,7 +114,12 @@ export function WorkoutHomeScreen() {
             />
           )}
           <Waiting />
-          {plan ? <WithPlan overview={overview} schedule={schedule} /> : <Start />}
+          <FailureBanner failure={undoFailure} />
+          {plan ? (
+            <WithPlan overview={overview} schedule={schedule} onChanged={changed} />
+          ) : (
+            <Start hasHistory={overview.recent_workouts.length > 0} />
+          )}
         </>
       ) : loading ? (
         <SkeletonGroup accessibilityLabel="Loading your workouts" style={{ gap: 14 }}>
@@ -123,7 +152,7 @@ export function WorkoutHomeScreen() {
 }
 
 /** The first time: one clear question, two ways to answer it. */
-function Start() {
+function Start({ hasHistory }: { hasHistory: boolean }) {
   const router = useRouter();
   const { begin } = usePlanDraft();
   const unit = useFirstUnit();
@@ -163,6 +192,18 @@ function Start() {
           <FreeWorkout />
         </Appear>
       )}
+      {hasHistory ? (
+        <RowCard>
+          <Row
+            icon="clock"
+            tone="quiet"
+            title="History"
+            line="Every workout you did"
+            last
+            onPress={() => router.navigate(workoutRoutes.history)}
+          />
+        </RowCard>
+      ) : null}
       <BottomSheet
         visible={choosing}
         accessibilityLabel="Your own plan"
@@ -242,28 +283,35 @@ const days = [
 ] as const;
 const away = { yesterday: -1, today: 0, tomorrow: 1 } as const;
 
-function WithPlan({ overview, schedule }: { overview: WorkoutOverview; schedule: Schedule }) {
+function WithPlan({
+  overview,
+  schedule,
+  onChanged,
+}: {
+  overview: WorkoutOverview;
+  schedule: Schedule;
+  onChanged: (undo: DayUndo) => void;
+}) {
   const [day, setDay] = useState<keyof typeof away>('today');
   const date = addDays(schedule.today, away[day]);
   const { training, ready } = useTraining();
-  const start = useStart();
-  const session = schedule.sessionOn(schedule.today);
+  const router = useRouter();
   return (
     <>
-      <Appear>
+      <Appear style={{ gap: 14 }}>
         {training ? (
           <Going />
         ) : (
-          <CoachCard
-            glass
-            {...todayCoach(overview, schedule)}
-            actionLabel={session && ready ? 'Start workout' : undefined}
-            onAction={() => start(session)}
-          />
+          <TodayCoach overview={overview} schedule={schedule} onChanged={onChanged} />
         )}
       </Appear>
       <Appear order={1}>
-        <WeekCard week={weekOf(schedule, schedule.today)} today={schedule.today} />
+        <WeekCard
+          week={weekOf(schedule, schedule.today)}
+          today={schedule.today}
+          onDay={(one) => router.navigate({ pathname: workoutRoutes.day, params: { date: one } })}
+          onHistory={() => router.navigate(workoutRoutes.history)}
+        />
       </Appear>
       <Appear order={2} style={{ marginTop: 4 }}>
         <SegmentedControl options={days} selectedKey={day} onSelect={setDay} />

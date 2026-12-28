@@ -42,7 +42,19 @@ export function mapSendingFailure(error: unknown): { waits: boolean; message: st
   const code = error instanceof ApiError ? error.metadata.code : undefined;
   if (code === 'workout_day_full')
     return { waits: false, message: '10 workouts is the most POS keeps for one day.' };
+  if (code === 'workout_not_found')
+    return { waits: false, message: 'This workout was deleted on another phone.' };
   return { waits: kind === 'offline' || kind === 'unsure', message: sendingCopy[kind] ?? message };
+}
+
+const deletingCopy: Partial<typeof copy> = {
+  offline: 'No signal. Deleting needs one. Your workout is still here.',
+  unsure: 'The answer did not arrive. Tap again.',
+  other: 'We could not delete this workout. Try again in a moment.',
+};
+export function mapDeletingFailure(error: unknown): WorkoutFailure {
+  const failure = mapWorkoutFailure(error);
+  return { ...failure, message: deletingCopy[failure.kind] ?? failure.message };
 }
 
 /** Plain words for every error. A wrong or missing answer never reads as saved. */

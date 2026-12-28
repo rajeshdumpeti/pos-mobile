@@ -8,7 +8,14 @@ import { usePlanning } from '@/features/today/PlanningProvider';
 import { boundaryMarker, localDate, resolveTimeZone } from '@/features/today/time';
 import { buildSchedule, type Schedule } from '../logic/schedule';
 import { defaultWeightUnit } from '../logic/units';
-import type { SavePlanBody, WeightUnit, WorkoutOverview } from '../types';
+import type {
+  DayChange,
+  NextTargetValues,
+  RestNote,
+  SavePlanBody,
+  WeightUnit,
+  WorkoutOverview,
+} from '../types';
 import { useTraining } from '../TrainingContext';
 import { withUnsent } from '../logic/training';
 import { workoutKeys } from './keys';
@@ -29,6 +36,8 @@ export type WorkoutState = {
   loading: boolean;
   failure?: WorkoutFailure;
   offline: boolean;
+  /** Only the phone's own copy so far. It has no notes, so finished workouts can't be changed. */
+  fromCopy: boolean;
   /** The server's own switch is off: show nothing about Workout. */
   off: boolean;
   refresh: () => void;
@@ -74,6 +83,7 @@ export function useWorkout(): WorkoutState {
     loading: enabled && query.isPending,
     failure,
     offline,
+    fromCopy: Boolean(query.data) && query.dataUpdatedAt === 0,
     off: failure?.kind === 'off',
     refresh: () => void query.refetch(),
   };
@@ -93,10 +103,16 @@ export function useFirstUnit(needed = true): WeightUnit {
   return query.data ?? defaultWeightUnit();
 }
 
-type Operation = { type: 'save'; body: SavePlanBody } | { type: 'delete'; version: number };
+type Operation =
+  | { type: 'save'; body: SavePlanBody }
+  | { type: 'delete'; version: number }
+  | { type: 'days'; changes: readonly DayChange[] }
+  | { type: 'rest'; rest: RestNote }
+  /** The person's own numbers for next time. Without values the coach decides again. */
+  | { type: 'target'; key: string; values?: NextTargetValues };
 
 /**
- * Changes to the plan. They run one after another, so a slow answer can never put an older plan
+ * Changes to the plan, its days and the next numbers. They run one after another, so a slow answer can never put an older plan
  * back on the screen. Nothing is shown as saved before the server confirms it.
  */
 export function usePlanActions() {
@@ -112,9 +128,22 @@ export function usePlanActions() {
     scope: { id: `workout-${planning.account}` },
     mutationFn: async (operation) => {
       if (offline) throw new ApiError('network', 'Workout is offline.');
-      return operation.type === 'save'
-        ? workoutService.savePlan(planning.credential(), operation.body)
-        : workoutService.deletePlan(planning.credential(), zone!, operation.version);
+      if (!zone) throw new ApiError('configuration', 'The timezone is unavailable.');
+      const token = planning.credential();
+      switch (operation.type) {
+        case 'save':
+          return workoutService.savePlan(token, operation.body);
+        case 'delete':
+          return workoutService.deletePlan(token, zone, operation.version);
+        case 'days':
+          return workoutService.changeDays(token, zone, operation.changes);
+        case 'rest':
+          return workoutService.saveRestNote(token, zone, operation.rest);
+        case 'target':
+          return operation.values
+            ? workoutService.saveNextTarget(token, zone, operation.key, operation.values)
+            : workoutService.deleteNextTarget(token, zone, operation.key);
+      }
     },
     onSuccess: async (overview) => {
       if (!planning.current()) return;

@@ -428,17 +428,30 @@ export const asBody = (workout: Workout): WorkoutBody => ({
   finished_at: workout.finished_at,
   note: workout.note,
   plan_session_id: workout.plan_session_id,
-  takes_plan_turn: workout.takes_plan_turn,
+  // Its session may be gone from the plan. The server keeps the turn it took by itself.
+  takes_plan_turn: workout.takes_plan_turn && workout.plan_session_id !== null,
   entries: workout.entries,
 });
+/** A correction never changes whose turn it was. */
+const corrected = (workout: Workout, saved?: Workout): Workout =>
+  saved
+    ? {
+        ...workout,
+        plan_session_id: saved.plan_session_id,
+        plan_session_position: saved.plan_session_position,
+        takes_plan_turn: saved.takes_plan_turn,
+        version: saved.version,
+      }
+    : workout;
 /** The coach and the plan count a waiting workout like any other, also without a signal. */
 export function withUnsent(overview: WorkoutOverview, unsent: readonly Unsent[]): WorkoutOverview {
   if (unsent.length === 0) return overview;
   const waiting = new Set(unsent.map((item) => item.id));
+  const saved = new Map(overview.recent_workouts.map((workout) => [workout.id, workout]));
   return {
     ...overview,
     recent_workouts: [
-      ...unsent.map((item) => asWorkout(item, overview.plan)),
+      ...unsent.map((item) => corrected(asWorkout(item, overview.plan), saved.get(item.id))),
       ...overview.recent_workouts.filter((workout) => !waiting.has(workout.id)),
     ].sort((a, b) => Date.parse(b.finished_at) - Date.parse(a.finished_at)),
   };

@@ -3,27 +3,25 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import {
   Banner,
-  BottomSheet,
   DayScreen,
   DayText,
   GlassCard,
   Icon,
-  TextField,
   daylightHaptics,
 } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { useTraining } from '../TrainingContext';
 import { Appear } from '../components/Appear';
+import { NoteSheet } from '../components/NoteSheet';
 import { Action, BottomBar, Row, RowCard, SectionTitle } from '../components/parts';
 import { useWorkout } from '../data/useWorkout';
 import { nextStep } from '../logic/coach';
+import { doneCount, isDone, plannedAs, workoutMinutes } from '../logic/records';
 import { asWorkout } from '../logic/training';
 import { defaultWeightUnit } from '../logic/units';
 import { countOf, nextRow } from '../logic/words';
 import { workoutRoutes } from '../routes';
-import type { PlanExercise, Workout, WorkoutEntry, WorkoutOverview } from '../types';
-
-const NOTE_LIMIT = 300;
+import type { Workout, WorkoutOverview } from '../types';
 
 /** After the last set: what was done, and what the coach asks next time. */
 export function FinishedScreen() {
@@ -45,18 +43,13 @@ function Finished({ workout, overview }: { workout: Workout; overview?: WorkoutO
   const { colors } = useTheme().daylight;
   const router = useRouter();
   const { unsent, sending, send, correct } = useTraining();
-  const [writing, setWriting] = useState<string>();
+  const [writing, setWriting] = useState(false);
   useEffect(() => daylightHaptics.success(), []);
   const waiting = unsent.find((item) => item.id === workout.id);
-  const sets = workout.entries.flatMap((entry) => entry.sets);
-  const done = sets.filter((set) => set.amount !== null).length;
-  const minutes = Math.max(
-    1,
-    Math.round((Date.parse(workout.finished_at) - Date.parse(workout.started_at)) / 60_000),
-  );
+  const { done, all } = doneCount(workout);
   const unit = overview?.plan?.weight_unit ?? defaultWeightUnit();
   const facts = overview ?? { recent_workouts: [workout], next_targets: [] };
-  const entries = workout.entries.filter((entry) => entry.sets.some((set) => set.amount !== null));
+  const entries = workout.entries.filter((entry) => entry.sets.some(isDone));
   const home = () =>
     router.canDismiss() ? router.dismissTo(workoutRoutes.home) : router.replace(workoutRoutes.home);
   return (
@@ -80,7 +73,7 @@ function Finished({ workout, overview }: { workout: Workout; overview?: WorkoutO
               {`${workout.name} is done`}
             </DayText>
             <DayText color="textSecondary" style={{ textAlign: 'center' }}>
-              {`${done === sets.length ? countOf(done, 'set') : `${done} of ${countOf(sets.length, 'set')}`}, ${minutes} min`}
+              {`${done === all ? countOf(done, 'set') : `${done} of ${countOf(all, 'set')}`}, ${workoutMinutes(workout)} min`}
             </DayText>
           </Appear>
           {waiting?.refused ? (
@@ -121,7 +114,7 @@ function Finished({ workout, overview }: { workout: Workout; overview?: WorkoutO
             ) : null}
             <Action
               label={workout.note ? 'Change the note' : 'Add a note'}
-              onPress={() => setWriting(workout.note ?? '')}
+              onPress={() => setWriting(true)}
             />
           </Appear>
         </DayScreen>
@@ -129,51 +122,12 @@ function Finished({ workout, overview }: { workout: Workout; overview?: WorkoutO
       <BottomBar>
         <Action kind="primary" label="Done" onPress={home} />
       </BottomBar>
-      <BottomSheet
-        visible={writing !== undefined}
-        glass
-        dismissOnBackdrop
-        accessibilityLabel="Note"
-        onRequestClose={() => setWriting(undefined)}
-      >
-        <TextField
-          label="How did it feel?"
-          hint="Only you can see it."
-          formField
-          autoFocus
-          autoGrow={5}
-          value={writing ?? ''}
-          maxLength={NOTE_LIMIT}
-          onChangeText={setWriting}
-        />
-        <Action
-          kind="primary"
-          label="Save note"
-          onPress={() => {
-            const note = writing?.trim() || null;
-            setWriting(undefined);
-            if (note !== workout.note) correct({ ...workout, note });
-          }}
-        />
-      </BottomSheet>
+      <NoteSheet
+        open={writing}
+        note={workout.note}
+        onClose={() => setWriting(false)}
+        onSave={(note) => correct({ ...workout, note })}
+      />
     </View>
-  );
-}
-
-/** The plan's own numbers for this exercise. One that is not in the plan keeps its own goal. */
-function plannedAs(entry: WorkoutEntry, overview?: WorkoutOverview): PlanExercise {
-  const inPlan = overview?.plan?.sessions
-    .flatMap((session) => session.exercises)
-    .find((item) => item.exercise_key === entry.exercise_key);
-  return (
-    inPlan ?? {
-      exercise_key: entry.exercise_key,
-      exercise_name: entry.exercise_name,
-      measure: entry.measure,
-      area: entry.area,
-      set_count: Math.max(1, entry.planned_set_count || entry.sets.length),
-      target_amount: entry.goal_amount,
-      start_load_grams: null,
-    }
   );
 }

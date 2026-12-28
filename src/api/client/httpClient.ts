@@ -27,7 +27,7 @@ export type HttpRequest<TBody = never> = {
 type FetchLike = typeof fetch;
 const requestIdPattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const allowedPath =
-  /^\/(?:api\/v1\/(?:auth|onboarding)(?:\/|$)|api\/v1\/account\/timezone$|api\/v1\/notifications(?:\/unread-count|\/read-all|\/[0-9a-f-]{36}\/read)?$|api\/v1\/today(?:\/board)?$|api\/v1\/features$|api\/v1\/plan$|api\/v1\/plan\/items(?:\/[0-9a-f-]{36}(?:\/(?:complete|reopen))?)?$|api\/v1\/water(?:\/days\/\d{4}-\d{2}-\d{2})?$|api\/v1\/workout(?:\/plan|\/workouts\/[0-9a-f-]{36})?$|api\/v1\/focus(?:\/rounds\/[0-9a-f-]{36})?$|api\/v1\/programs(?:\/[0-9a-f-]{36}(?:\/(?:pause|resume|end)|\/days\/\d{4}-\d{2}-\d{2}|\/weeks\/\d{1,2})?)?$|health$)/i;
+  /^\/(?:api\/v1\/(?:auth|onboarding)(?:\/|$)|api\/v1\/account\/timezone$|api\/v1\/notifications(?:\/unread-count|\/read-all|\/[0-9a-f-]{36}\/read)?$|api\/v1\/today(?:\/board)?$|api\/v1\/features$|api\/v1\/plan$|api\/v1\/plan\/items(?:\/[0-9a-f-]{36}(?:\/(?:complete|reopen))?)?$|api\/v1\/water(?:\/days\/\d{4}-\d{2}-\d{2})?$|api\/v1\/workout(?:\/plan|\/days(?:\/\d{4}-\d{2}-\d{2}\/rest-note)?|\/next-targets\/[a-z][a-z0-9_]{0,63}|\/workouts(?:\/[0-9a-f-]{36})?)?$|api\/v1\/focus(?:\/rounds\/[0-9a-f-]{36})?$|api\/v1\/programs(?:\/[0-9a-f-]{36}(?:\/(?:pause|resume|end)|\/days\/\d{4}-\d{2}-\d{2}|\/weeks\/\d{1,2})?)?$|health$)/i;
 /** One plan item, deleted by its version. */
 const deletablePath = /^\/api\/v1\/plan\/items\/[0-9a-f-]{36}$/i;
 function authorization(credential?: string) {
@@ -139,6 +139,9 @@ export function createHttpClient({
       const workout = input.path === '/api/v1/workout';
       const focus = input.path === '/api/v1/focus';
       const workoutPlan = input.path === '/api/v1/workout/plan' && input.method === 'DELETE';
+      const workoutList = input.path === '/api/v1/workout/workouts' && input.method === 'GET';
+      const nextTarget =
+        input.path.startsWith('/api/v1/workout/next-targets/') && input.method === 'DELETE';
       const itemDelete = input.method === 'DELETE' && deletablePath.test(input.path);
       if (
         (!plan &&
@@ -149,10 +152,12 @@ export function createHttpClient({
           !workout &&
           !focus &&
           !workoutPlan &&
+          !workoutList &&
+          !nextTarget &&
           !itemDelete &&
           input.path !== '/api/v1/today/board' &&
           input.path !== '/api/v1/today') ||
-        (input.method !== 'GET' && !workoutPlan && !itemDelete) ||
+        (input.method !== 'GET' && !workoutPlan && !nextTarget && !itemDelete) ||
         Object.keys(q).some(
           (key) =>
             !(
@@ -166,11 +171,14 @@ export function createHttpClient({
                       ? ['expected_version']
                       : workoutPlan
                         ? ['timezone', 'expected_version']
-                        : ['timezone']
+                        : workoutList
+                          ? ['limit', 'cursor']
+                          : ['timezone']
             ).includes(key),
         ) ||
         (!count &&
           !itemDelete &&
+          !workoutList &&
           (typeof q.timezone !== 'string' || !q.timezone || q.timezone.length > 128)) ||
         (q.source !== undefined && !['all', 'today', 'plan'].includes(q.source)) ||
         (plan &&

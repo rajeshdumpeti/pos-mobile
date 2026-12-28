@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { Training, Unsent } from './logic/training';
+import type { WorkoutFailure } from './data/failure';
 import type { Workout } from './types';
 
 export type TrainingContext = {
@@ -28,8 +29,13 @@ export type TrainingContext = {
   forgetUndo: () => void;
   /** Sends everything that waits. */
   send: () => Promise<void>;
-  /** Changes a finished workout, on its way or already on the server. Goes out like a new one. */
-  correct: (workout: Workout) => void;
+  /**
+   * Changes a finished workout, on its way or already on the server. Goes out like a new one. With
+   * `undo` it says what happened, and one tap brings the workout back as it was.
+   */
+  correct: (workout: Workout, undo?: { text: string; was: Workout }) => void;
+  /** Deletes a finished workout everywhere. Answers what went wrong, or nothing. Has an undo. */
+  remove: (workout: Workout) => Promise<WorkoutFailure | undefined>;
   /** Deletes a workout the server did not accept. */
   dropUnsent: (id: string) => void;
 };
@@ -52,6 +58,7 @@ export const noTraining: TrainingContext = {
   forgetUndo: nothing,
   send: async () => undefined,
   correct: nothing,
+  remove: async () => undefined,
   dropUnsent: nothing,
 };
 export const TrainingState = createContext<TrainingContext>(noTraining);

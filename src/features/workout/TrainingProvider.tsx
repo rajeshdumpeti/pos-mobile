@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { usePathname } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { ApiError } from '@/api';
 import { isRemindersBuildEnabled, isWorkoutBuildEnabled } from '@/config/env';
 import { useAuthenticationConnectivity } from '@/features/auth/integration/useConnectivity';
@@ -9,13 +9,13 @@ import { getAppReminderEngine } from '@/features/reminders/appEngine';
 import { usePlanning } from '@/features/today/PlanningProvider';
 import { resolveTimeZone } from '@/features/today/time';
 import { TrainingState, type TrainingContext } from './TrainingContext';
-import { mapSendingFailure } from './data/failure';
+import { mapDeletingFailure, mapSendingFailure } from './data/failure';
 import { nothingOnPhone, phoneStore, type OnPhone } from './data/phoneStore';
 import { workoutService } from './data/service';
 import { workoutKeys } from './data/keys';
 import { REST_REMINDER_TYPE, restReminder } from './logic/restReminder';
 import { asBody, counts, endRest, finish, type Training, type Unsent } from './logic/training';
-import type { Workout, WorkoutOverview } from './types';
+import type { Workout, WorkoutOverview, WorkoutPage } from './types';
 
 const HOUR = 3_600_000;
 async function ring(restUntil: number | null, watching: boolean) {
@@ -52,7 +52,7 @@ function TrainingOff() {
 
 type State = OnPhone & {
   /** What was there before the last big step. */
-  before?: { id: number; text: string; training: Training };
+  before?: { id: number; text: string; back: () => void };
 };
 
 function TrainingOn({ children }: { children: ReactNode }) {
@@ -66,6 +66,7 @@ function TrainingOn({ children }: { children: ReactNode }) {
   const [sending, setSending] = useState(false);
   const [phoneFull, setPhoneFull] = useState(false);
   const latest = useRef(state);
+  const undoId = useRef(0);
   const scope = useRef({ planning, offline });
   scope.current = { planning, offline };
 
@@ -115,24 +116,48 @@ function TrainingOn({ children }: { children: ReactNode }) {
   }, [ready, restUntil, watching]);
 
   /* ---------- to the server ---------- */
+  /** The newest version of one workout, or that it is gone. */
   const store = useCallback(
-    (workout: Workout) => {
+    (id: string, workout?: Workout) => {
       const zone = resolveTimeZone();
       const key = workoutKeys.overview(account, zone ?? 'unresolved');
-      client.setQueryData<WorkoutOverview>(key, (old) =>
+      client.setQueryData<WorkoutOverview>(
+        key,
+        (old) =>
+          old
+            ? {
+                ...old,
+                recent_workouts: [
+                  ...(workout ? [workout] : []),
+                  ...old.recent_workouts.filter((item) => item.id !== id),
+                ].sort((a, b) => Date.parse(b.finished_at) - Date.parse(a.finished_at)),
+              }
+            : old,
+        // Its age stays, so the copy from the phone is still known as a copy.
+        { updatedAt: client.getQueryState(key)?.dataUpdatedAt },
+      );
+      client.setQueryData<InfiniteData<WorkoutPage>>(workoutKeys.pages(account), (old) =>
         old
           ? {
               ...old,
-              recent_workouts: [
-                workout,
-                ...old.recent_workouts.filter((item) => item.id !== workout.id),
-              ].sort((a, b) => Date.parse(b.finished_at) - Date.parse(a.finished_at)),
+              pages: old.pages.map((page) => ({
+                ...page,
+                items: page.items.flatMap((item) =>
+                  item.id !== id ? [item] : workout ? [workout] : [],
+                ),
+              })),
             }
           : old,
       );
     },
     [account, client],
   );
+  const refresh = useCallback(async () => {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: workoutKeys.overviews(account) }),
+      client.invalidateQueries({ queryKey: workoutKeys.older(account) }),
+    ]);
+  }, [account, client]);
   const busy = useRef<Promise<void>>(undefined);
   /** Something asked to send while the last sending was ending. */
   const again = useRef(false);
@@ -160,7 +185,7 @@ function TrainingOn({ children }: { children: ReactNode }) {
         });
       }
       if (!current()) return;
-      store(saved);
+      store(saved.id, saved);
       const now = latest.current;
       put({
         ...now,
@@ -203,7 +228,7 @@ function TrainingOn({ children }: { children: ReactNode }) {
         do {
           again.current = false;
           await all();
-          await client.invalidateQueries({ queryKey: workoutKeys.overviews(account) });
+          await refresh();
         } while (again.current && latest.current.unsent.length > 0 && !scope.current.offline);
       } finally {
         busy.current = undefined;
@@ -211,7 +236,7 @@ function TrainingOn({ children }: { children: ReactNode }) {
       }
     })();
     return busy.current;
-  }, [account, client, put, store]);
+  }, [put, refresh, store]);
 
   // By itself when POS opens, comes back to the front, or the signal is back.
   useEffect(() => {
@@ -230,14 +255,40 @@ function TrainingOn({ children }: { children: ReactNode }) {
       if (now.training)
         put({ ...now, training: next(now.training, Date.now()), before: undefined });
     };
+    const undoable = (text: string, back: () => void) => {
+      undoId.current += 1;
+      return { id: undoId.current, text, back };
+    };
     const remember = (text: string, next: Training | null) => {
       const now = latest.current;
-      if (now.training)
+      const was = now.training;
+      if (was)
         put({
           ...now,
           training: next,
-          before: { id: (now.before?.id ?? 0) + 1, text, training: now.training },
+          before: undoable(text, () =>
+            put({ ...latest.current, training: was, before: undefined }),
+          ),
         });
+    };
+    /** Puts a finished workout in the line to the server, in place of an older one. */
+    const queue = (next: Unsent, undo?: State['before']) => {
+      const now = latest.current;
+      put({
+        ...now,
+        unsent: [...now.unsent.filter((item) => item.id !== next.id), next],
+        before: undo,
+      });
+      void send();
+    };
+    const correct: TrainingContext['correct'] = (workout, undo) => {
+      const waiting = latest.current.unsent.find((item) => item.id === workout.id);
+      const version = waiting ? waiting.version : workout.version;
+      queue(
+        // One that never arrived is still new for the server.
+        { id: workout.id, body: asBody(workout), ...(version && { version }) },
+        undo && undoable(undo.text, () => correct(undo.was)),
+      );
     };
     return {
       training,
@@ -269,32 +320,46 @@ function TrainingOn({ children }: { children: ReactNode }) {
       undo: before && { id: before.id, text: before.text },
       takeBack: () => {
         const now = latest.current;
-        if (now.before) put({ ...now, training: now.before.training, before: undefined });
+        now.before?.back();
       },
       forgetUndo: () => put({ ...latest.current, before: undefined }),
       send,
-      correct: (workout) => {
+      correct,
+      remove: async (workout) => {
+        // One that is on its way right now is waited for, so it can't come back afterwards.
+        await busy.current;
+        const { id } = workout;
+        const waiting = latest.current.unsent.find((item) => item.id === id);
+        const { credential, current, recover } = scope.current.planning;
+        const isNew = waiting && !waiting.version;
+        if (!isNew || !scope.current.offline)
+          try {
+            if (scope.current.offline) throw new ApiError('network', 'Workout is offline.');
+            await workoutService.deleteWorkout(credential(), id);
+          } catch (error) {
+            const code = error instanceof ApiError ? error.metadata.code : undefined;
+            // Already gone, or never arrived: that is what was asked for.
+            if (code !== 'workout_not_found') {
+              if (current()) await recover(error);
+              return mapDeletingFailure(error);
+            }
+          }
+        if (!current()) return undefined;
         const now = latest.current;
-        const waiting = now.unsent.find((item) => item.id === workout.id);
-        const next: Unsent = {
-          id: workout.id,
-          body: asBody(workout),
-          // One that never arrived is still new for the server.
-          ...(waiting
-            ? waiting.version && { version: waiting.version }
-            : { version: workout.version }),
-        };
         put({
           ...now,
-          unsent: [...now.unsent.filter((item) => item.id !== workout.id), next],
+          unsent: now.unsent.filter((item) => item.id !== id),
+          before: undoable('Workout deleted', () => queue({ id, body: asBody(workout) })),
         });
-        void send();
+        store(id);
+        void refresh();
+        return undefined;
       },
       dropUnsent: (id) => {
         const now = latest.current;
         put({ ...now, unsent: now.unsent.filter((item) => item.id !== id) });
       },
     };
-  }, [before, phoneFull, put, ready, restSeconds, send, sending, training, unsent]);
+  }, [before, phoneFull, put, ready, refresh, restSeconds, send, sending, store, training, unsent]);
   return <TrainingState.Provider value={value}>{children}</TrainingState.Provider>;
 }

@@ -53,6 +53,44 @@ it('sends and reads one finished workout under the ID the phone chose', async ()
   });
 });
 
+it('days, rest days, own numbers and history use the agreed addresses', async () => {
+  const { fetchImpl, service } = answering(overviewFixture());
+  const call = () => {
+    const [url, init] = (fetchImpl.mock.calls as unknown as [string, RequestInit][]).at(-1)!;
+    return [init.method, url.replace('https://api.test/api/v1/workout', ''), init.body ?? null];
+  };
+  const changes = [{ local_date: '2027-01-22', choice: 'moved' as const }];
+  await service.changeDays('token', zone, changes);
+  expect(call()).toEqual(['PATCH', '/days', JSON.stringify({ timezone: zone, changes })]);
+  const rest = { local_date: '2027-01-23', feeling: 'fresh' as const, note: null };
+  await service.saveRestNote('token', zone, rest);
+  expect(call()).toEqual([
+    'PUT',
+    '/days/2027-01-23/rest-note',
+    JSON.stringify({ timezone: zone, feeling: 'fresh', note: null }),
+  ]);
+  const values = { target_amount: 8, load_grams: 45_000 };
+  await service.saveNextTarget('token', zone, 'bench_press', values);
+  expect(call()).toEqual([
+    'PUT',
+    '/next-targets/bench_press',
+    JSON.stringify({ timezone: zone, ...values }),
+  ]);
+  await service.deleteNextTarget('token', zone, 'bench_press');
+  expect(call()).toEqual(['DELETE', '/next-targets/bench_press?timezone=America%2FNew_York', null]);
+  await expect(service.deleteNextTarget('token', zone, '../plan')).rejects.toMatchObject({
+    category: 'configuration',
+  });
+
+  const page = { items: [workoutFixture('2027-01-15')], next_cursor: 'abc', has_more: true };
+  const older = answering(page);
+  expect(await older.service.history('token', 'x=1')).toEqual(page);
+  expect(urlOf(older.fetchImpl)).toBe(
+    'https://api.test/api/v1/workout/workouts?limit=50&cursor=x%3D1',
+  );
+  await expect(service.history('token')).rejects.toMatchObject({ category: 'invalidResponse' });
+});
+
 it('a finished workout only waits for a signal, everything else is said', () => {
   expect(mapSendingFailure(new ApiError('network', 'x')).waits).toBe(true);
   expect(mapSendingFailure(new ApiError('timeout', 'x')).waits).toBe(true);

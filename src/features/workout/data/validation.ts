@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ApiError } from '@/api';
-import type { Workout, WorkoutOverview } from '../types';
+import type { Workout, WorkoutOverview, WorkoutPage } from '../types';
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const instant = z.string().refine((value) => Number.isFinite(Date.parse(value)));
@@ -106,6 +106,17 @@ const overview = z.object({
 export function requireWorkout(value: unknown): Workout {
   const parsed = workout.safeParse(value);
   if (!parsed.success) throw new ApiError('invalidResponse', 'The workout is not valid.');
+  return parsed.data;
+}
+
+const page = z.object({
+  items: z.array(workout),
+  next_cursor: z.string().min(1).nullable(),
+  has_more: z.boolean(),
+});
+export function requirePage(value: unknown): WorkoutPage {
+  const parsed = page.safeParse(value);
+  if (!parsed.success) throw new ApiError('invalidResponse', 'The workouts are not valid.');
   return parsed.data;
 }
 

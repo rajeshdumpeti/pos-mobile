@@ -1,8 +1,9 @@
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { DayText, GlassCard, Icon } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { dayNumber, isoWeekday, weekdayName, weekdayShort } from '../logic/dates';
 import type { DayState, Week } from '../logic/schedule';
+import { Touch } from './Touch';
 
 const spoken: Record<DayState, string> = {
   done: 'done',
@@ -14,26 +15,55 @@ const spoken: Record<DayState, string> = {
 };
 
 /** "1 of 3 workouts this week" and seven small days. A quiet dash is never a red cross. */
-export function WeekCard({ week, today }: { week: Week; today: string }) {
+export function WeekCard({
+  week,
+  today,
+  onDay,
+  onHistory,
+}: {
+  week: Week;
+  today: string;
+  onDay: (date: string) => void;
+  onHistory: () => void;
+}) {
   const { colors } = useTheme().daylight;
+  // Seven circles also fit on the smallest phone.
+  const size = useWindowDimensions().width < 360 ? 27 : 32;
   return (
     <GlassCard radius={26} style={{ padding: 18, gap: 14 }}>
-      <View
-        accessible
-        accessibilityLabel={`${week.done} of ${week.goal} workouts this week`}
-        style={{ gap: 1 }}
-      >
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
         <View
-          style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 7 }}
+          accessible
+          accessibilityLabel={`${week.done} of ${week.goal} workouts this week`}
+          style={{ flex: 1, gap: 1 }}
         >
-          <DayText variant="title" style={{ fontSize: 32, lineHeight: 37 }}>
-            {week.done}
+          <View
+            style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 7 }}
+          >
+            <DayText variant="title" style={{ fontSize: 32, lineHeight: 37 }}>
+              {week.done}
+            </DayText>
+            <DayText variant="heading">{`of ${week.goal} workouts`}</DayText>
+          </View>
+          <DayText variant="support" color="textSecondary">
+            this week
           </DayText>
-          <DayText variant="heading">{`of ${week.goal} workouts`}</DayText>
         </View>
-        <DayText variant="support" color="textSecondary">
-          this week
-        </DayText>
+        <Touch
+          accessibilityRole="button"
+          accessibilityLabel="History"
+          onPress={onHistory}
+          radius={22}
+          style={{
+            minHeight: 44,
+            paddingHorizontal: 16,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.surfaceMuted,
+          }}
+        >
+          <DayText variant="label">History</DayText>
+        </Touch>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         {week.days.map(({ date, state }) => {
@@ -42,11 +72,13 @@ export function WeekCard({ week, today }: { week: Week; today: string }) {
           const done = state === 'done';
           const dash = state === 'missed' || state === 'skipped';
           return (
-            <View
+            <Touch
               key={date}
-              accessible
+              accessibilityRole="button"
               accessibilityLabel={`${weekdayName(day)}${now ? ', today' : ''}: ${spoken[state]}`}
-              style={{ flex: 1, alignItems: 'center', gap: 6 }}
+              onPress={() => onDay(date)}
+              radius={16}
+              style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 4 }}
             >
               <DayText
                 variant="support"
@@ -59,7 +91,7 @@ export function WeekCard({ week, today }: { week: Week; today: string }) {
               </DayText>
               <View
                 style={{
-                  padding: 2,
+                  padding: size < 32 ? 1 : 2,
                   borderRadius: 22,
                   borderWidth: 2,
                   borderColor: now ? colors.accent : 'transparent',
@@ -67,9 +99,9 @@ export function WeekCard({ week, today }: { week: Week; today: string }) {
               >
                 <View
                   style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 16,
+                    width: size,
+                    height: size,
+                    borderRadius: size / 2,
                     alignItems: 'center',
                     justifyContent: 'center',
                     borderWidth: state === 'planned' ? 2 : 0,
@@ -104,7 +136,7 @@ export function WeekCard({ week, today }: { week: Week; today: string }) {
                   )}
                 </View>
               </View>
-            </View>
+            </Touch>
           );
         })}
       </View>

@@ -2,8 +2,15 @@ import { createAuthorizedHttpClient } from '@/api';
 import type { HttpRequest } from '@/api/client';
 import { appConfig } from '@/config/env';
 import { createOnboardingService } from '@/features/onboarding/service';
-import type { SavePlanBody, SaveWorkoutBody, WeightUnit } from '../types';
-import { requireOverview, requireWorkout } from './validation';
+import type {
+  DayChange,
+  NextTargetValues,
+  RestNote,
+  SavePlanBody,
+  SaveWorkoutBody,
+  WeightUnit,
+} from '../types';
+import { requireOverview, requirePage, requireWorkout } from './validation';
 
 type Request = <R, B = never>(input: HttpRequest<B>) => Promise<R>;
 const ROOT = '/api/v1/workout';
@@ -50,11 +57,80 @@ export function createWorkoutService(request: Request) {
           expectedStatuses: [200],
         }),
       ),
-    workout: async (credential: string, id: string) =>
+    workout: async (credential: string, id: string, signal?: AbortSignal) =>
       requireWorkout(
         await request<unknown>({
           path: `${ROOT}/workouts/${id}`,
           method: 'GET',
+          credential,
+          signal,
+          expectedStatuses: [200],
+        }),
+      ),
+    deleteWorkout: async (credential: string, id: string): Promise<void> => {
+      await request<unknown>({
+        path: `${ROOT}/workouts/${id}`,
+        method: 'DELETE',
+        credential,
+        expectedStatuses: [204],
+      });
+    },
+    /** All workouts, newest first, page by page. */
+    history: async (credential: string, cursor?: string, signal?: AbortSignal) =>
+      requirePage(
+        await request<unknown>({
+          path: `${ROOT}/workouts`,
+          method: 'GET',
+          query: { limit: 50, ...(cursor && { cursor }) },
+          credential,
+          signal,
+          expectedStatuses: [200],
+        }),
+      ),
+    /** All changes together or none, for example "not today, but tomorrow". */
+    changeDays: async (credential: string, timezone: string, changes: readonly DayChange[]) =>
+      requireOverview(
+        await request<unknown, { timezone: string; changes: readonly DayChange[] }>({
+          path: `${ROOT}/days`,
+          method: 'PATCH',
+          credential,
+          body: { timezone, changes },
+          expectedStatuses: [200],
+        }),
+      ),
+    saveRestNote: async (credential: string, timezone: string, rest: RestNote) =>
+      requireOverview(
+        await request<unknown, { timezone: string } & Pick<RestNote, 'feeling' | 'note'>>({
+          path: `${ROOT}/days/${rest.local_date}/rest-note`,
+          method: 'PUT',
+          credential,
+          body: { timezone, feeling: rest.feeling, note: rest.note },
+          expectedStatuses: [200],
+        }),
+      ),
+    /** The person's own numbers for next time. */
+    saveNextTarget: async (
+      credential: string,
+      timezone: string,
+      key: string,
+      values: NextTargetValues,
+    ) =>
+      requireOverview(
+        await request<unknown, NextTargetValues & { timezone: string }>({
+          path: `${ROOT}/next-targets/${key}`,
+          method: 'PUT',
+          credential,
+          body: { timezone, ...values },
+          expectedStatuses: [200],
+        }),
+      ),
+    /** Back to what the coach says. */
+    deleteNextTarget: async (credential: string, timezone: string, key: string) =>
+      requireOverview(
+        await request<unknown>({
+          path: `${ROOT}/next-targets/${key}`,
+          method: 'DELETE',
+          query: { timezone },
           credential,
           expectedStatuses: [200],
         }),
