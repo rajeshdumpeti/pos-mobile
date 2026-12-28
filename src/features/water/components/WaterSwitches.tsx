@@ -9,8 +9,17 @@ import { routes } from '@/navigation';
 import { useWater } from '../data/useWater';
 import { useWaterPreferences } from '../data/preferences';
 
+/** Runs before the permission page opens, for example to let a sheet leave first. */
+export type BeforeAsking = () => void | Promise<void>;
+/** iOS opens a page behind a sheet, so the sheet has to be gone first. */
+export const SHEET_LEAVES_MS = 450;
+export const sheetGone = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, SHEET_LEAVES_MS);
+  });
+
 /** Turning reminders on, together with what the phone allows. */
-export function useWaterReminderChoice(beforeAsking?: () => void) {
+export function useWaterReminderChoice(beforeAsking?: BeforeAsking) {
   const router = useRouter();
   const { account } = usePlanning();
   const { reminders, change } = useWaterPreferences(account);
@@ -25,7 +34,7 @@ export function useWaterReminderChoice(beforeAsking?: () => void) {
       if (!on) return;
       const permission = await notificationPermissionAdapter.check().catch(() => undefined);
       if (permission?.authorization === 'notDetermined') {
-        beforeAsking?.();
+        await beforeAsking?.();
         router.navigate(routes.app.notificationPermission);
       } else if (permission?.authorization === 'denied') setBlocked(true);
     },
@@ -43,8 +52,8 @@ export function RemindersBlocked() {
   );
 }
 
-export function WaterReminderSwitch() {
-  const { reminders, blocked, choose } = useWaterReminderChoice();
+export function WaterReminderSwitch({ beforeAsking }: { beforeAsking?: BeforeAsking }) {
+  const { reminders, blocked, choose } = useWaterReminderChoice(beforeAsking);
   if (!isRemindersBuildEnabled()) return null;
   return (
     <>

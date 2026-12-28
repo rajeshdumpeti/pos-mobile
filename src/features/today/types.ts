@@ -1,9 +1,11 @@
 import type { components } from '@/api/generated/schema';
 type Schemas = components['schemas'];
 export type TodayResource = Schemas['TodayResponse'];
+export type TodayBoard = Schemas['TodayBoardResponse'];
 export type PlanItem = Schemas['PlanItemResponse'];
 export type CreatePlanItem = Schemas['CreatePlanItemRequest'];
 export type UpdatePlanItem = Schemas['UpdatePlanItemRequest'];
+export type ReopenPlanItem = Schemas['ReopenPlanItemRequest'];
 export type PlanAction = Schemas['ActionIdentifier'];
 export type SectionState = Schemas['SectionState'];
 export type PlanSummary = Schemas['ItemSummaryResponse'];

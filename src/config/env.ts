@@ -45,3 +45,11 @@ export function isWaterBuildEnabled(): boolean {
 export function isWorkoutBuildEnabled(): boolean {
   return process.env.EXPO_PUBLIC_WORKOUT_ENABLED === 'true';
 }
+
+/**
+ * Build-time switch for the new Today (one coach, the sun and My day). Only the exact string "true"
+ * enables it; anything else, including a missing variable, keeps the Today people know.
+ */
+export function isNewTodayBuildEnabled(): boolean {
+  return process.env.EXPO_PUBLIC_NEW_TODAY_ENABLED === 'true';
+}

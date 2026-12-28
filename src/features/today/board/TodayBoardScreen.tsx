@@ -1,0 +1,823 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { RefreshControl, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  Banner,
+  BottomSheet,
+  DayPressable,
+  DayText,
+  GlassCard,
+  Skeleton,
+  SkeletonGroup,
+  StateCard,
+  Toast,
+  daylightHaptics,
+  floatingChromeLayout,
+  useReducedMotion,
+  type DaylightIconName,
+} from '@/design-system/daylight';
+import { useTheme } from '@/design-system/theme';
+import { ShellHeader } from '@/features/app-shell/ShellHeader';
+import { TabScreen } from '@/features/app-shell/TabScreen';
+import { useShellDestination } from '@/features/app-shell/useShellDestination';
+import { shiftDate } from '@/features/plan/calendar';
+import { TodayProgramCard } from '@/features/programs/components/ProgramCards';
+import { useVoiceEntryAction } from '@/features/voice/VoiceEntryButton';
+import { WaterGlasses } from '@/features/water/components/WaterCard';
+import { compliment } from '@/features/water/logic/words';
+import { GLASS_COUNT, GLASS_NUMBERS } from '@/features/water/types';
+import { Action } from '@/features/workout/components/parts';
+import { workoutRoutes } from '@/features/workout/routes';
+import { routes } from '@/navigation';
+import { mapPlanningFailure } from '../failure';
+import { laterChoices, type LaterChoice } from '../laterChoices';
+import { Rise } from '../motion';
+import { usePlanning } from '../PlanningProvider';
+import { friendlyTime } from '../presentation';
+import { minutesInZone } from '../time';
+import type { PlanItem } from '../types';
+import { usePlanAction } from '../usePlanAction';
+import { useReturnFocus } from '../useReturnFocus';
+import { FLIGHT_MS, type SunKind } from './art';
+import { CoachStage } from './components/CoachStage';
+import { FlyingLight, type Flight } from './components/FlyingLight';
+import { MoreRow, MyDayCard, PartRow, TaskRow } from './components/MyDay';
+import {
+  DaySheet,
+  EarlierSheet,
+  LetAllGoSheet,
+  ProposalSheet,
+  ShowSheet,
+  TaskSheet,
+  WhySheet,
+  type ShowChoice,
+} from './components/Sheets';
+import { SunCard, weekday, type SunMode } from './components/SunCard';
+import { useBoard } from './data/useBoard';
+import { useBoardActions, type Result } from './data/useBoardActions';
+import { useParts } from './data/useParts';
+import { coach, type CoachAction } from './logic/coach';
+import { doneInOrder, openInOrder } from './logic/day';
+import { proposalFor, type Move, type Proposal } from './logic/different';
+import { isUnknown } from './logic/sun';
+
+type Sheet =
+  | { kind: 'task'; item: PlanItem }
+  | { kind: 'why' }
+  | { kind: 'proposal'; proposal: Proposal }
+  | { kind: 'earlier' }
+  | { kind: 'letAllGo' }
+  | { kind: 'day'; index: number }
+  | { kind: 'water' }
+  | { kind: 'show' };
+type Note = { id: number; text: string; undo?: () => void; icon: DaylightIconName };
+
+const NOT_NOW_MS = 60 * 60_000;
+/** A long list starts short. Below this many rows everything is shown. */
+const LONG_LIST = 9;
+const SHORT_LIST = 7;
+/** iOS cannot open a page while a sheet is still leaving. */
+const SHEET_LEAVES_MS = 450;
+const NOTE_MS = 6_000;
+
+/**
+ * The new Today: one coach, the day as a sun, and one list. Everything on it is real: a part that
+ * is off, hidden or not built yet is simply not there.
+ */
+export function TodayBoardScreen() {
+  const { colors } = useTheme().daylight;
+  const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+  const router = useRouter();
+  const planning = usePlanning();
+  const { board: confirmed, timezone, offline, now, error, oldDay, refresh } = useBoard();
+  const actions = useBoardActions(confirmed, timezone ?? 'unresolved', offline);
+  const { board } = actions;
+  const parts = useParts(planning.account);
+  const voice = useVoiceEntryAction('today');
+  const openItem = usePlanAction();
+  const openTab = useShellDestination();
+
+  const [mode, setMode] = useState<SunMode>('today');
+  const [all, setAll] = useState(false);
+  const [asleep, setAsleep] = useState<Readonly<Record<string, number>>>({});
+  const [sheet, setSheet] = useState<Sheet>();
+  const [note, setNote] = useState<Note>();
+  const [flight, setFlight] = useState<Flight>();
+  const [arriveIn, setArriveIn] = useState(0);
+  const [pulling, setPulling] = useState(false);
+  const counter = useRef(0);
+  const root = useRef<View>(null);
+  const stage = useRef<View>(null);
+  const chart = useRef<View>(null);
+  const markOrigin = useReturnFocus(stage);
+
+  /* ---------- small helpers ---------- */
+  const say = useCallback((text: string, undo?: () => void, icon: DaylightIconName = 'check') => {
+    counter.current += 1;
+    setNote({ id: counter.current, text, undo, icon });
+  }, []);
+  const warn = useCallback((text: string, undo?: () => void) => say(text, undo, 'alert'), [say]);
+  const close = () => setSheet(undefined);
+  const wait = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(wait.current), []);
+  /** Closes the sheet first, then goes. */
+  const leave = (go: () => void) => {
+    if (!sheet) return go();
+    close();
+    clearTimeout(wait.current);
+    wait.current = setTimeout(go, SHEET_LEAVES_MS);
+  };
+  /** Says how a save ended. `after` only when it really is saved. */
+  const report = (result: Result, after: (item?: PlanItem) => void) => {
+    if (!result) return;
+    if (result.ok) after(result.item);
+    else warn(result.message);
+  };
+  /** The light flies from the finished thing to the sun, when both are on screen. */
+  const fly = (from?: RefObject<View | null>) => {
+    const flies = Boolean(
+      !reduced && mode === 'today' && from?.current && chart.current && root.current,
+    );
+    setArriveIn(flies ? FLIGHT_MS - 120 : 0);
+    if (!flies) return;
+    root.current!.measureInWindow((x0, y0, _w, height) =>
+      from?.current?.measureInWindow((x1, y1, w1, h1) =>
+        chart.current?.measureInWindow((x2, y2, w2, h2) => {
+          const to = { x: x2 - x0 + w2 / 2, y: y2 - y0 + h2 / 2 };
+          if (![x1, y1, to.x, to.y].every(Number.isFinite) || to.y < 0 || to.y > height) return;
+          counter.current += 1;
+          setFlight({
+            id: counter.current,
+            from: { x: x1 - x0 + w1 / 2, y: y1 - y0 + h1 / 2 },
+            to,
+          });
+        }),
+      ),
+    );
+  };
+
+  /* ---------- what a tap does ---------- */
+  const reopen = async (item: PlanItem, priority: boolean) => {
+    setArriveIn(0);
+    report(await actions.reopen(item, priority), () => undefined);
+  };
+  const complete = async (item: PlanItem, from?: RefObject<View | null>) => {
+    if (!offline) fly(from);
+    const result = await actions.complete(item);
+    report(result, (saved) => {
+      daylightHaptics.success();
+      say(`${item.title} is done`, saved ? () => void reopen(saved, item.is_priority) : undefined);
+    });
+  };
+  const move = async (item: PlanItem, choice: LaterChoice) => {
+    if (!choice.change) return leave(() => openItem('plan_item.update', item.id));
+    close();
+    const result = await actions.move(item, choice.change);
+    report(result, (saved) => {
+      const at = choice.change?.start;
+      const time = at ? friendlyTime(at, item.timezone) : '';
+      say(
+        `${item.title} is moved to ${choice.key === 'tomorrow' ? ['tomorrow', time].filter(Boolean).join(', ') : time}`,
+        saved ? () => void putBack(saved, item) : undefined,
+      );
+    });
+  };
+  /** Undo of a move: the date and times it had before. */
+  const putBack = async (saved: PlanItem, before: PlanItem) => {
+    const result = await actions.move(
+      saved,
+      {
+        date: before.scheduled_for_date,
+        start: before.scheduled_start_at,
+        end: before.scheduled_end_at,
+      },
+      before.timezone,
+    );
+    report(result, () => undefined);
+  };
+  const tomorrow = (item: PlanItem) => {
+    const choice = laterChoices(item, new Date()).find((one) => one.key === 'tomorrow');
+    if (choice) void move(item, choice);
+  };
+  const remove = async (item: PlanItem, words: string) => {
+    close();
+    report(await actions.remove(item), () =>
+      say(words, () => void actions.restore(item).then((back) => report(back, () => undefined))),
+    );
+  };
+  const notNow = (id: string) => {
+    setAsleep((map) => ({ ...map, [id]: Date.now() + NOT_NOW_MS }));
+    say('Okay. I ask again in an hour', () => setAsleep((map) => ({ ...map, [id]: 0 })), 'clock');
+  };
+  const drink = (from?: RefObject<View | null>) => {
+    const { water } = parts;
+    const glass = GLASS_NUMBERS.find((one) => !water?.glasses?.has(one));
+    if (!water || !glass || water.toggle(glass) !== 'pour') return;
+    daylightHaptics.lightImpact();
+    const count = water.count + 1;
+    if (count === GLASS_COUNT) fly(from);
+    say(count === GLASS_COUNT ? compliment(count) : `${count} of ${GLASS_COUNT} glasses`, () =>
+      latestWater.current?.toggle(glass),
+    );
+  };
+  const latestWater = useRef(parts.water);
+  latestWater.current = parts.water;
+  const waterProblem = parts.water?.problem;
+  const waterSheetOpen = sheet?.kind === 'water';
+  useEffect(() => {
+    // Inside the sheet the glasses say it themselves.
+    if (!waterProblem || waterSheetOpen || Date.now() - waterProblem.at > 2_000) return;
+    warn(
+      waterProblem.kind === 'offline'
+        ? 'No signal, so the glass is not saved. Try again when you’re connected.'
+        : waterProblem.kind === 'new_day'
+          ? 'It’s a new day. Fresh glasses for you.'
+          : 'The glass didn’t save. Please tap it again.',
+    );
+  }, [waterProblem]);
+
+  /** Changes several tasks one after another, and tells the truth about how many worked. */
+  const changeDay = async (moves: readonly Move[]) => {
+    close();
+    const changed: { saved: PlanItem; before: PlanItem }[] = [];
+    let problem = '';
+    for (const one of moves) {
+      const result = await actions.move(one.item, one);
+      if (result?.ok && result.item) changed.push({ saved: result.item, before: one.item });
+      else if (result && !result.ok) problem = result.message;
+    }
+    const undo = changed.length
+      ? () =>
+          void (async () => {
+            for (const one of changed) await putBack(one.saved, one.before);
+          })()
+      : undefined;
+    if (changed.length === moves.length) say('Your day is changed', undo);
+    else
+      warn(
+        changed.length
+          ? `${changed.length} of ${moves.length} are moved. The others didn’t save.`
+          : problem,
+        undo,
+      );
+  };
+  const letAllGo = async (items: readonly PlanItem[]) => {
+    close();
+    let gone = 0;
+    let problem = '';
+    for (const item of items) {
+      const result = await actions.remove(item);
+      if (result?.ok) gone += 1;
+      else if (result) problem = result.message;
+    }
+    if (gone === items.length) say('All clear');
+    else
+      warn(
+        gone
+          ? `${gone} of ${items.length} are gone. The others didn’t work, please try again.`
+          : problem,
+      );
+  };
+  const refreshAll = async () => {
+    setPulling(true);
+    try {
+      parts.training.refresh();
+      await Promise.all([refresh(), offline ? undefined : parts.refreshWater()]);
+    } finally {
+      setPulling(false);
+    }
+  };
+
+  /* ---------- the facts of this moment ---------- */
+  const can = {
+    create: Boolean(board?.actions.includes('plan_item.create')),
+    update: Boolean(board?.actions.includes('plan_item.update')),
+    complete: Boolean(board?.actions.includes('plan_item.complete')),
+    view: Boolean(board?.actions.includes('plan_item.view')),
+  };
+  const { water, training } = parts;
+  const waterDone = Boolean(water && water.count >= GLASS_COUNT);
+  const done = (board?.completed_count ?? 0) + (waterDone ? 1 : 0) + (training.finished ? 1 : 0);
+  const total = (board?.item_count ?? 0) + (water ? 1 : 0) + (training.finished ? 1 : 0);
+  const days = board ? parts.days(board) : [];
+  const words = board
+    ? coach({
+        now,
+        minutes: minutesInZone(now, board.timezone),
+        items: board.items,
+        water: water && { count: water.count, goal: GLASS_COUNT },
+        training: training.finished ? undefined : training.planned,
+        firstDay: board.earlier_count === 0 && !parts.waterUsed && days.every(isUnknown),
+        canPlanTraining: training.canPlan,
+        waiting: (id) => (asleep[id] ?? 0) > now.getTime(),
+        done,
+        total,
+        can: { ...can, say: voice.available },
+      })
+    : undefined;
+  const open = useMemo(() => (board ? openInOrder(board.items) : []), [board]);
+  const finished = useMemo(() => (board ? doneInOrder(board.items) : []), [board]);
+
+  const act = (action: CoachAction) => {
+    const item = 'id' in action ? board?.items.find((one) => one.id === action.id) : undefined;
+    switch (action.type) {
+      case 'done':
+        return item && void complete(item, stage);
+      case 'notNow':
+        return notNow(action.id);
+      case 'tomorrow':
+        return item && tomorrow(item);
+      case 'drink':
+        return drink(stage);
+      case 'say':
+        return voice.open();
+      case 'write':
+        markOrigin(stage);
+        return openItem('plan_item.create');
+      case 'planTraining':
+        return router.navigate(workoutRoutes.questions);
+      case 'seeTraining':
+        return router.navigate(workoutRoutes.home);
+      case 'seeTomorrow':
+        return openTab({
+          pathname: routes.app.plan,
+          params: {
+            selectedDate: (board && shiftDate(board.local_date, 1)) ?? '',
+            jump: String(Date.now()),
+          },
+        });
+    }
+  };
+
+  /* ---------- the list ---------- */
+  const about = words?.about;
+  const taskRow = (item: PlanItem) => ({
+    key: item.id,
+    node: (
+      <TaskRow
+        key={item.id}
+        item={item}
+        about={item.id === about}
+        tag={
+          item.id === about && words?.label === 'Now'
+            ? 'NOW'
+            : item.is_priority
+              ? 'PRIORITY'
+              : undefined
+        }
+        canFinish={can.complete}
+        onToggle={(one, from) =>
+          one.completed_at ? void reopen(one, false) : void complete(one, from)
+        }
+        onOpen={(one) => setSheet({ kind: 'task', item: one })}
+      />
+    ),
+  });
+  const waterRow = water && {
+    key: 'water',
+    node: (
+      <PartRow
+        key="water"
+        icon="drop"
+        tone="quiet"
+        title="Water"
+        line={water.count ? `${water.count} of ${GLASS_COUNT} glasses` : 'Nothing logged yet'}
+        about={about === 'water'}
+        done={waterDone}
+        progress={waterDone || !water.count ? undefined : water.count / GLASS_COUNT}
+        onPress={() => setSheet({ kind: 'water' })}
+        action={
+          waterDone
+            ? undefined
+            : { icon: 'plus', spoken: 'Add a glass of water', onPress: () => drink() }
+        }
+      />
+    ),
+  };
+  const session = training.finished
+    ? { name: training.finished.name, line: 'Done' }
+    : training.planned;
+  const trainingRow = session && {
+    key: 'training',
+    node: (
+      <PartRow
+        key="training"
+        icon="dumbbell"
+        title={session.name}
+        line={session.line}
+        done={Boolean(training.finished)}
+        onPress={() => router.navigate(workoutRoutes.home)}
+        action={
+          training.finished
+            ? undefined
+            : {
+                label: 'See',
+                spoken: `See ${session.name}`,
+                onPress: () => router.navigate(workoutRoutes.home),
+              }
+        }
+      />
+    ),
+  };
+  const rows = [
+    ...open.filter((item) => item.id === about).map(taskRow),
+    ...(about === 'water' && waterRow ? [waterRow] : []),
+    ...open.filter((item) => item.id !== about).map(taskRow),
+    ...(trainingRow && !training.finished ? [trainingRow] : []),
+    ...(waterRow && about !== 'water' && !waterDone ? [waterRow] : []),
+    ...(waterRow && waterDone ? [waterRow] : []),
+    ...(trainingRow && training.finished ? [trainingRow] : []),
+    ...finished.map(taskRow),
+  ];
+  const shown = all || rows.length < LONG_LIST ? rows : rows.slice(0, SHORT_LIST);
+  const beyond = board ? board.item_count - board.items.length : 0;
+  const broken = [
+    parts.waterFailed && {
+      key: 'Water',
+      icon: 'drop' as const,
+      again: () => void parts.refreshWater(),
+    },
+    training.failed && { key: 'Training', icon: 'dumbbell' as const, again: training.refresh },
+  ].filter((one) => one !== false);
+  const list = rows.length + broken.length + (board?.earlier_count ?? 0) > 0;
+  const showSun =
+    parts.choices.ready && !parts.choices.hideSun && (total > 0 || days.some((d) => !isUnknown(d)));
+  const switches: ShowChoice[] = [
+    {
+      key: 'sun',
+      label: 'Your sun',
+      shown: !parts.choices.hideSun,
+      change: () => parts.choices.change({ hideSun: !parts.choices.hideSun }),
+    },
+    ...(parts.waterSwitch ? [{ key: 'water', label: 'Water', ...parts.waterSwitch }] : []),
+    ...(training.switch ? [{ key: 'training', label: 'Training', ...training.switch }] : []),
+  ];
+  const openPart = (kind: SunKind) => {
+    if (kind === 'water') return setSheet({ kind: 'water' });
+    if (kind === 'training') return router.navigate(workoutRoutes.home);
+    return openTab({
+      pathname: routes.app.plan,
+      params: { selectedDate: board!.local_date, jump: String(Date.now()) },
+    });
+  };
+
+  const failure = error ? mapPlanningFailure(error) : undefined;
+  const chrome = floatingChromeLayout(insets.bottom);
+  const loading = Boolean(timezone) && !failure && !offline && !(board && parts.settled);
+
+  return (
+    <TabScreen
+      headerOrnament
+      testID="today-board"
+      entry="today"
+      canAdd={can.create}
+      refreshControl={
+        <RefreshControl
+          refreshing={pulling}
+          onRefresh={() => void refreshAll()}
+          tintColor={colors.accent}
+        />
+      }
+      overlay={
+        <View
+          ref={root}
+          collapsable={false}
+          pointerEvents="box-none"
+          style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
+        >
+          {flight ? (
+            <FlyingLight key={flight.id} flight={flight} onLanded={() => setFlight(undefined)} />
+          ) : null}
+          {note && !sheet ? (
+            <Toast
+              key={note.id}
+              visible
+              message={note.text}
+              icon={note.icon}
+              actionLabel={note.undo ? 'Undo' : undefined}
+              onAction={() => {
+                note.undo?.();
+                setNote(undefined);
+              }}
+              onDismiss={() => setNote((one) => (one?.id === note.id ? undefined : one))}
+              duration={NOTE_MS}
+              bottom={chrome.actionsBottom + 66}
+            />
+          ) : null}
+        </View>
+      }
+    >
+      <ShellHeader title="Today" glass />
+      {!timezone ? (
+        <StateCard
+          tone="notice"
+          title="Timezone unavailable"
+          body="POS needs your phone’s timezone to know what today is."
+          actionLabel="Try again"
+          onAction={() => void refresh()}
+        />
+      ) : null}
+      {timezone && !board && offline ? (
+        <StateCard
+          tone="notice"
+          icon="wifi"
+          title="No signal"
+          body="Your day hasn’t loaded yet. It comes as soon as you’re connected."
+          actionLabel="Try again"
+          onAction={() => void refresh()}
+        />
+      ) : null}
+      {timezone && !board && !offline && failure ? (
+        <StateCard
+          title="Your day couldn’t load"
+          body="Nothing is lost. Please try again."
+          actionLabel="Try again"
+          onAction={() => void refresh()}
+          referenceText={failure.requestId ? `Support ID: ${failure.requestId}` : undefined}
+        />
+      ) : null}
+      {loading ? <Loading /> : null}
+      {board && !loading ? (
+        <>
+          {offline || failure || oldDay ? (
+            <Banner
+              variant={offline ? 'offline' : 'notice'}
+              message={
+                offline
+                  ? 'No signal. You see your day as it was last loaded.'
+                  : oldDay
+                    ? 'A new day has started. Loading it now.'
+                    : 'Couldn’t get the newest. You see your day as it was.'
+              }
+              detail={`Loaded ${friendlyTime(board.generated_at, board.timezone)}`}
+              actionLabel={offline ? undefined : 'Try again'}
+              onAction={offline ? undefined : () => void refresh()}
+            />
+          ) : null}
+          <Rise index={0}>
+            <CoachStage
+              stageRef={stage}
+              words={words!}
+              onAction={act}
+              onWhy={() => setSheet({ kind: 'why' })}
+            />
+          </Rise>
+          {showSun ? (
+            <Rise index={1}>
+              <SunCard
+                mode={mode}
+                onMode={setMode}
+                days={days}
+                done={done}
+                total={total}
+                arriveIn={arriveIn}
+                chartRef={chart}
+                onPart={openPart}
+                onDay={(index) => setSheet({ kind: 'day', index })}
+              />
+            </Rise>
+          ) : null}
+        </>
+      ) : null}
+      {(board && !loading) || (!board && failure && (rows.length > 0 || broken.length > 0)) ? (
+        <Rise index={2}>
+          <View style={{ gap: 9 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'baseline',
+                justifyContent: 'space-between',
+                paddingHorizontal: 4,
+                marginTop: 4,
+              }}
+            >
+              <DayText variant="heading" accessibilityRole="header">
+                My day
+              </DayText>
+              {total > 0 && !showSun ? (
+                <DayText variant="support" color="textSecondary">
+                  {`${done} of ${total} done`}
+                </DayText>
+              ) : null}
+            </View>
+            {list ? (
+              <MyDayCard>
+                {shown.map((row) => row.node)}
+                {broken.map((one) => (
+                  <PartRow
+                    key={one.key}
+                    icon={one.icon}
+                    tone="quiet"
+                    title={one.key}
+                    line="Could not load. Nothing is lost."
+                    action={{
+                      label: 'Try again',
+                      spoken: `Try again to load ${one.key}`,
+                      onPress: one.again,
+                    }}
+                  />
+                ))}
+                {rows.length > shown.length ? (
+                  <MoreRow
+                    label={`Show ${rows.length - shown.length} more`}
+                    onPress={() => setAll(true)}
+                  />
+                ) : null}
+                {beyond > 0 ? (
+                  <MoreRow label={`${beyond} more in Plan`} onPress={() => openPart('tasks')} />
+                ) : null}
+                {board && board.earlier_count > 0 ? (
+                  <MoreRow
+                    label={`${board.earlier_count} from before`}
+                    onPress={() => setSheet({ kind: 'earlier' })}
+                  />
+                ) : null}
+              </MyDayCard>
+            ) : (
+              <GlassCard radius={24} style={{ padding: 18 }}>
+                <DayText color="textSecondary">
+                  Nothing here yet. It fills up as you plan your day.
+                </DayText>
+              </GlassCard>
+            )}
+          </View>
+        </Rise>
+      ) : null}
+      <TodayProgramCard />
+      {board && !loading ? (
+        <DayPressable
+          accessibilityRole="button"
+          accessibilityLabel="Choose what Today shows"
+          onPress={() => setSheet({ kind: 'show' })}
+          style={({ pressed }) => ({
+            minHeight: 44,
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          <DayText variant="label" color="textSecondary">
+            Choose what Today shows
+          </DayText>
+        </DayPressable>
+      ) : null}
+      <SheetHost sheet={sheet} onClose={close}>
+        {(one) => {
+          switch (one.kind) {
+            case 'task': {
+              const item = board?.items.find((each) => each.id === one.item.id) ?? one.item;
+              return (
+                <TaskSheet
+                  item={item}
+                  now={now}
+                  can={can}
+                  onDone={() => {
+                    close();
+                    void complete(item);
+                  }}
+                  onReopen={() => {
+                    close();
+                    void reopen(item, false);
+                  }}
+                  onLater={(choice) => void move(item, choice)}
+                  onEdit={() => leave(() => openItem('plan_item.update', item.id))}
+                  onRemove={() => void remove(item, `${item.title} is removed`)}
+                  onClose={close}
+                />
+              );
+            }
+            case 'why':
+              return (
+                <WhySheet
+                  why={words?.why ?? ''}
+                  canChange={can.update && open.length > 0}
+                  onDifferent={(kind) =>
+                    board &&
+                    setSheet({
+                      kind: 'proposal',
+                      proposal: proposalFor(kind, board.items, new Date(), board.local_date),
+                    })
+                  }
+                  onClose={close}
+                />
+              );
+            case 'proposal':
+              return (
+                <ProposalSheet
+                  proposal={one.proposal}
+                  onYes={() => void changeDay(one.proposal.moves)}
+                  onClose={close}
+                />
+              );
+            case 'earlier':
+              return (
+                <EarlierSheet
+                  items={board?.earlier ?? []}
+                  total={board?.earlier_count ?? 0}
+                  today={board?.local_date ?? ''}
+                  onToday={async (item) => {
+                    close();
+                    const to = { date: board!.local_date, start: null, end: null };
+                    report(await actions.move(item, to, board!.timezone), (saved) =>
+                      say(
+                        `${item.title} is in your day`,
+                        saved ? () => void putBack(saved, item) : undefined,
+                      ),
+                    );
+                  }}
+                  onLetGo={(item) => void remove(item, `${item.title} is gone. That’s okay`)}
+                  onLetAllGo={() => setSheet({ kind: 'letAllGo' })}
+                  onClose={close}
+                />
+              );
+            case 'letAllGo':
+              return (
+                <LetAllGoSheet
+                  count={board?.earlier.length ?? 0}
+                  onYes={() => void letAllGo(board?.earlier ?? [])}
+                  onBack={() => setSheet({ kind: 'earlier' })}
+                />
+              );
+            case 'day': {
+              const day = days[one.index];
+              return day ? (
+                <DaySheet
+                  day={day}
+                  title={one.index === days.length - 1 ? 'Today' : dayTitle(day.date)}
+                  onClose={close}
+                />
+              ) : null;
+            }
+            case 'water':
+              return water?.water && water.glasses ? (
+                <>
+                  <WaterGlasses
+                    key={water.water.local_date}
+                    water={water.water}
+                    glasses={water.glasses}
+                    count={water.count}
+                    toggle={water.toggle}
+                    problem={water.problem}
+                    onLeave={close}
+                  />
+                  <Action label="Close" onPress={close} />
+                </>
+              ) : null;
+            case 'show':
+              return <ShowSheet choices={switches} onClose={close} />;
+          }
+        }}
+      </SheetHost>
+    </TabScreen>
+  );
+}
+
+const dayTitle = (date: string) =>
+  `${weekday(date, 'long')}, ${new Intl.DateTimeFormat(undefined, {
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T12:00:00Z`))}`;
+
+/** One sheet for everything, so two sheets can never be open at once. It keeps its words while it leaves. */
+function SheetHost({
+  sheet,
+  onClose,
+  children,
+}: {
+  sheet: Sheet | undefined;
+  onClose: () => void;
+  children: (sheet: Sheet) => React.ReactNode;
+}) {
+  const last = useRef(sheet);
+  if (sheet) last.current = sheet;
+  return (
+    <BottomSheet
+      visible={Boolean(sheet)}
+      accessibilityLabel="Today"
+      glass
+      dismissOnBackdrop
+      onRequestClose={onClose}
+    >
+      {last.current ? children(last.current) : null}
+    </BottomSheet>
+  );
+}
+
+function Loading() {
+  return (
+    <View style={{ gap: 14 }}>
+      <SkeletonGroup accessibilityLabel="Loading your day">
+        <Skeleton height={214} radius="coach" />
+      </SkeletonGroup>
+      <SkeletonGroup accessibilityLabel="Loading your sun">
+        <Skeleton height={250} radius="summary" />
+      </SkeletonGroup>
+      <SkeletonGroup accessibilityLabel="Loading your list">
+        <Skeleton height={200} radius="summary" />
+      </SkeletonGroup>
+    </View>
+  );
+}

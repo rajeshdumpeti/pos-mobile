@@ -25,8 +25,8 @@ export type SaveHandlerDeps = {
 };
 
 /**
- * After a CONFIRMED create, update or complete: schedule or replace the item's reminder, or cancel
- * it. Fire and forget: it never throws, and nothing in a save waits for it.
+ * After a CONFIRMED create, update, complete or delete: schedule or replace the item's reminder, or
+ * cancel it. Fire and forget: it never throws, and nothing in a save waits for it.
  */
 export function createSaveHandler(deps: SaveHandlerDeps): (event: SavedItemEvent) => Promise<void> {
   return async (event) => {
@@ -37,9 +37,10 @@ export function createSaveHandler(deps: SaveHandlerDeps): (event: SavedItemEvent
       const zone = deps.zone();
       await deps.records.ready();
       const now = deps.now();
-      const request = zone
-        ? itemReminderRequest(item, { now, zone, record: deps.records.get(item.id) })
-        : null;
+      const request =
+        zone && event.kind !== 'remove'
+          ? itemReminderRequest(item, { now, zone, record: deps.records.get(item.id) })
+          : null;
       if (!deps.current()) return;
       if (request) {
         const result = await deps.engine.upsert(request);
@@ -49,7 +50,11 @@ export function createSaveHandler(deps: SaveHandlerDeps): (event: SavedItemEvent
       } else {
         await deps.engine.cancel(ITEM_REMINDER_TYPE.id, item.id);
       }
-      if (event.kind !== 'complete' && deps.current() && hasFutureStart(item, now)) {
+      if (
+        !['complete', 'remove'].includes(event.kind) &&
+        deps.current() &&
+        hasFutureStart(item, now)
+      ) {
         deps.onFutureStartSaved();
       }
     } catch {

@@ -39,7 +39,16 @@ export function useWater() {
   }, [query.error]);
   /** The server's own switch is off: show nothing about Water. */
   const off = codeOf(query.error) === 'water_not_enabled';
-  return { water: off ? undefined : query.data, off, offline, planning, zone };
+  return {
+    water: off ? undefined : query.data,
+    off,
+    offline,
+    planning,
+    zone,
+    loading: query.isPending && query.fetchStatus === 'fetching',
+    failed: Boolean(query.error) && !off,
+    refresh: () => query.refetch(),
+  };
 }
 
 export type WaterProblem = 'offline' | 'not_saved' | 'new_day';
@@ -49,7 +58,7 @@ export type WaterProblem = 'offline' | 'not_saved' | 'new_day';
  * into one save. If a save fails, the glasses go back to what the server last confirmed.
  */
 export function useWaterDay() {
-  const { water, offline, planning, zone } = useWater();
+  const { water, offline, planning, zone, loading, failed, refresh } = useWater();
   const client = useQueryClient();
   const [pending, setPending] = useState<{ date: string; glasses: Glasses }>();
   const [problem, setProblem] = useState<{ kind: WaterProblem; at: number }>();
@@ -120,7 +129,17 @@ export function useWaterDay() {
   const confirmed = water?.filled_glasses;
   const glasses: Glasses | undefined =
     pending?.glasses ?? (confirmed ? new Set(confirmed) : undefined);
-  return { water, glasses, count: glasses?.size ?? 0, toggle, problem, total: GLASS_COUNT };
+  return {
+    water,
+    glasses,
+    count: glasses?.size ?? 0,
+    toggle,
+    problem,
+    total: GLASS_COUNT,
+    loading,
+    failed,
+    refresh,
+  };
 }
 
 /** Reads again when POS comes back to the front, the day changes or the timezone changes. */
