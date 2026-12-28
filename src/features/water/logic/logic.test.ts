@@ -1,3 +1,5 @@
+import { createDefaultSettingsReader, createReminderEngine } from '@/lib/reminders';
+import { evaluatePosTiming } from '@/lib/reminders/policy';
 import { WATER_REMINDER_TYPE, waterReminderRange, waterReminders } from './reminders';
 import { compliment, glassesDue, historyLine, waterLine } from './words';
 
@@ -56,6 +58,41 @@ describe('reminders', () => {
     for (const { trigger } of waterReminders({ local_date: '2027-01-18', count: 0 }, ZONE, now)) {
       const instant = trigger.kind === 'at' ? trigger.instant : '';
       expect(instant > range.from && instant < range.to).toBe(true);
+    }
+  });
+
+  it('is really planned by the real engine', async () => {
+    const schedule = jest.fn(async () => ({ ok: true as const }));
+    const engine = createReminderEngine({
+      types: [WATER_REMINDER_TYPE],
+      getAccountId: () => 'a',
+      now: () => now,
+      adapters: {
+        local: {
+          schedule,
+          cancel: async () => ({ ok: true }),
+          listPending: async () => ({ ok: true, items: [] }),
+        },
+      },
+      checkPermission: async () => true,
+      settings: createDefaultSettingsReader(),
+    });
+    const wanted = waterReminders({ local_date: '2027-01-18', count: 0 }, ZONE, now);
+    expect(
+      await engine.reconcile(WATER_REMINDER_TYPE.id, waterReminderRange(now), wanted),
+    ).toMatchObject({ ok: true, counts: { scheduled: 6 } });
+    expect(schedule).toHaveBeenCalledTimes(6);
+  });
+
+  it('never rings at night and never more than three times a day', () => {
+    const days = new Map<string, number>();
+    for (const { entityId } of waterReminders({ local_date: '2027-01-18', count: 0 }, ZONE, now)) {
+      const [day, hour] = entityId.split('.') as [string, string];
+      const sentToday = days.get(day) ?? 0;
+      expect(evaluatePosTiming({ localHour: Number(hour), localMinute: 0, sentToday })).toEqual({
+        allowed: true,
+      });
+      days.set(day, sentToday + 1);
     }
   });
 
