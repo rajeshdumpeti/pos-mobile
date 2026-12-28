@@ -43,6 +43,10 @@ Type `water.nudge`, at 11 AM, 2 PM and 5 PM, today and tomorrow only. One is pla
 glasses so far would be behind at that time, and every glass plans them again. None after 5 PM,
 none after 8 glasses. POS asks once, after the first glass; it never turns them on by itself.
 
+The type is user-timed: the person turns it on, and the times are fixed. The reminder engine refuses
+POS-timed types, so `logic.test.ts` sends the reminders through the real engine, and checks that they
+stay inside its rule for quiet hours and at most three a day.
+
 ## Motion
 
 The drop floats only while Today is open. With Reduce Motion nothing flies or pours: the glass is
