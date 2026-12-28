@@ -33,6 +33,9 @@ function setup() {
   clients.push(client);
   const service: jest.Mocked<PlanningService> = {
     selectedDate: jest.fn(),
+    board: jest.fn(),
+    reopen: jest.fn(),
+    remove: jest.fn(),
     today: jest.fn().mockResolvedValue(todayFixture()),
     get: jest.fn().mockResolvedValue(itemFixture()),
     create: jest.fn().mockResolvedValue(itemFixture()),

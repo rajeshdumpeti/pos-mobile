@@ -4,7 +4,7 @@ import { useReducedMotion } from '@/design-system/daylight/motion';
 import { useTheme } from '@/design-system/theme';
 import { historyLine } from '../logic/words';
 import { GLASS_COUNT, type Water } from '../types';
-import { WaterReminderSwitch } from './WaterSwitches';
+import { WaterReminderSwitch, type BeforeAsking } from './WaterSwitches';
 import { WaterGlass } from './WaterGlass';
 
 const weekday = (date: string, style: 'short' | 'long') =>
@@ -17,10 +17,12 @@ export function HistorySheet({
   visible,
   days,
   onClose,
+  beforeAsking,
 }: {
   visible: boolean;
   days: Water['days'];
   onClose: () => void;
+  beforeAsking?: BeforeAsking;
 }) {
   const { colors } = useTheme().daylight;
   const reduced = useReducedMotion();
@@ -84,7 +86,7 @@ export function HistorySheet({
       <View style={{ borderRadius: 18, padding: 14, backgroundColor: colors.duskSoft }}>
         <DayText variant="label">{historyLine(counts)}</DayText>
       </View>
-      <WaterReminderSwitch />
+      <WaterReminderSwitch beforeAsking={beforeAsking} />
     </BottomSheet>
   );
 }

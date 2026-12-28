@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ApiError } from '@/api';
-import type { TodayResource, PlanItem } from './types';
+import type { TodayBoard, TodayResource, PlanItem } from './types';
 import { isTimeZone } from './time';
 const date = z.iso.date();
 const instant = z.iso.datetime({ offset: true });
@@ -176,3 +176,39 @@ function validate<T>(schema: z.ZodType<T>, value: unknown): T {
 }
 export const requireToday = (value: unknown): TodayResource => validate(todaySchema, value);
 export const requirePlanItem = (value: unknown): PlanItem => validate(planItemSchema, value);
+
+const boardSchema: z.ZodType<TodayBoard> = z
+  .strictObject({
+    contract_version: z.literal('1.0'),
+    generated_at: instant,
+    timezone: zone,
+    local_date: date,
+    items: z.array(planItemSchema).max(100),
+    item_count: count,
+    completed_count: count,
+    days: z
+      .array(z.strictObject({ local_date: date, item_count: count, completed_count: count }))
+      .length(7),
+    earlier: z.array(planItemSchema).max(20),
+    earlier_count: count,
+    actions: z.array(action).max(4),
+  })
+  .superRefine((board, ctx) => {
+    if (
+      board.days.at(-1)?.local_date !== board.local_date ||
+      board.days.some((day) => day.completed_count > day.item_count) ||
+      board.completed_count > board.item_count ||
+      board.item_count < board.items.length ||
+      board.earlier_count < board.earlier.length ||
+      board.items.some((item) => item.scheduled_for_date !== board.local_date) ||
+      board.earlier.some((item) => item.completed_at || item.scheduled_for_date >= board.local_date)
+    )
+      ctx.addIssue({ code: 'custom', message: 'Invalid board facts' });
+  });
+/** Today's tasks, checked before anything is shown. The answer must be for the zone we asked for. */
+export function requireTodayBoard(value: unknown, timezone: string): TodayBoard {
+  const result = boardSchema.safeParse(value);
+  if (!result.success || result.data.timezone !== timezone)
+    throw new ApiError('invalidResponse', 'The Today response was invalid.');
+  return result.data;
+}

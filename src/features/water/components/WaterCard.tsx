@@ -20,7 +20,12 @@ import { useDropShow, type Act } from '../logic/useDropShow';
 import { compliment, waterLine } from '../logic/words';
 import { GLASS_COUNT, type Glasses, type Water } from '../types';
 import { HistorySheet } from './HistorySheet';
-import { RemindersBlocked, useWaterReminderChoice } from './WaterSwitches';
+import {
+  RemindersBlocked,
+  sheetGone,
+  useWaterReminderChoice,
+  type BeforeAsking,
+} from './WaterSwitches';
 import { WaterScene } from './WaterScene';
 
 const problems: Record<WaterProblem, string> = {
@@ -45,18 +50,24 @@ function Gate() {
   const day = useWaterDay();
   if (!ready || hidden || !day.water || !day.glasses) return null;
   // A new day starts a new card, so yesterday's show never runs into it.
-  return <Card key={day.water.local_date} {...day} water={day.water} glasses={day.glasses} />;
+  return (
+    <WaterGlasses key={day.water.local_date} {...day} water={day.water} glasses={day.glasses} />
+  );
 }
 
-function Card({
+/** The glasses with the drop. Also used by the new Today, inside a sheet. */
+export function WaterGlasses({
   water,
   glasses,
   count,
   toggle,
   problem,
-}: Omit<ReturnType<typeof useWaterDay>, 'water' | 'glasses'> & {
+  onLeave,
+}: Pick<ReturnType<typeof useWaterDay>, 'count' | 'toggle' | 'problem'> & {
   water: Water;
   glasses: Glasses;
+  /** Set when this is inside a sheet: closes that sheet before another page opens. */
+  onLeave?: () => void;
 }) {
   const reduced = useReducedMotion();
   const [focused, setFocused] = useState(false);
@@ -115,6 +126,11 @@ function Card({
       visible={history}
       days={liveDays(water, count)}
       onClose={() => setHistory(false)}
+      beforeAsking={() => {
+        setHistory(false);
+        onLeave?.();
+        return sheetGone();
+      }}
     />
   );
   if (finished && !open)
@@ -174,7 +190,16 @@ function Card({
         floating={focused && !history}
         onTap={tap}
       />
-      <ReminderQuestion ready={count > 0 && show.pose === 'idle'} />
+      <ReminderQuestion
+        ready={count > 0 && show.pose === 'idle'}
+        beforeAsking={
+          onLeave &&
+          (() => {
+            onLeave();
+            return sheetGone();
+          })
+        }
+      />
       {sheet}
     </GlassCard>
   );
@@ -253,8 +278,14 @@ function DoneLine({ onPress }: { onPress: () => void }) {
 }
 
 /** Asked once, after the first glass. Whatever the answer, it never asks again. */
-function ReminderQuestion({ ready }: { ready: boolean }) {
-  const { reminders, blocked, choose } = useWaterReminderChoice();
+function ReminderQuestion({
+  ready,
+  beforeAsking,
+}: {
+  ready: boolean;
+  beforeAsking?: BeforeAsking;
+}) {
+  const { reminders, blocked, choose } = useWaterReminderChoice(beforeAsking);
   if (!isRemindersBuildEnabled()) return null;
   if (blocked) return <RemindersBlocked />;
   if (reminders !== 'ask' || !ready) return null;

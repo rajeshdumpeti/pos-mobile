@@ -1,6 +1,6 @@
 import type { EntrySource, HttpRequest } from '@/api/client';
-import type { CreatePlanItem, UpdatePlanItem } from './types';
-import { requireToday, requirePlanItem } from './validation';
+import type { CreatePlanItem, PlanItem, ReopenPlanItem, UpdatePlanItem } from './types';
+import { requireToday, requireTodayBoard, requirePlanItem } from './validation';
 import { requirePlanDate } from '@/features/plan/validation';
 import { ApiError } from '@/api';
 type Request = <R, B = never>(input: HttpRequest<B>) => Promise<R>;
@@ -40,6 +40,18 @@ export function createPlanningService(request: Request) {
           signal,
           expectedStatuses: [200],
         }),
+      ),
+    board: async (credential: string, timezone: string, signal?: AbortSignal) =>
+      requireTodayBoard(
+        await request<unknown>({
+          path: '/api/v1/today/board',
+          method: 'GET',
+          query: { timezone },
+          credential,
+          signal,
+          expectedStatuses: [200],
+        }),
+        timezone,
       ),
     get: async (credential: string, id: string, signal?: AbortSignal) =>
       requirePlanItem(
@@ -89,6 +101,27 @@ export function createPlanningService(request: Request) {
           expectedStatuses: [200],
         }),
       ),
+    /** Undo a completion. Completing clears the priority, so the caller says what it was. */
+    reopen: async (credential: string, id: string, body: ReopenPlanItem) =>
+      requirePlanItem(
+        await request<unknown, ReopenPlanItem>({
+          path: itemPath(id) + '/reopen',
+          method: 'POST',
+          credential,
+          body,
+          expectedStatuses: [200],
+        }),
+      ),
+    /** Deletes for good. The item is passed whole, so its waiting reminder can be cancelled. */
+    remove: async (credential: string, item: PlanItem): Promise<void> => {
+      await request<unknown>({
+        path: itemPath(item.id),
+        method: 'DELETE',
+        query: { expected_version: item.version },
+        credential,
+        expectedStatuses: [204],
+      });
+    },
   };
 }
 export type PlanningService = ReturnType<typeof createPlanningService>;

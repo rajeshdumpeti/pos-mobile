@@ -47,6 +47,15 @@ function setup(over: { current?: () => boolean; engine?: ReminderEngine } = {}) 
 }
 
 describe('save handler', () => {
+  it('cancels the reminder of a deleted item and never asks for permission', async () => {
+    const { engine, handle, onFutureStartSaved } = setup();
+    const i = item(60);
+    await handle(ev('remove', i));
+    expect(engine.cancel).toHaveBeenCalledWith('plan.item_starting_soon', i.id);
+    expect(engine.upsert).not.toHaveBeenCalled();
+    expect(onFutureStartSaved).not.toHaveBeenCalled();
+  });
+
   it('schedules the reminder after a confirmed create and remembers the alert', async () => {
     const { engine, book, handle, onFutureStartSaved, noteSave } = setup();
     const i = item(60);

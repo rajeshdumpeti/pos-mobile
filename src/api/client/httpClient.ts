@@ -18,7 +18,7 @@ export type HttpRequest<TBody = never> = {
     limit?: number;
     cursor?: string;
     source?: 'all' | 'today' | 'plan';
-    /** Only for deleting the workout plan: DELETE carries no body. */
+    /** Only for deleting a plan item or the workout plan: DELETE carries no body. */
     expected_version?: number;
   }>;
   signal?: AbortSignal;
@@ -27,7 +27,9 @@ export type HttpRequest<TBody = never> = {
 type FetchLike = typeof fetch;
 const requestIdPattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const allowedPath =
-  /^\/(?:api\/v1\/(?:auth|onboarding)(?:\/|$)|api\/v1\/account\/timezone$|api\/v1\/notifications(?:\/unread-count|\/read-all|\/[0-9a-f-]{36}\/read)?$|api\/v1\/today$|api\/v1\/features$|api\/v1\/plan$|api\/v1\/plan\/items(?:\/[0-9a-f-]{36}(?:\/complete)?)?$|api\/v1\/water(?:\/days\/\d{4}-\d{2}-\d{2})?$|api\/v1\/workout(?:\/plan)?$|api\/v1\/programs(?:\/[0-9a-f-]{36}(?:\/(?:pause|resume|end)|\/days\/\d{4}-\d{2}-\d{2}|\/weeks\/\d{1,2})?)?$|health$)/i;
+  /^\/(?:api\/v1\/(?:auth|onboarding)(?:\/|$)|api\/v1\/account\/timezone$|api\/v1\/notifications(?:\/unread-count|\/read-all|\/[0-9a-f-]{36}\/read)?$|api\/v1\/today(?:\/board)?$|api\/v1\/features$|api\/v1\/plan$|api\/v1\/plan\/items(?:\/[0-9a-f-]{36}(?:\/(?:complete|reopen))?)?$|api\/v1\/water(?:\/days\/\d{4}-\d{2}-\d{2})?$|api\/v1\/workout(?:\/plan)?$|api\/v1\/programs(?:\/[0-9a-f-]{36}(?:\/(?:pause|resume|end)|\/days\/\d{4}-\d{2}-\d{2}|\/weeks\/\d{1,2})?)?$|health$)/i;
+/** One plan item, deleted by its version. */
+const deletablePath = /^\/api\/v1\/plan\/items\/[0-9a-f-]{36}$/i;
 function authorization(credential?: string) {
   if (credential === undefined) return undefined;
   if (!credential || /[\r\n\s]/.test(credential))
@@ -136,6 +138,7 @@ export function createHttpClient({
       const water = input.path === '/api/v1/water';
       const workout = input.path === '/api/v1/workout';
       const workoutPlan = input.path === '/api/v1/workout/plan' && input.method === 'DELETE';
+      const itemDelete = input.method === 'DELETE' && deletablePath.test(input.path);
       if (
         (!plan &&
           !inbox &&
@@ -144,8 +147,10 @@ export function createHttpClient({
           !water &&
           !workout &&
           !workoutPlan &&
+          !itemDelete &&
+          input.path !== '/api/v1/today/board' &&
           input.path !== '/api/v1/today') ||
-        (input.method !== 'GET' && !workoutPlan) ||
+        (input.method !== 'GET' && !workoutPlan && !itemDelete) ||
         Object.keys(q).some(
           (key) =>
             !(
@@ -155,16 +160,21 @@ export function createHttpClient({
                   ? ['timezone', 'source', 'limit', 'cursor']
                   : count
                     ? ['source']
-                    : workoutPlan
-                      ? ['timezone', 'expected_version']
-                      : ['timezone']
+                    : itemDelete
+                      ? ['expected_version']
+                      : workoutPlan
+                        ? ['timezone', 'expected_version']
+                        : ['timezone']
             ).includes(key),
         ) ||
-        (!count && (typeof q.timezone !== 'string' || !q.timezone || q.timezone.length > 128)) ||
+        (!count &&
+          !itemDelete &&
+          (typeof q.timezone !== 'string' || !q.timezone || q.timezone.length > 128)) ||
         (q.source !== undefined && !['all', 'today', 'plan'].includes(q.source)) ||
         (plan &&
           (typeof q.selected_date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(q.selected_date))) ||
-        (workoutPlan && (!Number.isInteger(q.expected_version) || q.expected_version! < 1)) ||
+        ((workoutPlan || itemDelete) &&
+          (!Number.isInteger(q.expected_version) || q.expected_version! < 1)) ||
         (q.limit !== undefined && (!Number.isInteger(q.limit) || q.limit < 1 || q.limit > 100)) ||
         (q.cursor !== undefined &&
           (typeof q.cursor !== 'string' || !q.cursor || q.cursor.length > 1024))

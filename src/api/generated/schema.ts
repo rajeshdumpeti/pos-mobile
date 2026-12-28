@@ -347,7 +347,11 @@ export interface paths {
     get: operations['get_plan_item'];
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Delete one item for good
+     * @description There is no undo, so the app asks first. A repeated delete answers 404. Waiting reminders are cancelled; messages already in the inbox stay.
+     */
+    delete: operations['remove_plan_item'];
     options?: never;
     head?: never;
     /** Update */
@@ -829,6 +833,46 @@ export interface paths {
     post?: never;
     /** Go back to the coach's next target */
     delete: operations['delete_workout_next_target'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/plan/items/{plan_item_id}/reopen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Undo a completion
+     * @description Safe to repeat: an item that is already open is returned unchanged. A reminder is planned again when the start is still ahead.
+     */
+    post: operations['reopen_plan_item'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/today/board': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Today's list, the last 7 days and what is still open from before
+     * @description Read-only and never cached. Facts only: the app decides the words and the next step. The day follows the requested timezone.
+     */
+    get: operations['get_today_board'];
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -3059,6 +3103,75 @@ export interface components {
       /** Distance Meters */
       distance_meters?: number | null;
     };
+    /** ReopenPlanItemRequest */
+    ReopenPlanItemRequest: {
+      /** Expected Version */
+      expected_version: number;
+      /**
+       * Is Priority
+       * @description Whether the item was a priority before it was completed.
+       * @default false
+       */
+      is_priority: boolean;
+    };
+    /** TodayBoardDayResponse */
+    TodayBoardDayResponse: {
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /** Item Count */
+      item_count: number;
+      /** Completed Count */
+      completed_count: number;
+    };
+    /** TodayBoardResponse */
+    TodayBoardResponse: {
+      /**
+       * Contract Version
+       * @constant
+       */
+      contract_version: '1.0';
+      /**
+       * Generated At
+       * Format: date-time
+       */
+      generated_at: string;
+      /** Timezone */
+      timezone: string;
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /**
+       * Items
+       * @description Today's items in Plan's order: timed, untimed, completed. At most 100.
+       */
+      items: components['schemas']['PlanItemResponse'][];
+      /**
+       * Item Count
+       * @description All of today's items, listed or not.
+       */
+      item_count: number;
+      /** Completed Count */
+      completed_count: number;
+      /**
+       * Days
+       * @description The last 7 days, oldest first, today last. Counts show how each day looks now. A day with no items has nothing to say, which is not a failure.
+       */
+      days: components['schemas']['TodayBoardDayResponse'][];
+      /**
+       * Earlier
+       * @description Unfinished items of earlier days, newest first. At most 20.
+       */
+      earlier: components['schemas']['PlanItemResponse'][];
+      /** Earlier Count */
+      earlier_count: number;
+      /** Actions */
+      actions: components['schemas']['ActionIdentifier'][];
+    };
   };
   responses: never;
   parameters: never;
@@ -5255,6 +5368,139 @@ export interface operations {
         content: {
           'application/json': components['schemas']['PlanItemResponse'];
         };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  remove_plan_item: {
+    parameters: {
+      query: {
+        expected_version: number;
+      };
+      header?: never;
+      path: {
+        plan_item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authoritative planning response */
+      204: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Authentication is required or invalid. */
       401: {
@@ -8689,6 +8935,246 @@ export interface operations {
         headers: {
           /** @description Request identifier for support and diagnostics. */
           'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  reopen_plan_item: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        plan_item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReopenPlanItemRequest'];
+      };
+    };
+    responses: {
+      /** @description Authoritative planning response */
+      200: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlanItemResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  get_today_board: {
+    parameters: {
+      query: {
+        timezone: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Authoritative planning response */
+      200: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TodayBoardResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Validated caller correlation ID or generated server ID */
+          'X-Request-ID'?: string;
+          /** @description Sensitive responses are not stored */
+          'Cache-Control'?: 'no-store';
+          /** @description Legacy cache prevention */
+          Pragma?: 'no-cache';
           [name: string]: unknown;
         };
         content: {
