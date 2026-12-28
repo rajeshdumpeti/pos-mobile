@@ -9,6 +9,7 @@ import { getAppReminderEngine } from '@/features/reminders/appEngine';
 import { usePlanning } from '@/features/today/PlanningProvider';
 import { resolveTimeZone } from '@/features/today/time';
 import { TrainingState, type TrainingContext } from './TrainingContext';
+import { TrainingReminders, setTrainingReminders } from './TrainingReminders';
 import { mapDeletingFailure, mapSendingFailure } from './data/failure';
 import { nothingOnPhone, phoneStore, type OnPhone } from './data/phoneStore';
 import { workoutService } from './data/service';
@@ -45,7 +46,9 @@ export function TrainingProvider({ children }: { children: ReactNode }) {
 /** Takes back what an earlier build may have left waiting. */
 function TrainingOff() {
   useEffect(() => {
-    if (isRemindersBuildEnabled()) void ring(null, false);
+    if (!isRemindersBuildEnabled()) return;
+    void ring(null, false);
+    void setTrainingReminders(null);
   }, []);
   return null;
 }
@@ -361,5 +364,10 @@ function TrainingOn({ children }: { children: ReactNode }) {
       },
     };
   }, [before, phoneFull, put, ready, refresh, restSeconds, send, sending, store, training, unsent]);
-  return <TrainingState.Provider value={value}>{children}</TrainingState.Provider>;
+  return (
+    <TrainingState.Provider value={value}>
+      <TrainingReminders />
+      {children}
+    </TrainingState.Provider>
+  );
 }

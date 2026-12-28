@@ -109,3 +109,27 @@ export function RestDay({ date, rest }: { date: string; rest?: RestNote }) {
     </GlassCard>
   );
 }
+
+/** The same question from the coach on Today, as the content of its sheet. */
+export function FeelSheet({
+  onPick,
+  onClose,
+}: {
+  onPick: (feeling: RestFeeling) => void;
+  onClose: () => void;
+}) {
+  return (
+    <>
+      <DayText variant="cardTitle" accessibilityRole="header">
+        How does your body feel?
+      </DayText>
+      <DayText color="textSecondary">
+        When you are very sore, I remind you to go lighter. Only you can see it.
+      </DayText>
+      {feelings.map(({ key, label }) => (
+        <Action key={key} label={label} onPress={() => onPick(key)} />
+      ))}
+      <Action label="Close" onPress={onClose} />
+    </>
+  );
+}

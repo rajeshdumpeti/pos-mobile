@@ -11,6 +11,7 @@ export function DaySheet({
   date,
   schedule,
   onClose,
+  onKeep,
   onChanged,
 }: {
   open: boolean;
@@ -18,6 +19,8 @@ export function DaySheet({
   date: string;
   schedule: Schedule;
   onClose: () => void;
+  /** The person decided to leave it as it is. */
+  onKeep?: () => void;
   onChanged: (option: DayOption, before: Schedule) => void;
 }) {
   const { run, busy, failure, clearFailure } = usePlanActions();
@@ -61,7 +64,13 @@ export function DaySheet({
           />
         ))}
       </RowCard>
-      <Action label={missed ? 'Decide later' : 'Keep it today'} onPress={close} />
+      <Action
+        label={missed ? 'Decide later' : 'Keep it today'}
+        onPress={() => {
+          close();
+          onKeep?.();
+        }}
+      />
     </BottomSheet>
   );
 }

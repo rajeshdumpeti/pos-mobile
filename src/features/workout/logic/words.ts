@@ -8,8 +8,8 @@ import type {
 } from '../types';
 import type { NextStep } from './coach';
 import { nextStep } from './coach';
-import { addDays, dayName, listWords, weekdayName } from './dates';
-import { restNoteOn } from './days';
+import { dayName, listWords, weekdayName } from './dates';
+import { isSore } from './days';
 import { aboutMinutes, type ExerciseDraft } from './draft';
 import type { Schedule } from './schedule';
 import { counts, type Training } from './training';
@@ -89,9 +89,7 @@ export function todayCoach(
     const steps = session.exercises.map((item) => nextStep(item, overview, today, unit));
     const up = steps.filter((step) => step.goesUp).length;
     const known = steps.some((step) => step.last);
-    const sore = [today, addDays(today, -1)].some(
-      (date) => restNoteOn(overview, date)?.feeling === 'very_sore',
-    );
+    const sore = isSore(overview, today);
     return {
       label: 'Today',
       headline: session.name,

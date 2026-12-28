@@ -32,7 +32,13 @@ import { WaterGlasses } from '@/features/water/components/WaterCard';
 import { compliment } from '@/features/water/logic/words';
 import { GLASS_COUNT, GLASS_NUMBERS } from '@/features/water/types';
 import { Action } from '@/features/workout/components/parts';
+import { DaySheet as TrainingDaySheet } from '@/features/workout/components/DaySheet';
+import { FeelSheet } from '@/features/workout/components/RestDay';
+import { useDayChoices } from '@/features/workout/data/useDayChoices';
+import { useStart } from '@/features/workout/data/useStart';
+import { usePlanActions } from '@/features/workout/data/useWorkout';
 import { goingLine } from '@/features/workout/logic/words';
+import type { DayChange, RestFeeling } from '@/features/workout/types';
 import { useTraining } from '@/features/workout/TrainingContext';
 import { workoutRoutes } from '@/features/workout/routes';
 import { routes } from '@/navigation';
@@ -76,10 +82,13 @@ type Sheet =
   | { kind: 'letAllGo' }
   | { kind: 'day'; index: number }
   | { kind: 'water' }
+  | { kind: 'feel' }
   | { kind: 'show' };
 type Note = { id: number; text: string; undo?: () => void; icon: DaylightIconName };
 
 const NOT_NOW_MS = 60 * 60_000;
+/** A question about training is asked once a day. */
+const TOMORROW_MS = 20 * 60 * 60_000;
 /** A long list starts short. Below this many rows everything is shown. */
 const LONG_LIST = 9;
 const SHORT_LIST = 7;
@@ -117,6 +126,8 @@ export function TodayBoardScreen() {
   const [flight, setFlight] = useState<Flight>();
   const [arriveIn, setArriveIn] = useState(0);
   const [pulling, setPulling] = useState(false);
+  /** The day whose workout gets another place. It stays while the sheet leaves. */
+  const [otherDay, setOtherDay] = useState<{ date: string; open: boolean }>();
   const counter = useRef(0);
   const root = useRef<View>(null);
   const stage = useRef<View>(null);
@@ -218,8 +229,37 @@ export function TodayBoardScreen() {
     );
   };
   const notNow = (id: string) => {
-    setAsleep((map) => ({ ...map, [id]: Date.now() + NOT_NOW_MS }));
-    say('Okay. I ask again in an hour', () => setAsleep((map) => ({ ...map, [id]: 0 })), 'clock');
+    const once = id === 'missed' || id === 'rest';
+    setAsleep((map) => ({ ...map, [id]: Date.now() + (once ? TOMORROW_MS : NOT_NOW_MS) }));
+    say(
+      once ? 'Okay. I won’t ask again today' : 'Okay. I ask again in an hour',
+      () => setAsleep((map) => ({ ...map, [id]: 0 })),
+      'clock',
+    );
+  };
+
+  /* ---------- training ---------- */
+  const startTraining = useStart();
+  const undoDays = useRef<(changes: DayChange[]) => void>(undefined);
+  const dayChoices = useDayChoices(({ text, changes }) =>
+    say(text, () => undoDays.current?.(changes)),
+  );
+  undoDays.current = (changes) => void dayChoices.undo(changes);
+  const restDay = usePlanActions();
+  const trainingProblem = dayChoices.failure ?? restDay.failure;
+  useEffect(() => {
+    if (trainingProblem) warn(trainingProblem.message);
+  }, [trainingProblem, warn]);
+  const feel = async (feeling: RestFeeling | null) => {
+    if (!parts.training.schedule) return;
+    const { today: date } = parts.training.schedule;
+    close();
+    const rest = { local_date: date, feeling, note: parts.training.restNote(date) };
+    if ((await restDay.run({ type: 'rest', rest })) && feeling)
+      say(
+        feeling === 'very_sore' ? 'Noted. Take it easy next time' : 'Noted. Thank you',
+        () => void feel(null),
+      );
   };
   const drink = (from?: RefObject<View | null>) => {
     const { water } = parts;
@@ -318,7 +358,8 @@ export function TodayBoardScreen() {
         minutes: minutesInZone(now, board.timezone),
         items: board.items,
         water: water && { count: water.count, goal: GLASS_COUNT },
-        training: training.finished ? undefined : training.planned,
+        training: training.today,
+        trainingAt: training.at,
         firstDay: board.earlier_count === 0 && !parts.waterUsed && days.every(isUnknown),
         canPlanTraining: training.canPlan,
         waiting: (id) => (asleep[id] ?? 0) > now.getTime(),
@@ -350,6 +391,18 @@ export function TodayBoardScreen() {
         return router.navigate(workoutRoutes.questions);
       case 'seeTraining':
         return router.navigate(workoutRoutes.home);
+      case 'startTraining':
+        return startTraining(training.schedule?.sessionOn(training.schedule.today));
+      case 'goOnTraining':
+        return router.navigate(workoutRoutes.training);
+      case 'trainMissed':
+        return dayChoices.busy ? undefined : void dayChoices.doToday(action.date);
+      case 'trainOtherDay':
+        return setOtherDay({ date: action.date, open: true });
+      case 'seeWorkout':
+        return router.navigate({ pathname: workoutRoutes.details, params: { id: action.id } });
+      case 'feel':
+        return setSheet({ kind: 'feel' });
       case 'seeTomorrow':
         return openTab({
           pathname: routes.app.plan,
@@ -421,6 +474,7 @@ export function TodayBoardScreen() {
         icon="dumbbell"
         title={going.name}
         line={goingLine(going)}
+        about={about === 'going'}
         onPress={() => router.navigate(workoutRoutes.training)}
         action={{
           label: 'Go on',
@@ -439,6 +493,7 @@ export function TodayBoardScreen() {
         title={session.name}
         line={session.line}
         done={Boolean(training.finished)}
+        about={about === 'training'}
         onPress={() => router.navigate(workoutRoutes.home)}
         action={
           training.finished
@@ -457,8 +512,9 @@ export function TodayBoardScreen() {
     ...(focusOn ? [{ key: 'focus', node: <FocusNowRow key="focus" /> }] : []),
     ...open.filter((item) => item.id === about).map(taskRow),
     ...(about === 'water' && waterRow ? [waterRow] : []),
+    ...(about === 'training' && trainingRow ? [trainingRow] : []),
     ...open.filter((item) => item.id !== about).map(taskRow),
-    ...(trainingRow && !training.finished && !going ? [trainingRow] : []),
+    ...(trainingRow && !training.finished && !going && about !== 'training' ? [trainingRow] : []),
     ...(waterRow && about !== 'water' && !waterDone ? [waterRow] : []),
     ...(waterRow && waterDone ? [waterRow] : []),
     ...(trainingRow && training.finished ? [trainingRow] : []),
@@ -696,6 +752,18 @@ export function TodayBoardScreen() {
           </DayText>
         </DayPressable>
       ) : null}
+      {training.schedule ? (
+        <TrainingDaySheet
+          open={Boolean(otherDay?.open)}
+          date={otherDay?.date ?? training.schedule.today}
+          schedule={training.schedule}
+          onClose={() => setOtherDay((one) => one && { ...one, open: false })}
+          onKeep={() =>
+            notNow(otherDay && otherDay.date < training.schedule!.today ? 'missed' : 'training')
+          }
+          onChanged={dayChoices.changed}
+        />
+      ) : null}
       <SheetHost sheet={sheet} onClose={close}>
         {(one) => {
           switch (one.kind) {
@@ -794,6 +862,8 @@ export function TodayBoardScreen() {
                 />
               ) : null;
             }
+            case 'feel':
+              return <FeelSheet onPick={(feeling) => void feel(feeling)} onClose={close} />;
             case 'water':
               return water?.water && water.glasses ? (
                 <>

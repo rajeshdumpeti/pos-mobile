@@ -18,12 +18,13 @@ Both must be on. With either one off the app looks and behaves as it did before 
 
 ## Status
 
-Built: make a plan, own plan, change, delete, the week and the days around today (parts 1 and 2).
-Training at the gym: sets, rest, swap, skip, pause, finish, the next step with its reason, a note,
-and finishing without a signal (part 3). Missed days and "not today", own numbers for next time, one
-exercise over time, history, corrections, deleting, and how a rest day felt (part 4). Still to come:
-the Today card, the reminder and the weekly review (part 5). Saying a set out loud is planned as its
-own step.
+Built (parts 1 to 5): make a plan, own plan, change, delete, the week. Training at the gym with rest
+timer, swap, skip, pause, finish, the next step with its reason, and without a signal. Missed days
+and "not today", own numbers for next time, one exercise over time, history, corrections, deleting,
+how a rest day felt. The coach on Today, one reminder on training days, and the weekly report.
+
+Not built: saying a set out loud (its own step), and buttons on the reminder itself, such as "In 1
+hour" (the reminder engine has none).
 
 ## Structure: `src/features/workout/`
 
@@ -38,6 +39,11 @@ own step.
   - `days.ts`: which missed day is asked about, what can happen with it, and how to undo that. Only
     the last one, for less than a week: missed days never pile up.
   - `records.ts`: finished workouts: the best set, a correction, how long one can be corrected.
+  - `today.ts`: what the coach on Today can say about training. The order of the coach is in
+    `src/features/today/board/logic/coach.ts`.
+  - `week.ts`: the weekly report. `components/WeekReport.tsx` shows it and stands on its own, so the
+    Review page can use it.
+  - `dayReminder.ts`: one message on each open training day of the next week.
   - `restReminder.ts`: the message when the rest is over.
   - `draft.ts`, `units.ts`, `dates.ts`, `words.ts`: the form, units, dates and every sentence.
 - `data/`: checked API access and React Query hooks. One shared answer feeds every card and screen.
@@ -49,6 +55,8 @@ own step.
 - `TrainingProvider.tsx`: holds the workout that is going on, above all screens, so leaving the gym
   screen is only a pause. It writes every change to the phone and sends finished workouts by itself:
   at once, when POS opens or comes back, and when the signal is back.
+- `TrainingReminders.tsx`: makes the waiting reminders match the plan. `data/reminderChoice.ts`: on
+  or off, the time, and whether the message names the workout.
 - `components/`, `screens/`: the interface. `Touch.tsx` is the tap feedback of every button.
 - `PlanDraftProvider.tsx`: the plan being changed, in memory only, saved by one button.
 - `WorkoutRuntime.tsx`: mounted once; keeps the shared answer fresh.
@@ -93,6 +101,9 @@ The phone also keeps a copy of the last overview (founder's decision, 2026-12-28
 how a rest day felt. It is replaced by every answer of the server and deleted on sign-out, for
 another account and when Workout is switched off. Deleting an account signs out, so it goes then
 too.
+
+The reminder choice (on, time, show the name) is kept per account under
+`@pos/workout/reminder/v1/<account>` and has no other content.
 
 POS gives no advice about pain or health and does not show how to do an exercise (founder's
 decision, 2026-12-27).

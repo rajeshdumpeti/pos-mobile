@@ -91,6 +91,7 @@ test('route inventory contains only the authorized root, auth, and protected fil
       '(app)/workout/questions.tsx',
       '(app)/workout/session.tsx',
       '(app)/workout/training.tsx',
+      '(app)/workout/week.tsx',
       '(app)/plan-item.tsx',
       '(app)/plan-item-new.tsx',
       '(app)/plan-item-edit.tsx',

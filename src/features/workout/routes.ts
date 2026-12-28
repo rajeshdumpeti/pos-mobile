@@ -13,4 +13,5 @@ export const workoutRoutes = {
   exercise: '/(app)/workout/exercise',
   history: '/(app)/workout/history',
   day: '/(app)/workout/day',
+  week: '/(app)/workout/week',
 } as const satisfies Record<string, Href>;

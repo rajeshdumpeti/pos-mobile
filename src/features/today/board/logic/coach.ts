@@ -1,5 +1,6 @@
 import type { DaylightIconName } from '@/design-system/daylight';
 import { glassesDue } from '@/features/water/logic/words';
+import type { TrainingToday } from '@/features/workout/logic/today';
 import { friendlyTime } from '../../presentation';
 import type { PlanItem } from '../../types';
 import { momentOf, nextAhead, openInOrder } from './day';
@@ -14,10 +15,18 @@ export type CoachAction =
   | { type: 'write' }
   | { type: 'planTraining' }
   | { type: 'seeTraining' }
+  | { type: 'startTraining' }
+  | { type: 'goOnTraining' }
+  /** Friday's workout, today. */
+  | { type: 'trainMissed'; date: string }
+  /** Move it or skip it: a planned workout of today, or a missed one. */
+  | { type: 'trainOtherDay'; date: string }
+  | { type: 'seeWorkout'; id: string }
+  | { type: 'feel' }
   | { type: 'seeTomorrow' };
 export type CoachButton = { label: string; action: CoachAction };
 export type CoachWords = {
-  /** The row this is about: a task id or `water`. */
+  /** The row this is about: a task id, `water` or `training`. */
   about?: string;
   label: string;
   icon: DaylightIconName;
@@ -37,8 +46,10 @@ export type CoachFacts = {
   items: readonly PlanItem[];
   /** Glasses today. Left out when Water is off or hidden. */
   water?: { count: number; goal: number };
-  /** Today's planned workout. Left out when there is none, it is done, or Training is hidden. */
-  training?: { name: string; line: string };
+  /** What Workout knows about today. Left out without a plan, or when Training is hidden. */
+  training?: TrainingToday;
+  /** When the person usually trains: the time of the training reminder, when it is on. */
+  trainingAt?: { minutes: number; label: string };
   /** Nothing was ever planned or logged. */
   firstDay: boolean;
   canPlanTraining: boolean;
@@ -52,11 +63,19 @@ export type CoachFacts = {
 
 const EVENING = 20 * 60;
 const LATE_AFTERNOON = 17 * 60;
+/** Without a time of their own, nobody is sent to the gym after 9 PM. */
+const TOO_LATE = 21 * 60;
+/** A chosen time leads the day this long. Then training only waits in the list. */
+const TRAINING_LEADS = 2 * 60;
+/** A finished workout is good news for this long. */
+const DONE_IS_NEWS_MS = 2 * 60 * 60_000;
 
 /**
  * One coach, fixed rules, the same answer for the same facts. The first rule that fits wins:
- * something with a time now, a priority, something whose time has passed, the other tasks, water,
- * the end of the day, and only then "you're free". It never fills free time.
+ * a workout that is going on, something with a time now, a priority, something whose time has
+ * passed, the other tasks, water, training, the end of the day, and only then "you're free". When
+ * the person chose a time to train, training counts as something with a time. Without one it comes
+ * before the other tasks from 5 PM on. It never fills free time.
  */
 export function coach(facts: CoachFacts): CoachWords {
   const { items, can, training, water, minutes } = facts;
@@ -65,6 +84,15 @@ export function coach(facts: CoachFacts): CoachWords {
   const ready = open.filter((item) => !facts.waiting(item.id));
   const next = nextAhead(items, now);
   const at = (item: PlanItem) => friendlyTime(item.scheduled_start_at!, item.timezone);
+  const planned = training?.kind === 'planned' ? training : undefined;
+  const { trainingAt } = facts;
+  const isTrainingTime = Boolean(trainingAt && minutes >= trainingAt.minutes - 10);
+  const canTrain =
+    planned &&
+    !facts.waiting('training') &&
+    (trainingAt
+      ? isTrainingTime && minutes < trainingAt.minutes + TRAINING_LEADS
+      : minutes < TOO_LATE);
   const add: CoachButton[] = can.create
     ? [{ label: 'Add something', action: { type: 'write' } }]
     : [];
@@ -88,6 +116,20 @@ export function coach(facts: CoachFacts): CoachWords {
       ],
     };
 
+  if (training?.kind === 'going' && !facts.waiting('training'))
+    return {
+      about: 'going',
+      label: 'Going on',
+      icon: 'dumbbell',
+      title: training.name,
+      text: `${training.line}. Your numbers are saved, go on when you like.`,
+      why: 'You started this workout and it is not finished yet.',
+      buttons: [
+        { label: 'Go on', action: { type: 'goOnTraining' } },
+        { label: 'Not now', action: { type: 'notNow', id: 'training' } },
+      ],
+    };
+
   const current = ready.filter((item) => momentOf(item, now) === 'now').at(-1);
   if (current)
     return {
@@ -99,6 +141,24 @@ export function coach(facts: CoachFacts): CoachWords {
       why: `You gave it a time: ${at(current)}. Things with a time come first.`,
       buttons: forTask(current),
     };
+
+  const trainingWords = (one: NonNullable<typeof planned>, why: string): CoachWords => ({
+    about: 'training',
+    label: 'Today',
+    icon: 'dumbbell',
+    title: one.name,
+    text: `${one.line}. ${one.note}`,
+    why,
+    buttons: [
+      { label: 'Start', action: { type: 'startTraining' } },
+      { label: 'Not today', action: { type: 'trainOtherDay', date: one.date } },
+    ],
+  });
+  if (canTrain && isTrainingTime)
+    return trainingWords(
+      planned,
+      `It is a training day in your plan, and you chose ${trainingAt!.label} for it.`,
+    );
 
   const priorities = open.filter((item) => item.is_priority);
   const priority = ready.find((item) => item.is_priority && momentOf(item, now) !== 'ahead');
@@ -137,6 +197,25 @@ export function coach(facts: CoachFacts): CoachWords {
       buttons: forTask(passed, minutes >= LATE_AFTERNOON ? 'tomorrow' : 'notNow'),
     };
 
+  if (canTrain && minutes >= LATE_AFTERNOON)
+    return trainingWords(
+      planned,
+      'It is a training day in your plan, and the day has a few hours left. Your other tasks have no time.',
+    );
+
+  if (training?.kind === 'missed' && !facts.waiting('missed') && minutes < EVENING)
+    return {
+      label: 'Workout',
+      icon: 'clock',
+      title: `${training.day} didn’t happen`,
+      text: `${training.name} is still open. That’s okay, pick what fits.`,
+      why: `${training.day} was a training day and I have no workout for it. I don’t know why, so I ask once. It does not count against you.`,
+      buttons: [
+        { label: 'Do it today', action: { type: 'trainMissed', date: training.date } },
+        { label: 'Not today', action: { type: 'trainOtherDay', date: training.date } },
+      ],
+    };
+
   const task = ready.find((item) => momentOf(item, now) === 'anytime');
   if (task)
     return {
@@ -168,26 +247,64 @@ export function coach(facts: CoachFacts): CoachWords {
       ],
     };
 
-  const see: CoachButton[] = training
-    ? [{ label: `See ${training.name}`, action: { type: 'seeTraining' } }]
-    : [];
-  if (items.length === 0 && training)
+  if (canTrain)
+    return trainingWords(
+      planned,
+      'It is a training day in your plan, and nothing else is waiting right now.',
+    );
+
+  if (
+    training?.kind === 'done' &&
+    !facts.waiting('done') &&
+    now - training.finishedAt < DONE_IS_NEWS_MS
+  )
     return {
-      label: 'Today',
-      icon: 'dumbbell',
-      title: training.name,
-      text: training.line,
-      why: 'It is a training day in your plan, and nothing else is planned yet.',
-      buttons: [...see, ...add],
+      label: 'Done',
+      icon: 'check',
+      title: `${training.name} is done`,
+      text: training.note,
+      why: 'You finished your workout and nothing else is waiting. Rest is part of it.',
+      buttons: [
+        { label: 'See what I did', action: { type: 'seeWorkout', id: training.id } },
+        ...add,
+      ],
+      calm: true,
     };
+
+  if (
+    training?.kind === 'rest' &&
+    training.feeling === null &&
+    !facts.waiting('rest') &&
+    minutes < EVENING
+  )
+    return {
+      label: 'Rest day',
+      icon: 'moon',
+      title: 'Rest today',
+      text: ['How does your body feel?', training.next].filter(Boolean).join(' '),
+      why: 'It is a rest day in your plan. When you are very sore, I remind you to go lighter. You don’t have to answer.',
+      buttons: [
+        { label: 'Tell the coach', action: { type: 'feel' } },
+        { label: 'Not now', action: { type: 'notNow', id: 'rest' } },
+      ],
+    };
+
+  const see: CoachButton[] = planned
+    ? [{ label: `See ${planned.name}`, action: { type: 'seeTraining' } }]
+    : [];
+  const later =
+    planned && trainingAt && !isTrainingTime ? `${planned.name} is at ${trainingAt.label}.` : '';
   if (items.length === 0)
     return {
       label: 'Your day',
       icon: 'sun',
       title: 'Your day is open',
-      text: can.create
-        ? 'Tell me one thing you want to do today.'
-        : 'Nothing is planned for today.',
+      text: [
+        later,
+        can.create ? 'Tell me one thing you want to do today.' : 'Nothing is planned for today.',
+      ]
+        .filter(Boolean)
+        .join(' '),
       why: 'There is nothing in your day yet.',
       buttons: can.create
         ? [
@@ -221,7 +338,7 @@ export function coach(facts: CoachFacts): CoachWords {
     text: [
       next ? `Next is ${next.title}.` : 'Enjoy the rest of your day.',
       asleep ? `I ask again about ${asleep === 1 ? 'one thing' : `${asleep} things`} later.` : '',
-      training ? `${training.name} fits well here.` : '',
+      later || (planned ? `${planned.name} waits for you too.` : ''),
     ]
       .filter(Boolean)
       .join(' '),

@@ -18,6 +18,9 @@ import { DetailsScreen } from './DetailsScreen';
 import { ExerciseScreen } from './ExerciseScreen';
 import { HistoryScreen } from './HistoryScreen';
 import { OneDayScreen } from './OneDayScreen';
+import { WeekScreen } from './WeekScreen';
+import { ReminderCard } from '../components/ReminderCard';
+import { reminderChoice } from '../data/reminderChoice';
 import { WorkoutHomeScreen } from './WorkoutHomeScreen';
 
 const mockService = {
@@ -85,13 +88,16 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/navigation', () => ({
-  routes: { app: { index: '/', life: '/life' } },
+  routes: {
+    app: { index: '/', life: '/life', notificationPermission: '/notification-permission' },
+  },
   useSafeNavigation: () => ({ backOrReplace: mockBack }),
 }));
 jest.mock('@/features/app-shell/LifeTabBar', () => ({ LifeTabBar: () => null }));
 jest.mock('@/features/notification-permission/platform', () => ({
-  notificationPermissionAdapter: { check: async () => ({ authorization: 'authorized' }) },
+  notificationPermissionAdapter: { check: async () => ({ authorization: mockAuthorization }) },
 }));
+let mockAuthorization = 'authorized';
 const mockEngine = { reconcile: jest.fn(async (..._args: unknown[]) => ({ ok: true })) };
 jest.mock('@/features/reminders/appEngine', () => ({ getAppReminderEngine: () => mockEngine }));
 
@@ -427,4 +433,74 @@ test('switched off by the server: the copy goes too', async () => {
   mockService.overview.mockRejectedValue(http(404, 'workout_not_enabled'));
   await open(<WorkoutHomeScreen />);
   expect(await AsyncStorage.getItem(COPY_PREFIX + mockAccount)).toBeNull();
+});
+
+test('the week: what went up, and the week before', async () => {
+  const stronger = { ...done, entries: [entryFixture([10, 10, 10], 42_500)] };
+  const last = workoutFixture('2027-01-13', { entries: [entryFixture([12, 12, 12], 40_000)] });
+  mockService.overview.mockResolvedValue({ ...shown, recent_workouts: [stronger, last] });
+  await open(<WeekScreen />);
+  expect(screen.getByText('1 exercise went up')).toBeTruthy();
+  expect(screen.getByText('Now 42.5 kg × 10, 10, 10\nWas 40 kg × 12, 12, 12')).toBeTruthy();
+  expect(button('Next week').props.accessibilityState.disabled).toBe(true);
+  await press('Week before');
+  expect(screen.getByRole('header', { name: 'Last week' })).toBeTruthy();
+  expect(button('Week before').props.accessibilityState.disabled).toBe(true);
+});
+
+describe('the training reminder', () => {
+  type Call = [string, unknown, { entityId: string; title: string }[]];
+  const waiting = () =>
+    (mockEngine.reconcile.mock.calls as unknown as Call[])
+      .filter(([type]) => type === 'workout.day')
+      .at(-1)?.[2];
+  const toggle = async (name: string) => {
+    fireEvent.press(screen.getByRole('switch', { name }));
+    await flush();
+  };
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_REMINDERS_ENABLED = 'true';
+    mockAuthorization = 'authorized';
+  });
+  afterEach(() => delete process.env.EXPO_PUBLIC_REMINDERS_ENABLED);
+
+  test('off at first; on plans the next days; off takes them back', async () => {
+    await open(<ReminderCard />);
+    expect(waiting()).toEqual([]);
+    expect(screen.queryByText('Time')).toBeNull();
+    await toggle('Remind me on training days');
+    expect(waiting()!.map((item) => [item.entityId, item.title])).toEqual([
+      ['2027-01-25', 'Legs today'],
+      ['2027-01-27', 'Training day'],
+      ['2027-01-29', 'Training day'],
+    ]);
+    await toggle('Show the workout’s name');
+    expect(waiting()![0]!.title).toBe('POS reminder');
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+    await toggle('Remind me on training days');
+    expect(waiting()).toEqual([]);
+  });
+  test('asks for notifications only when it is turned on, and says when they are blocked', async () => {
+    mockAuthorization = 'notDetermined';
+    const view = await open(<ReminderCard />);
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+    await toggle('Remind me on training days');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/notification-permission');
+    view.unmount();
+    mockAccount += '-blocked';
+    mockAuthorization = 'denied';
+    await open(<ReminderCard />);
+    await toggle('Remind me on training days');
+    expect(button('Open Settings')).toBeTruthy();
+  });
+  test('a failed read leaves the waiting ones alone, the server’s off takes them back', async () => {
+    await reminderChoice.change(mockAccount, { on: true });
+    mockService.overview.mockRejectedValue(new ApiError('network', 'x'));
+    const view = await open(<ReminderCard />);
+    expect(waiting()).toBeUndefined();
+    view.unmount();
+    mockService.overview.mockRejectedValue(http(404, 'workout_not_enabled'));
+    await open(<ReminderCard />);
+    expect(waiting()).toEqual([]);
+  });
 });

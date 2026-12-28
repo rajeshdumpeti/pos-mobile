@@ -13,6 +13,7 @@ import {
 import { resolveTimeZone } from '@/features/today/time';
 import { routes, useSafeNavigation } from '@/navigation';
 import { usePlanDraft } from '../PlanDraftProvider';
+import { ReminderCard } from '../components/ReminderCard';
 import { UndoToast } from '../components/UndoToast';
 import { WeekdayPicker } from '../components/WeekdayPicker';
 import {
@@ -172,6 +173,7 @@ function Plan({ draft }: { draft: PlanDraft }) {
             selectedKey={draft.unit}
             onSelect={(unit) => update((old) => changeUnit(old, unit))}
           />
+          <ReminderCard />
           {editing ? (
             <View style={{ gap: 12, marginTop: 10 }}>
               <Action

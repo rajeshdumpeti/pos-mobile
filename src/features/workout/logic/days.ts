@@ -96,3 +96,6 @@ export const missedWords = (schedule: Schedule, date: string) => ({
 /** How the body felt on that day, if the person said it. */
 export const restNoteOn = (overview: Pick<WorkoutOverview, 'rest_notes'>, date: string) =>
   overview.rest_notes.find((note) => note.local_date === date);
+/** Today or yesterday. */
+export const isSore = (overview: Pick<WorkoutOverview, 'rest_notes'>, today: string) =>
+  [today, addDays(today, -1)].some((date) => restNoteOn(overview, date)?.feeling === 'very_sore');

@@ -49,6 +49,17 @@ export function HistoryScreen() {
             onAction={offline ? undefined : refresh}
           />
           {unsent.some((item) => item.refused) ? <Waiting /> : null}
+          {workouts.length > 0 ? (
+            <RowCard>
+              <Row
+                icon="sun"
+                title="Your week"
+                line="What went up, and what I see"
+                last
+                onPress={() => router.navigate(workoutRoutes.week)}
+              />
+            </RowCard>
+          ) : null}
           {workouts.length === 0 ? (
             <GlassCard radius={24} style={{ padding: 16, gap: 3 }}>
               <DayText variant="heading">No workouts yet</DayText>
