@@ -878,6 +878,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/focus': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read today's focus time and the last 7 days
+     * @description Focus contract 1.0. The timezone decides what today is. Days are oldest first and the last one is today. Rounds are today's, the newest first.
+     */
+    get: operations['get_focus'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/focus/rounds/{round_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Save a finished round, or correct one
+     * @description The phone chooses the ID, so the same round sent twice is stored once. Focus time never marks a plan item as done.
+     */
+    put: operations['save_focus_round'];
+    post?: never;
+    /** Delete one round */
+    delete: operations['delete_focus_round'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3171,6 +3212,97 @@ export interface components {
       earlier_count: number;
       /** Actions */
       actions: components['schemas']['ActionIdentifier'][];
+    };
+    /** FocusDaySchema */
+    FocusDaySchema: {
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /** Focused Seconds */
+      focused_seconds: number;
+      /** Round Count */
+      round_count: number;
+    };
+    /** FocusResponse */
+    FocusResponse: {
+      /**
+       * Contract Version
+       * @default 1.0
+       * @constant
+       */
+      contract_version: '1.0';
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /** Days */
+      days: components['schemas']['FocusDaySchema'][];
+      /** Rounds */
+      rounds: components['schemas']['FocusRoundSchema'][];
+      /** Recent Titles */
+      recent_titles: string[];
+    };
+    /** FocusRoundSchema */
+    FocusRoundSchema: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string | null;
+      /** Plan Item Id */
+      plan_item_id: string | null;
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /**
+       * Ended At
+       * Format: date-time
+       */
+      ended_at: string;
+      /** Focused Seconds */
+      focused_seconds: number;
+      /** Planned Minutes */
+      planned_minutes: number;
+    };
+    /** SaveFocusRoundRequest */
+    SaveFocusRoundRequest: {
+      /** Timezone */
+      timezone: string;
+      /** Title */
+      title?: string | null;
+      /** Plan Item Id */
+      plan_item_id?: string | null;
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /**
+       * Ended At
+       * Format: date-time
+       */
+      ended_at: string;
+      /** Focused Seconds */
+      focused_seconds: number;
+      /** Planned Minutes */
+      planned_minutes: number;
     };
   };
   responses: never;
@@ -9175,6 +9307,287 @@ export interface operations {
           'Cache-Control'?: 'no-store';
           /** @description Legacy cache prevention */
           Pragma?: 'no-cache';
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  get_focus: {
+    parameters: {
+      query: {
+        timezone: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FocusResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  save_focus_round: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        round_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveFocusRoundRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FocusResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  delete_focus_round: {
+    parameters: {
+      query: {
+        timezone: string;
+      };
+      header?: never;
+      path: {
+        round_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FocusResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
           [name: string]: unknown;
         };
         content: {

@@ -3,6 +3,8 @@ import { TextInput as NativeTextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@/design-system/theme';
 import { PlanItemFormScreen } from './PlanItemFormScreen';
+import { wallTimeCandidates } from './presentation';
+import { resolveTimeZone } from './time';
 import type { PlanContext } from '@/features/plan/calendar';
 import { createCreationCoordinator } from './creation';
 import type { SavedPlanDraft } from './PlanningProvider';
@@ -310,12 +312,9 @@ test('editing says Save changes and the screen is called Edit item', async () =>
 
 test('a tapped free gap opens New item with "Set a time" on and the start filled; the end stays empty', async () => {
   mockCreate.mockResolvedValue(undefined);
-  const view = screen(
-    false,
-    { origin: 'plan', selectedDate: '2026-12-22' },
-    undefined,
-    '2026-12-22T15:30:00-05:00',
-  );
+  // Plan makes the start in the phone's own zone, so the test does too, wherever it runs.
+  const start = wallTimeCandidates('2026-12-22', '15:30', resolveTimeZone()!)[0]!;
+  const view = screen(false, { origin: 'plan', selectedDate: '2026-12-22' }, undefined, start);
   expect(view.getByRole('switch', { name: 'Set a time' }).props.accessibilityState.checked).toBe(
     true,
   );
@@ -327,7 +326,7 @@ test('a tapped free gap opens New item with "Set a time" on and the start filled
   expect(mockCreate.mock.calls[0]![0]).toMatchObject({
     title: 'Call mom',
     scheduled_for_date: '2026-12-22',
-    scheduled_start_at: '2026-12-22T15:30:00-05:00',
+    scheduled_start_at: start,
     scheduled_end_at: null,
   });
 });

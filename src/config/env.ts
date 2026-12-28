@@ -47,6 +47,14 @@ export function isWorkoutBuildEnabled(): boolean {
 }
 
 /**
+ * Build-time switch for Focus. Only the exact string "true" enables it; anything else, including a
+ * missing variable, keeps it off. The server has its own switch, `FOCUS_ENABLED`.
+ */
+export function isFocusBuildEnabled(): boolean {
+  return process.env.EXPO_PUBLIC_FOCUS_ENABLED === 'true';
+}
+
+/**
  * Build-time switch for the new Today (one coach, the sun and My day). Only the exact string "true"
  * enables it; anything else, including a missing variable, keeps the Today people know.
  */

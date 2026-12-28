@@ -22,6 +22,10 @@ import { ShellHeader } from '@/features/app-shell/ShellHeader';
 import { TabScreen } from '@/features/app-shell/TabScreen';
 import { useShellDestination } from '@/features/app-shell/useShellDestination';
 import { shiftDate } from '@/features/plan/calendar';
+import { FocusNowRow, isOn } from '@/features/focus/components/FocusRows';
+import { useFocusView } from '@/features/focus/data/useFocusView';
+import { useFocus } from '@/features/focus/FocusProvider';
+import { focusRoutes } from '@/features/focus/routes';
 import { TodayProgramCard } from '@/features/programs/components/ProgramCards';
 import { useVoiceEntryAction } from '@/features/voice/VoiceEntryButton';
 import { WaterGlasses } from '@/features/water/components/WaterCard';
@@ -95,6 +99,9 @@ export function TodayBoardScreen() {
   const actions = useBoardActions(confirmed, timezone ?? 'unresolved', offline);
   const { board } = actions;
   const parts = useParts(planning.account);
+  const { focus } = useFocus();
+  const focusView = useFocusView();
+  const focusOn = isOn(focus);
   const voice = useVoiceEntryAction('today');
   const openItem = usePlanAction();
   const openTab = useShellDestination();
@@ -367,6 +374,9 @@ export function TodayBoardScreen() {
               ? 'PRIORITY'
               : undefined
         }
+        also={
+          focusView.minutesOn(item.id) ? `${focusView.minutesOn(item.id)} min of focus` : undefined
+        }
         canFinish={can.complete}
         onToggle={(one, from) =>
           one.completed_at ? void reopen(one, false) : void complete(one, from)
@@ -422,6 +432,7 @@ export function TodayBoardScreen() {
     ),
   };
   const rows = [
+    ...(focusOn ? [{ key: 'focus', node: <FocusNowRow key="focus" /> }] : []),
     ...open.filter((item) => item.id === about).map(taskRow),
     ...(about === 'water' && waterRow ? [waterRow] : []),
     ...open.filter((item) => item.id !== about).map(taskRow),
@@ -682,6 +693,17 @@ export function TodayBoardScreen() {
                     void reopen(item, false);
                   }}
                   onLater={(choice) => void move(item, choice)}
+                  onFocus={
+                    focusView.off || focusOn
+                      ? undefined
+                      : () =>
+                          leave(() =>
+                            router.navigate({
+                              pathname: focusRoutes.timer,
+                              params: { item: item.id },
+                            }),
+                          )
+                  }
                   onEdit={() => leave(() => openItem('plan_item.update', item.id))}
                   onRemove={() => void remove(item, `${item.title} is removed`)}
                   onClose={close}

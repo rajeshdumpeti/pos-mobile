@@ -4,6 +4,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ApiError } from '@/api';
 import { ThemeProvider } from '@/design-system/theme';
 import type { SessionState } from '@/features/auth/session';
+import { FocusProvider, useFocus } from '@/features/focus/FocusProvider';
+import { focusFixture } from '@/features/focus/testFixtures';
 import { waterFixture } from '@/features/water/testFixtures';
 import { waterPreferences } from '@/features/water/data/preferences';
 import { overviewFixture, planFixture, workoutFixture } from '@/features/workout/testFixtures';
@@ -71,6 +73,13 @@ jest.mock('@/features/workout/data/service', () => ({
   },
 }));
 
+const mockFocus = { get: jest.fn(), save: jest.fn() };
+jest.mock('@/features/focus/data/service', () => ({
+  get focusService() {
+    return mockFocus;
+  },
+}));
+
 /** A tiny server: it keeps the items and answers like the real one. */
 function server(items: PlanItem[], earlier: PlanItem[] = [], over: Partial<TodayBoard> = {}) {
   const all = new Map([...items, ...earlier].map((item) => [item.id, item]));
@@ -110,6 +119,12 @@ function server(items: PlanItem[], earlier: PlanItem[] = [], over: Partial<Today
   };
   return { service, all };
 }
+/** The timer lives above every screen, so a test can start it from outside. */
+let timer: ReturnType<typeof useFocus>;
+const Timer = () => {
+  timer = useFocus();
+  return null;
+};
 const http = (status: number, code = 'x') => new ApiError('http', 'x', { status, code });
 
 async function open(fake: ReturnType<typeof server>, mode: 'light' | 'dark' = 'light') {
@@ -129,7 +144,10 @@ async function open(fake: ReturnType<typeof server>, mode: 'light' | 'dark' = 'l
             account={mockAccount}
             service={fake.service as unknown as PlanningService}
           >
-            <TodayBoardScreen />
+            <FocusProvider>
+              <Timer />
+              <TodayBoardScreen />
+            </FocusProvider>
           </PlanningProvider>
         </ThemeProvider>
       </SafeAreaProvider>
@@ -479,5 +497,61 @@ describe('the new Today', () => {
     await pass(2 * 60_000);
     await waitFor(() => expect(fake.service.board.mock.calls.length).toBeGreaterThan(reads));
     expect(screen.getByText('A new day has started. Loading it now.')).toBeTruthy();
+  });
+});
+
+describe('Focus on Today', () => {
+  const report = task('Send the report');
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_FOCUS_ENABLED = 'true';
+    mockFocus.get.mockReset().mockResolvedValue(
+      focusFixture({
+        rounds: [
+          {
+            id: '11111111-1111-4111-8111-111111111111',
+            title: report.title,
+            plan_item_id: report.id,
+            local_date: TODAY,
+            started_at: at('08:00'),
+            ended_at: at('08:25'),
+            focused_seconds: 1500,
+            planned_minutes: 25,
+          },
+        ],
+      }),
+    );
+  });
+  afterEach(() => delete process.env.EXPO_PUBLIC_FOCUS_ENABLED);
+
+  it('starts from a task, shows the running timer and the minutes a task already has', async () => {
+    await open(server([report]));
+    expect(list().getByText('Any time · 25 min of focus')).toBeTruthy();
+    expect(list().queryByText('Focus')).toBeNull();
+    await press(/^Send the report/);
+    await press('Focus on this');
+    // The sheet leaves first.
+    expect(mockNavigate).not.toHaveBeenCalled();
+    await pass(500);
+    expect(mockNavigate).toHaveBeenCalledWith({
+      pathname: '/(app)/focus',
+      params: { item: report.id },
+    });
+    act(() => timer.start({ what: report.title, itemId: report.id }, 25));
+    await pass(50);
+    expect(list().getByText('Send the report · 25 min left')).toBeTruthy();
+    await press('Open Focus');
+    expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/focus');
+    // One timer at a time.
+    await press(/^Send the report, /);
+    expect(screen.queryByRole('button', { name: 'Focus on this' })).toBeNull();
+  });
+
+  it('is not there and asks nothing while it is off', async () => {
+    delete process.env.EXPO_PUBLIC_FOCUS_ENABLED;
+    await open(server([report]));
+    expect(list().getByText('Any time')).toBeTruthy();
+    await press(/^Send the report/);
+    expect(screen.queryByRole('button', { name: 'Focus on this' })).toBeNull();
+    expect(mockFocus.get).not.toHaveBeenCalled();
   });
 });

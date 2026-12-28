@@ -15,6 +15,7 @@ export type ReminderTarget =
   | { screen: 'plan_item'; itemId: string }
   | { screen: 'plan_today' }
   | { screen: 'program' }
+  | { screen: 'focus' }
   | { screen: 'today' };
 
 export type ReminderTrigger =
