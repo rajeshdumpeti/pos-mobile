@@ -3,9 +3,13 @@ import { wallTimeCandidates } from '@/features/today/presentation';
 import { GLASS_COUNT } from '../types';
 import { glassesDue } from './words';
 
+/**
+ * The person turns it on, and the three times are fixed and explained beside the switch. The engine
+ * refuses `pos` types, so with one of those nothing would ever ring.
+ */
 export const WATER_REMINDER_TYPE: ReminderType = {
   id: 'water.nudge',
-  timing: 'pos',
+  timing: 'user',
   route: 'local',
   defaultEnabled: true,
   settingsLabel: 'Water',
