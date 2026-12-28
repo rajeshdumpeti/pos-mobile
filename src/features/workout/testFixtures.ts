@@ -85,7 +85,7 @@ export function entryFixture(
     is_skipped: false,
     replaces_exercise_key: null,
     replaces_exercise_name: null,
-    sets: amounts.map((amount) => ({ amount, load_grams: load })),
+    sets: amounts.map((amount) => ({ amount, load_grams: load, distance_meters: null })),
     ...changes,
   };
 }

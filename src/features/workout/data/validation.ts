@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ApiError } from '@/api';
-import type { WorkoutOverview } from '../types';
+import type { Workout, WorkoutOverview } from '../types';
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const instant = z.string().refine((value) => Number.isFinite(Date.parse(value)));
@@ -102,6 +102,12 @@ const overview = z.object({
     z.object({ exercise_key: key, target_amount: count, load_grams: load, set_at: instant }),
   ),
 });
+
+export function requireWorkout(value: unknown): Workout {
+  const parsed = workout.safeParse(value);
+  if (!parsed.success) throw new ApiError('invalidResponse', 'The workout is not valid.');
+  return parsed.data;
+}
 
 /** An answer that is not what we agreed on is an error, never half a plan on the screen. */
 export function requireOverview(value: unknown): WorkoutOverview {

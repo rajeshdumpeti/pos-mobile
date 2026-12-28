@@ -341,8 +341,8 @@ describe('the plan', () => {
 
 describe('one workout of the plan', () => {
   const open = async (screenToShow = <SessionScreen />) => {
-    const view = renderWorkout(screenToShow);
     mockParams = { key: uuid(11) };
+    const view = renderWorkout(screenToShow);
     act(() => view.begin(draftFromPlan(planFixture())));
     await act(async () => undefined);
     return view;

@@ -11,6 +11,7 @@ export type WorkoutSet = WorkoutEntry['sets'][number];
 export type DayChoice = Schemas['DayChoiceResponse'];
 export type NextTarget = Schemas['NextTargetResponse'];
 export type RestNote = Schemas['RestNoteResponse'];
+export type SaveWorkoutBody = Schemas['SaveWorkoutRequest'];
 export type SavePlanBody = Schemas['SavePlanRequest'];
 export type Measure = Schemas['Measure'];
 export type Area = Schemas['Area'];

@@ -7,11 +7,13 @@ export type TapRoute =
   | { pathname: '/(app)/(tabs)/plan'; params: { selectedDate: string; jump: string } }
   | { pathname: '/(app)/programs/home' }
   | { pathname: '/(app)/focus' }
+  | { pathname: '/(app)/workout/training' }
   | { pathname: '/(app)/(tabs)' };
 
 export function targetToRoute(target: ReminderTarget, today: string, nonce: string): TapRoute {
   if (target.screen === 'program') return { pathname: '/(app)/programs/home' };
   if (target.screen === 'focus') return { pathname: '/(app)/focus' };
+  if (target.screen === 'training') return { pathname: '/(app)/workout/training' };
   if (target.screen === 'today') return { pathname: '/(app)/(tabs)' };
   return target.screen === 'plan_item'
     ? { pathname: '/(app)/plan-item', params: { id: target.itemId } }

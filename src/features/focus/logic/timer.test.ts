@@ -18,7 +18,7 @@ import {
   type Focus,
 } from './timer';
 import { focusLine, keptLine, minutesSoFar } from './words';
-import { roundId } from './roundId';
+import { randomId } from '@/lib/ids/randomId';
 
 const T = Date.parse('2026-12-22T15:00:00Z');
 const at = (minutes: number) => T + minutes * MINUTE;
@@ -147,9 +147,9 @@ test('words', () => {
 });
 
 test('round ids are random UUIDs of version 4', () => {
-  const ids = Array.from({ length: 50 }, () => roundId());
+  const ids = Array.from({ length: 50 }, () => randomId());
   expect(new Set(ids).size).toBe(50);
   for (const id of ids)
     expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
-  expect(roundId(() => 0.999)).toBe('ffffffff-ffff-4fff-bfff-ffffffffffff');
+  expect(randomId(() => 0.999)).toBe('ffffffff-ffff-4fff-bfff-ffffffffffff');
 });

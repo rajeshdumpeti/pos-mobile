@@ -8,6 +8,9 @@ import { FocusProvider, useFocus } from '@/features/focus/FocusProvider';
 import { focusFixture } from '@/features/focus/testFixtures';
 import { waterFixture } from '@/features/water/testFixtures';
 import { waterPreferences } from '@/features/water/data/preferences';
+import { TrainingProvider } from '@/features/workout/TrainingProvider';
+import { useTraining } from '@/features/workout/TrainingContext';
+import { begin } from '@/features/workout/logic/training';
 import { overviewFixture, planFixture, workoutFixture } from '@/features/workout/testFixtures';
 import { PlanningProvider } from '../PlanningProvider';
 import type { PlanningService } from '../service';
@@ -121,8 +124,10 @@ function server(items: PlanItem[], earlier: PlanItem[] = [], over: Partial<Today
 }
 /** The timer lives above every screen, so a test can start it from outside. */
 let timer: ReturnType<typeof useFocus>;
+let gym: ReturnType<typeof useTraining>;
 const Timer = () => {
   timer = useFocus();
+  gym = useTraining();
   return null;
 };
 const http = (status: number, code = 'x') => new ApiError('http', 'x', { status, code });
@@ -144,10 +149,12 @@ async function open(fake: ReturnType<typeof server>, mode: 'light' | 'dark' = 'l
             account={mockAccount}
             service={fake.service as unknown as PlanningService}
           >
-            <FocusProvider>
-              <Timer />
-              <TodayBoardScreen />
-            </FocusProvider>
+            <TrainingProvider>
+              <FocusProvider>
+                <Timer />
+                <TodayBoardScreen />
+              </FocusProvider>
+            </TrainingProvider>
           </PlanningProvider>
         </ThemeProvider>
       </SafeAreaProvider>
@@ -443,6 +450,35 @@ describe('the new Today', () => {
     );
     await open(server([task('Buy milk')]));
     expect(screen.getByLabelText(/^Your sun\. 1 of 3 done.*Training/)).toBeTruthy();
+  });
+
+  it('a workout that is going on comes first and opens with one tap', async () => {
+    const plan = planFixture();
+    const overview = overviewFixture({ plan });
+    mockWorkout.overview.mockResolvedValue(overview);
+    await open(server([task('Buy milk')]));
+    act(() =>
+      gym.start(
+        begin(plan.sessions[1]!, {
+          facts: overview,
+          today: TODAY,
+          unit: 'kg',
+          id: '0f8fad5b-d9cb-469f-a165-70867728950e',
+          now: Date.now(),
+          zone: 'America/New_York',
+          restSeconds: 90,
+          takesTurn: false,
+        }),
+      ),
+    );
+    await pass(50);
+    // The plan's own workout waits: only one training row at a time.
+    expect(list().queryByText(plan.sessions[0]!.name)).toBeNull();
+    await press(`Go on with ${plan.sessions[1]!.name}`);
+    expect(mockNavigate).toHaveBeenCalledWith('/(app)/workout/training');
+    act(() => gym.discard());
+    await pass(50);
+    expect(list().getByText(plan.sessions[0]!.name)).toBeTruthy();
   });
 
   it('what is hidden is gone from the list, the sun and the coach', async () => {

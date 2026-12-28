@@ -22,6 +22,11 @@ describe('parseReminderTap', () => {
       itemId: ITEM,
     });
   });
+  it.each(['program', 'focus', 'training', 'today'] as const)('accepts %s', (screen) => {
+    expect(
+      parseReminderTap({ identifier: id(), data: data({ screen, extra: 'x' }) }, 'acct1'),
+    ).toEqual({ screen });
+  });
   it('accepts plan_today', () => {
     expect(
       parseReminderTap(

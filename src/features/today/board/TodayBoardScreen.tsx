@@ -32,6 +32,8 @@ import { WaterGlasses } from '@/features/water/components/WaterCard';
 import { compliment } from '@/features/water/logic/words';
 import { GLASS_COUNT, GLASS_NUMBERS } from '@/features/water/types';
 import { Action } from '@/features/workout/components/parts';
+import { goingLine } from '@/features/workout/logic/words';
+import { useTraining } from '@/features/workout/TrainingContext';
 import { workoutRoutes } from '@/features/workout/routes';
 import { routes } from '@/navigation';
 import { mapPlanningFailure } from '../failure';
@@ -102,6 +104,7 @@ export function TodayBoardScreen() {
   const { focus } = useFocus();
   const focusView = useFocusView();
   const focusOn = isOn(focus);
+  const { training: going } = useTraining();
   const voice = useVoiceEntryAction('today');
   const openItem = usePlanAction();
   const openTab = useShellDestination();
@@ -409,6 +412,24 @@ export function TodayBoardScreen() {
   const session = training.finished
     ? { name: training.finished.name, line: 'Done' }
     : training.planned;
+  // A workout that is going on comes first, whatever the plan says.
+  const goingRow = going && {
+    key: 'going',
+    node: (
+      <PartRow
+        key="going"
+        icon="dumbbell"
+        title={going.name}
+        line={goingLine(going)}
+        onPress={() => router.navigate(workoutRoutes.training)}
+        action={{
+          label: 'Go on',
+          spoken: `Go on with ${going.name}`,
+          onPress: () => router.navigate(workoutRoutes.training),
+        }}
+      />
+    ),
+  };
   const trainingRow = session && {
     key: 'training',
     node: (
@@ -432,11 +453,12 @@ export function TodayBoardScreen() {
     ),
   };
   const rows = [
+    ...(goingRow ? [goingRow] : []),
     ...(focusOn ? [{ key: 'focus', node: <FocusNowRow key="focus" /> }] : []),
     ...open.filter((item) => item.id === about).map(taskRow),
     ...(about === 'water' && waterRow ? [waterRow] : []),
     ...open.filter((item) => item.id !== about).map(taskRow),
-    ...(trainingRow && !training.finished ? [trainingRow] : []),
+    ...(trainingRow && !training.finished && !going ? [trainingRow] : []),
     ...(waterRow && about !== 'water' && !waterDone ? [waterRow] : []),
     ...(waterRow && waterDone ? [waterRow] : []),
     ...(trainingRow && training.finished ? [trainingRow] : []),

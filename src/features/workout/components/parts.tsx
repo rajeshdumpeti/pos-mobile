@@ -218,6 +218,8 @@ export function RowCard({ children, group }: { children: ReactNode; group?: stri
 
 export type ActionProps = {
   label: string;
+  /** What a screen reader says when it differs from the words. */
+  spoken?: string;
   onPress: () => void;
   kind?: 'primary' | 'plain' | 'danger' | 'dashed';
   icon?: DaylightIconName;
@@ -228,6 +230,7 @@ export type ActionProps = {
 /** The full-width button of this feature: every tap is seen. */
 export function Action({
   label,
+  spoken,
   onPress,
   kind = 'plain',
   icon,
@@ -241,7 +244,7 @@ export function Action({
   return (
     <Touch
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={spoken ?? label}
       accessibilityState={{ busy }}
       disabled={disabled || busy}
       onPress={onPress}

@@ -4,21 +4,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api';
 import { isWorkoutBuildEnabled } from '@/config/env';
 import { useAuthenticationConnectivity } from '@/features/auth/integration/useConnectivity';
-import { planningRoot, usePlanning } from '@/features/today/PlanningProvider';
+import { usePlanning } from '@/features/today/PlanningProvider';
 import { boundaryMarker, localDate, resolveTimeZone } from '@/features/today/time';
 import { buildSchedule, type Schedule } from '../logic/schedule';
 import { defaultWeightUnit } from '../logic/units';
 import type { SavePlanBody, WeightUnit, WorkoutOverview } from '../types';
+import { useTraining } from '../TrainingContext';
+import { withUnsent } from '../logic/training';
+import { workoutKeys } from './keys';
 import { mapWorkoutFailure, type WorkoutFailure } from './failure';
 import { workoutService } from './service';
-
-/** Under the planning root and the account, so signing out removes it with everything else. */
-export const workoutKeys = {
-  all: (account: string) => [...planningRoot, account, 'workout'] as const,
-  overview: (account: string, zone: string) =>
-    [...workoutKeys.all(account), 'overview', zone] as const,
-  overviews: (account: string) => [...workoutKeys.all(account), 'overview'] as const,
-};
 
 function useScope() {
   const planning = usePlanning();
@@ -61,13 +56,19 @@ export function useWorkout(): WorkoutState {
     if (query.error) void recover.current(query.error);
   }, [query.error]);
   const today = localDate(new Date(), zone ?? 'UTC');
+  const { unsent } = useTraining();
+  // A finished workout counts at once, also while it still waits for the signal.
+  const overview = useMemo(
+    () => (query.data ? withUnsent(query.data, unsent) : undefined),
+    [query.data, unsent],
+  );
   const schedule = useMemo(
-    () => (query.data ? buildSchedule(query.data, today, zone ?? 'UTC') : undefined),
-    [query.data, today, zone],
+    () => (overview ? buildSchedule(overview, today, zone ?? 'UTC') : undefined),
+    [overview, today, zone],
   );
   const failure = query.error ? mapWorkoutFailure(query.error, true) : undefined;
   return {
-    overview: query.data,
+    overview,
     schedule,
     today,
     loading: enabled && query.isPending,
@@ -78,7 +79,7 @@ export function useWorkout(): WorkoutState {
   };
 }
 
-/** kg or lb for a first plan: what was chosen at sign-up, or else what the phone's region uses. */
+/** kg or lb without a plan: what was chosen at sign-up, or else what the phone's region uses. */
 export function useFirstUnit(needed = true): WeightUnit {
   const { planning, offline } = useScope();
   const query = useQuery({

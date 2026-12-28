@@ -138,6 +138,9 @@ describe('tap handling', () => {
   });
 
   it('builds closed routes only', () => {
+    expect(targetToRoute({ screen: 'training' }, '2026-06-10', 'n').pathname).toBe(
+      '/(app)/workout/training',
+    );
     expect(targetToRoute({ screen: 'plan_item', itemId: ITEM }, '2026-06-10', 'n').pathname).toBe(
       '/(app)/plan-item',
     );

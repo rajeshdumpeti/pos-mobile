@@ -18,9 +18,11 @@ Both must be on. With either one off the app looks and behaves as it did before 
 
 ## Status
 
-Built: make a plan, own plan, change, delete, the week, and the days around today. Still to come on
-the same branch: logging at the gym, rest timer, history, missed days, the Today card, the reminder,
-the weekly review and working without a signal.
+Built: make a plan, own plan, change, delete, the week and the days around today (parts 1 and 2).
+Training at the gym: sets, rest, swap, skip, pause, finish, the next step with its reason, a note,
+and finishing without a signal (part 3). Still to come: missed days, history and corrections
+(part 4), the Today card, the reminder and the weekly review (part 5). Saying a set out loud is
+planned as its own step.
 
 ## Structure: `src/features/workout/`
 
@@ -29,8 +31,16 @@ the weekly review and working without a signal.
   - `planMaker.ts`: four answers in, a plan out. The same answers always give the same plan.
   - `schedule.ts`: whose turn it is, worked out from finished workouts, skips and training days.
   - `coach.ts`: the next weight and reps, always with a reason. Fixed rules, no AI.
+  - `training.ts`: one workout as it happens. Every tap is a pure function from one state to the
+    next. `finish` turns it into what the server stores, `withUnsent` lets the plan and the coach
+    already count a workout that is still on the phone.
+  - `restReminder.ts`: the message when the rest is over.
   - `draft.ts`, `units.ts`, `dates.ts`, `words.ts`: the form, units, dates and every sentence.
 - `data/`: checked API access and React Query hooks. One shared answer feeds every card and screen.
+- `data/phoneStore.ts`: what is kept on the phone, see Privacy. `data/useStart.ts`: starts a workout.
+- `TrainingProvider.tsx`: holds the workout that is going on, above all screens, so leaving the gym
+  screen is only a pause. It writes every change to the phone and sends finished workouts by itself:
+  at once, when POS opens or comes back, and when the signal is back.
 - `components/`, `screens/`: the interface. `Touch.tsx` is the tap feedback of every button.
 - `PlanDraftProvider.tsx`: the plan being changed, in memory only, saved by one button.
 - `WorkoutRuntime.tsx`: mounted once; keeps the shared answer fresh.
@@ -40,26 +50,39 @@ protects facts (`docs/workout.md` in `pos-backend`).
 
 ## When something goes wrong
 
-| What happens                  | What people see                                            |
-| ----------------------------- | ---------------------------------------------------------- |
-| No signal, plan already open  | The plan stays, with one line that says there is no signal |
-| No signal, nothing loaded yet | A calm card and Try again                                  |
-| No signal while saving        | Every change stays; the same button saves it later         |
-| The answer got lost           | Tap again. The server never saves the same plan twice      |
-| Changed on another phone      | Open the newest                                            |
-| Server problem                | Try again, and a support ID                                |
-| Leaving with unsaved changes  | Keep editing, or Leave                                     |
-| Something removed by mistake  | Undo                                                       |
+| What happens                  | What people see                                                                  |
+| ----------------------------- | -------------------------------------------------------------------------------- |
+| No signal, plan already open  | The plan stays, with one line that says there is no signal                       |
+| No signal, nothing loaded yet | A calm card and Try again                                                        |
+| No signal while saving        | Every change stays; the same button saves it later                               |
+| The answer got lost           | Tap again. The server never saves the same plan twice                            |
+| Changed on another phone      | Open the newest                                                                  |
+| Server problem                | Try again, and a support ID                                                      |
+| Leaving with unsaved changes  | Keep editing, or Leave                                                           |
+| Something removed by mistake  | Undo                                                                             |
+| No signal at the gym          | Training goes on. The finished workout waits on the phone and goes out by itself |
+| POS was closed in the middle  | Continue, with every set still there                                             |
+| A workout is sent twice       | The phone chose its ID, so the server stores it once                             |
+| The server refuses a workout  | It stays on the phone, says why, and can be sent again or deleted                |
+| Left open until the next day  | It ends with its last set                                                        |
+| No space left on the phone    | One line says it while training                                                  |
+
+POS closed completely and opened again without a signal: the plan is not there, because it is only
+in memory. A workout that is going on is, and "Just log a workout" works.
 
 ## Privacy
 
-Weights, reps and notes are personal. They are never logged. In this part nothing is written to the
-phone's storage: the plan is read from the server. POS gives no advice about pain or health and does
+Weights, reps and notes are personal. They are never logged. The phone's storage has only the
+workout that is going on, finished workouts that are not sent yet, and the length of the rest
+(founder's decision, 2026-12-28), under `@pos/workout/v1/<account>`. A workout is deleted from the
+phone as soon as the server has it. Signing out keeps unsent ones for the same account, so nothing
+is lost. **When deleting an account is built, it must delete this key too.** The plan and the history
+are read from the server and never written to the phone. POS gives no advice about pain or health and does
 not show how to do an exercise (founder's decision, 2026-12-27).
 
 ## Removing Workout
 
 Turning a switch off hides it. To remove the code, revert the `feat/workout` merge. Outside its own
 folders, Workout touches only: the Life route (and one optional slot in `LifeWithPrograms`), the
-signed-in layout, `app-shell/LifeTabBar.tsx`, the API client's allowed paths, the API contract and
+signed-in layout, the Today board's row, the reminder target `training`, `app-shell/LifeTabBar.tsx`, the API client's allowed paths, the API contract and
 its generated types, and the env switch.

@@ -28,6 +28,16 @@ export function weightUnitFor(locale: string | undefined): WeightUnit {
 export const defaultWeightUnit = () =>
   weightUnitFor(Intl.DateTimeFormat().resolvedOptions().locale);
 
+/** Kilometers for people who lift in kilograms, miles for people who lift in pounds. */
+const METERS = { kg: 1000, lb: 1609.344 } as const;
+export const distanceUnit = (unit: WeightUnit) => (unit === 'kg' ? 'km' : 'mi');
+export const MAX_DISTANCE_METERS = 300_000;
+export const shownDistance = (meters: number, unit: WeightUnit) =>
+  Math.round((meters / METERS[unit]) * 100) / 100;
+export const toMeters = (value: number, unit: WeightUnit) => Math.round(value * METERS[unit]);
+export const distanceLabel = (meters: number, unit: WeightUnit) =>
+  `${shownDistance(meters, unit)} ${distanceUnit(unit)}`;
+
 const unitWords: Record<Measure, [string, string]> = {
   load_reps: ['rep', 'reps'],
   reps: ['rep', 'reps'],

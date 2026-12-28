@@ -21,7 +21,7 @@ import { focusFailure } from './data/failure';
 import { focusService } from './data/service';
 import { focusKeys } from './data/useFocusView';
 import { FOCUS_REMINDER_TYPE, focusReminders } from './logic/reminders';
-import { roundId } from './logic/roundId';
+import { randomId } from '@/lib/ids/randomId';
 import {
   extend,
   finish,
@@ -266,7 +266,7 @@ function FocusOn({ children }: { children: ReactNode }) {
       save,
       start: (subject, minutes) =>
         change((now, at) =>
-          now?.phase === 'run' ? now : start(now, subject, minutes, roundId(), at),
+          now?.phase === 'run' ? now : start(now, subject, minutes, randomId(), at),
         ),
       pause: () => on(pause),
       resume: () => on(resume),

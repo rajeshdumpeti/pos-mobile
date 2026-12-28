@@ -1,7 +1,8 @@
 import { ApiError, createHttpClient } from '@/api';
-import { overviewFixture, planFixture } from '../testFixtures';
+import { overviewFixture, planFixture, uuid, workoutFixture } from '../testFixtures';
 import { draftFromPlan, planBody } from '../logic/draft';
-import { mapWorkoutFailure } from './failure';
+import { asBody } from '../logic/training';
+import { mapSendingFailure, mapWorkoutFailure } from './failure';
 import { createWorkoutService } from './service';
 
 const zone = 'America/New_York';
@@ -33,6 +34,32 @@ it('reads, saves and deletes on the agreed addresses only', async () => {
   expect(urlOf(fetchImpl)).toBe(
     'https://api.test/api/v1/workout/plan?timezone=America%2FNew_York&expected_version=3',
   );
+});
+
+it('sends and reads one finished workout under the ID the phone chose', async () => {
+  const workout = workoutFixture('2027-01-15');
+  const { fetchImpl, service } = answering(workout);
+  const url = `https://api.test/api/v1/workout/workouts/${uuid(9)}`;
+  expect(
+    await service.saveWorkout('token', uuid(9), { ...asBody(workout), timezone: zone }),
+  ).toEqual(workout);
+  expect(urlOf(fetchImpl)).toBe(url);
+  fetchImpl.mockClear();
+  await service.workout('token', uuid(9));
+  expect(urlOf(fetchImpl)).toBe(url);
+  // An answer that is not a workout never counts as saved.
+  await expect(answering({}).service.workout('token', uuid(9))).rejects.toMatchObject({
+    category: 'invalidResponse',
+  });
+});
+
+it('a finished workout only waits for a signal, everything else is said', () => {
+  expect(mapSendingFailure(new ApiError('network', 'x')).waits).toBe(true);
+  expect(mapSendingFailure(new ApiError('timeout', 'x')).waits).toBe(true);
+  const full = new ApiError('http', 'x', { status: 409, code: 'workout_day_full' });
+  expect(mapSendingFailure(full)).toMatchObject({ waits: false });
+  const invalid = new ApiError('http', 'x', { status: 422, code: 'request_validation_failed' });
+  expect(mapSendingFailure(invalid).message).toMatch(/still on this phone/);
 });
 
 it.each([

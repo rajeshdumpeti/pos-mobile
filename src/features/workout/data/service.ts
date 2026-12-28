@@ -2,8 +2,8 @@ import { createAuthorizedHttpClient } from '@/api';
 import type { HttpRequest } from '@/api/client';
 import { appConfig } from '@/config/env';
 import { createOnboardingService } from '@/features/onboarding/service';
-import type { SavePlanBody, WeightUnit } from '../types';
-import { requireOverview } from './validation';
+import type { SavePlanBody, SaveWorkoutBody, WeightUnit } from '../types';
+import { requireOverview, requireWorkout } from './validation';
 
 type Request = <R, B = never>(input: HttpRequest<B>) => Promise<R>;
 const ROOT = '/api/v1/workout';
@@ -36,6 +36,26 @@ export function createWorkoutService(request: Request) {
           method: 'PUT',
           credential,
           body,
+          expectedStatuses: [200],
+        }),
+      ),
+    /** The phone chose the ID, so the same workout can be sent again without being stored twice. */
+    saveWorkout: async (credential: string, id: string, body: SaveWorkoutBody) =>
+      requireWorkout(
+        await request<unknown, SaveWorkoutBody>({
+          path: `${ROOT}/workouts/${id}`,
+          method: 'PUT',
+          credential,
+          body,
+          expectedStatuses: [200],
+        }),
+      ),
+    workout: async (credential: string, id: string) =>
+      requireWorkout(
+        await request<unknown>({
+          path: `${ROOT}/workouts/${id}`,
+          method: 'GET',
+          credential,
           expectedStatuses: [200],
         }),
       ),

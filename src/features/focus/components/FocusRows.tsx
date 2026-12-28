@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { isFocusBuildEnabled } from '@/config/env';
+import { useClock } from '@/lib/time/useClock';
 import { PartRow } from '@/features/today/board/components/MyDay';
 import { Row, RowCard } from '@/features/workout/components/parts';
-import { useClock } from '../data/useClock';
 import { useFocusView } from '../data/useFocusView';
 import { useFocus } from '../FocusProvider';
 import { nextChange, type Focus } from '../logic/timer';
