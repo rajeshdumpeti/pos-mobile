@@ -1,0 +1,111 @@
+import { z } from 'zod';
+import { ApiError } from '@/api';
+import type { WorkoutOverview } from '../types';
+
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const instant = z.string().refine((value) => Number.isFinite(Date.parse(value)));
+const id = z.uuid();
+const key = z.string().regex(/^[a-z][a-z0-9_]{0,63}$/);
+const name = z.string().min(1).max(80);
+const measure = z.enum(['load_reps', 'reps', 'seconds', 'minutes']);
+const area = z.enum(['chest', 'back', 'shoulders', 'legs', 'arms', 'core', 'cardio', 'other']);
+const whole = z.number().int().min(0);
+const count = z.number().int().min(1);
+const load = whole.nullable();
+
+const plan = z.object({
+  id,
+  source: z.enum(['coach', 'own']),
+  goal: z.enum(['build_muscle', 'get_stronger', 'lose_weight', 'stay_healthy']).nullable(),
+  experience: z.enum(['new', 'some', 'regular']).nullable(),
+  weight_unit: z.enum(['kg', 'lb']),
+  schedules: z
+    .array(z.object({ from_date: date, weekdays: z.array(z.number().int().min(1).max(7)).min(1) }))
+    .min(1),
+  sessions: z
+    .array(
+      z.object({
+        id,
+        name,
+        exercises: z
+          .array(
+            z.object({
+              exercise_key: key,
+              exercise_name: name,
+              measure,
+              area,
+              set_count: count,
+              target_amount: count,
+              start_load_grams: load,
+            }),
+          )
+          .min(1),
+      }),
+    )
+    .min(1),
+  rotation_from: instant,
+  version: count,
+});
+const workout = z.object({
+  id,
+  name,
+  local_date: date,
+  started_at: instant,
+  finished_at: instant,
+  note: z.string().nullable(),
+  plan_session_id: id.nullable(),
+  plan_session_position: whole.nullable(),
+  takes_plan_turn: z.boolean(),
+  entries: z.array(
+    z.object({
+      exercise_key: key,
+      exercise_name: name,
+      measure,
+      area,
+      planned_set_count: whole,
+      target_amount: count,
+      target_load_grams: load,
+      goal_amount: count,
+      is_skipped: z.boolean(),
+      replaces_exercise_key: key.nullable(),
+      replaces_exercise_name: name.nullable(),
+      sets: z.array(
+        z.object({ amount: whole.nullable(), load_grams: load, distance_meters: whole.nullable() }),
+      ),
+    }),
+  ),
+  version: count,
+});
+const overview = z.object({
+  contract_version: z.literal('1.0'),
+  local_date: date,
+  plan: plan.nullable(),
+  recent_workouts: z.array(workout),
+  has_more_workouts: z.boolean(),
+  day_choices: z.array(
+    z.object({
+      local_date: date,
+      choice: z.enum(['added', 'moved', 'skipped']),
+      plan_session_id: id.nullable(),
+      plan_session_position: whole.nullable(),
+      decided_at: instant,
+    }),
+  ),
+  rest_notes: z.array(
+    z.object({
+      local_date: date,
+      feeling: z.enum(['fresh', 'a_bit_sore', 'very_sore']).nullable(),
+      note: z.string().nullable(),
+    }),
+  ),
+  next_targets: z.array(
+    z.object({ exercise_key: key, target_amount: count, load_grams: load, set_at: instant }),
+  ),
+});
+
+/** An answer that is not what we agreed on is an error, never half a plan on the screen. */
+export function requireOverview(value: unknown): WorkoutOverview {
+  const parsed = overview.safeParse(value);
+  if (!parsed.success) throw new ApiError('invalidResponse', 'The workout response is not valid.');
+  return parsed.data;
+}
