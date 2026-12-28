@@ -8,7 +8,15 @@ import { FocusProvider, useFocus } from '@/features/focus/FocusProvider';
 import { focusFixture } from '@/features/focus/testFixtures';
 import { waterFixture } from '@/features/water/testFixtures';
 import { waterPreferences } from '@/features/water/data/preferences';
-import { overviewFixture, planFixture, workoutFixture } from '@/features/workout/testFixtures';
+import { TrainingProvider } from '@/features/workout/TrainingProvider';
+import { useTraining } from '@/features/workout/TrainingContext';
+import { begin } from '@/features/workout/logic/training';
+import {
+  choiceFixture,
+  overviewFixture,
+  planFixture,
+  workoutFixture,
+} from '@/features/workout/testFixtures';
 import { PlanningProvider } from '../PlanningProvider';
 import type { PlanningService } from '../service';
 import { todayFixture } from '../testFixtures';
@@ -66,7 +74,7 @@ jest.mock('@/features/water/data/service', () => ({
     return mockWater;
   },
 }));
-const mockWorkout = { overview: jest.fn() };
+const mockWorkout = { overview: jest.fn(), changeDays: jest.fn(), saveRestNote: jest.fn() };
 jest.mock('@/features/workout/data/service', () => ({
   get workoutService() {
     return mockWorkout;
@@ -121,8 +129,10 @@ function server(items: PlanItem[], earlier: PlanItem[] = [], over: Partial<Today
 }
 /** The timer lives above every screen, so a test can start it from outside. */
 let timer: ReturnType<typeof useFocus>;
+let gym: ReturnType<typeof useTraining>;
 const Timer = () => {
   timer = useFocus();
+  gym = useTraining();
   return null;
 };
 const http = (status: number, code = 'x') => new ApiError('http', 'x', { status, code });
@@ -144,10 +154,12 @@ async function open(fake: ReturnType<typeof server>, mode: 'light' | 'dark' = 'l
             account={mockAccount}
             service={fake.service as unknown as PlanningService}
           >
-            <FocusProvider>
-              <Timer />
-              <TodayBoardScreen />
-            </FocusProvider>
+            <TrainingProvider>
+              <FocusProvider>
+                <Timer />
+                <TodayBoardScreen />
+              </FocusProvider>
+            </TrainingProvider>
           </PlanningProvider>
         </ThemeProvider>
       </SafeAreaProvider>
@@ -443,6 +455,115 @@ describe('the new Today', () => {
     );
     await open(server([task('Buy milk')]));
     expect(screen.getByLabelText(/^Your sun\. 1 of 3 done.*Training/)).toBeTruthy();
+  });
+
+  it('a workout that is going on comes first and opens with one tap', async () => {
+    const plan = planFixture();
+    const overview = overviewFixture({ plan });
+    mockWorkout.overview.mockResolvedValue(overview);
+    await open(server([task('Buy milk')]));
+    act(() =>
+      gym.start(
+        begin(plan.sessions[1]!, {
+          facts: overview,
+          today: TODAY,
+          unit: 'kg',
+          id: '0f8fad5b-d9cb-469f-a165-70867728950e',
+          now: Date.now(),
+          zone: 'America/New_York',
+          restSeconds: 90,
+          takesTurn: false,
+        }),
+      ),
+    );
+    await pass(50);
+    // The plan's own workout waits: only one training row at a time.
+    expect(list().queryByText(plan.sessions[0]!.name)).toBeNull();
+    await press(`Go on with ${plan.sessions[1]!.name}`);
+    expect(mockNavigate).toHaveBeenCalledWith('/(app)/workout/training');
+    act(() => gym.discard());
+    await pass(50);
+    expect(list().getByText(plan.sessions[0]!.name)).toBeTruthy();
+  });
+
+  describe('the coach talks about training', () => {
+    const plan = planFixture();
+    const done = workoutFixture(TODAY);
+    it('starts today’s workout from the card', async () => {
+      mockWorkout.overview.mockResolvedValue(overviewFixture({ plan }));
+      await open(server([]));
+      expect(stage().getByText('Upper body')).toBeTruthy();
+      await press('Start');
+      expect(gym.training?.name).toBe('Upper body');
+      expect(mockNavigate).toHaveBeenCalledWith('/(app)/workout/training');
+      await pass(500);
+      await press('Go on');
+      expect(mockNavigate).toHaveBeenCalledTimes(2);
+    });
+    it('moves it to another day with an undo, and says when that failed', async () => {
+      mockWorkout.overview.mockResolvedValue(overviewFixture({ plan }));
+      await open(server([]));
+      await press('Not today');
+      mockWorkout.changeDays.mockResolvedValue(
+        overviewFixture({
+          plan,
+          day_choices: [choiceFixture(TODAY, 'moved'), choiceFixture('2027-01-19', 'added')],
+        }),
+      );
+      await press('Move it to tomorrow');
+      await pass(500);
+      expect(screen.getByText('Moved to tomorrow')).toBeTruthy();
+      expect(stage().queryByText('Upper body')).toBeNull();
+      mockWorkout.changeDays.mockRejectedValue(new ApiError('network', 'x'));
+      await press('Undo');
+      expect(mockWorkout.changeDays.mock.calls.at(-1)![2]).toEqual([
+        { local_date: TODAY, choice: null },
+        { local_date: '2027-01-19', choice: null },
+      ]);
+      expect(screen.getByText(/No signal/)).toBeTruthy();
+    });
+    it('"Keep it today" waits an hour, and hidden training stays quiet', async () => {
+      mockWorkout.overview.mockResolvedValue(overviewFixture({ plan }));
+      await open(server([]));
+      await press('Not today');
+      await press('Keep it today');
+      expect(screen.getByText('Okay. I ask again in an hour')).toBeTruthy();
+      expect(stage().queryByText('Upper body')).toBeNull();
+      act(() => void todayPreferences.change(mockAccount, { hideTraining: true }));
+      await pass(3_700_000);
+      expect(stage().queryByText('Upper body')).toBeNull();
+    });
+    it('a finished workout can be seen, and a rest day takes one tap', async () => {
+      mockWorkout.overview.mockResolvedValue(
+        overviewFixture({
+          plan,
+          recent_workouts: [{ ...done, finished_at: new Date().toISOString() }],
+        }),
+      );
+      const view = await open(server([]));
+      expect(stage().getByText('Upper body is done')).toBeTruthy();
+      await press('See what I did');
+      expect(mockNavigate).toHaveBeenCalledWith({
+        pathname: '/(app)/workout/details',
+        params: { id: done.id },
+      });
+      view.unmount();
+      mockAccount += '-rest';
+      const resting = planFixture({ schedules: [{ from_date: '2027-01-04', weekdays: [3] }] });
+      const recent = [workoutFixture('2027-01-13')];
+      const overview = overviewFixture({ plan: resting, recent_workouts: recent });
+      mockWorkout.overview.mockResolvedValue(overview);
+      await open(server([]));
+      expect(stage().getByText('Rest today')).toBeTruthy();
+      await press('Tell the coach');
+      const rest = { local_date: TODAY, feeling: 'very_sore' as const, note: null };
+      mockWorkout.saveRestNote.mockResolvedValue({ ...overview, rest_notes: [rest] });
+      await press('Very sore');
+      expect(mockWorkout.saveRestNote).toHaveBeenCalledWith('token', expect.any(String), rest);
+      await pass(500);
+      expect(screen.getByText('Noted. Take it easy next time')).toBeTruthy();
+      expect(stage().queryByText('Rest today')).toBeNull();
+    });
   });
 
   it('what is hidden is gone from the list, the sun and the coach', async () => {

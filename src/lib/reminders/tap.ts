@@ -22,6 +22,7 @@ export function parseReminderTap(
   if (target.screen === 'plan_today') return { screen: 'plan_today' };
   if (target.screen === 'program') return { screen: 'program' };
   if (target.screen === 'focus') return { screen: 'focus' };
+  if (target.screen === 'training') return { screen: 'training' };
   if (target.screen === 'today') return { screen: 'today' };
   if (
     target.screen === 'plan_item' &&

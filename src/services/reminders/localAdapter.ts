@@ -48,8 +48,9 @@ export function toNativeTrigger(trigger: DeliveryRequest['trigger']): Trigger {
 function isTarget(value: unknown): value is ReminderTarget {
   const t = value as { screen?: unknown; itemId?: unknown } | null;
   if (!t || typeof t !== 'object') return false;
-  if (t.screen === 'program' || t.screen === 'today' || t.screen === 'focus') return true;
-  return t.screen === 'plan_today' || (t.screen === 'plan_item' && typeof t.itemId === 'string');
+  if (['program', 'today', 'focus', 'training', 'plan_today'].includes(String(t.screen)))
+    return true;
+  return t.screen === 'plan_item' && typeof t.itemId === 'string';
 }
 
 /** Reads only our own data shape back from a waiting notification. Anything else is ignored. */

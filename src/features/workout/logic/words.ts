@@ -1,10 +1,26 @@
-import type { PlanExercise, PlanSession, WeightUnit, WorkoutOverview } from '../types';
+import type {
+  Measure,
+  PlanExercise,
+  PlanSession,
+  WeightUnit,
+  WorkoutEntry,
+  WorkoutOverview,
+} from '../types';
 import type { NextStep } from './coach';
 import { nextStep } from './coach';
 import { dayName, listWords, weekdayName } from './dates';
+import { isSore } from './days';
 import { aboutMinutes, type ExerciseDraft } from './draft';
 import type { Schedule } from './schedule';
-import { amountLabel, amountSpoken, loadLabel, shownLoad } from './units';
+import { counts, type Training } from './training';
+import {
+  amountLabel,
+  amountSpoken,
+  amountWord,
+  distanceLabel,
+  loadLabel,
+  shownLoad,
+} from './units';
 
 export const countOf = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
@@ -53,6 +69,12 @@ const nextLine = (schedule: Schedule) => {
   return day && session ? `Next: ${session.name}, ${dayName(day, schedule.today)}.` : undefined;
 };
 
+/** One line about a workout that is going on, for the rows outside the gym screen. */
+export function goingLine(training: Training): string {
+  const { done, all } = counts(training);
+  return all ? `${done} of ${countOf(all, 'set')} done` : 'No exercises yet';
+}
+
 /** The coach's first words of the day. Only what the plan and the history really say. */
 export function todayCoach(
   overview: WorkoutOverview,
@@ -67,15 +89,18 @@ export function todayCoach(
     const steps = session.exercises.map((item) => nextStep(item, overview, today, unit));
     const up = steps.filter((step) => step.goesUp).length;
     const known = steps.some((step) => step.last);
+    const sore = isSore(overview, today);
     return {
       label: 'Today',
       headline: session.name,
       reason: `${sessionLine(session)}. ${
-        up
-          ? `${up} of them ${up === 1 ? 'goes' : 'go'} up a little.`
-          : known
-            ? 'Same as last time.'
-            : 'We start light and find your weights.'
+        sore
+          ? 'You felt very sore, so go lighter if you need.'
+          : up
+            ? `${up} of them ${up === 1 ? 'goes' : 'go'} up a little.`
+            : known
+              ? 'Same as last time.'
+              : 'We start light and find your weights.'
       }`,
     };
   }
@@ -108,7 +133,9 @@ export function plannedRow(exercise: PlanExercise, step: NextStep, unit: WeightU
   const now = { ...sized(exercise), target: step.amount };
   const load = step.loadGrams;
   const loaded = exercise.measure === 'load_reps' && load !== null && load > 0;
-  const last = step.last ? lastTime(step.last.entry.sets, exercise, unit) : 'First time';
+  const last = step.last
+    ? `Last: ${setsLine(step.last.entry.sets, exercise.measure, unit)}`
+    : 'First time';
   return {
     title: exercise.exercise_name,
     line: last,
@@ -125,16 +152,74 @@ export function plannedRow(exercise: PlanExercise, step: NextStep, unit: WeightU
   };
 }
 
-/** "Last: 40 kg × 12, 12, 10". Sets that were not done are left out, never shown as 0. */
-export function lastTime(
-  sets: readonly { amount: number | null; load_grams?: number | null }[],
-  exercise: Pick<PlanExercise, 'measure'>,
+/** After a workout: what was done, and what comes next time with the reason. */
+export function nextRow(entry: WorkoutEntry, step: NextStep, unit: WeightUnit) {
+  const { measure } = entry;
+  const loaded = measure === 'load_reps' && step.loadGrams !== null && step.loadGrams > 0;
+  const amount = amountLabel(measure, step.amount);
+  return {
+    title: entry.exercise_name,
+    line: `You did ${setsLine(entry.sets, measure, unit)}\n${step.why}`,
+    value: loaded ? loadLabel(step.loadGrams!, unit) : amount,
+    valueLine: loaded ? amount : undefined,
+    icon: step.goesUp ? ('chevUp' as const) : ('check' as const),
+    tone: 'success' as const,
+    spoken: `${entry.exercise_name}. Next time ${
+      loaded ? `${loadSpoken(step.loadGrams!, unit)}, ` : ''
+    }${amountSpoken(measure, step.amount)}. ${step.why}`,
+  };
+}
+
+type Amounts = { amount: number; loadGrams: number | null; distanceMeters: number | null };
+/** One set as people say it: "40 kg × 12", "30 sec", "15 min, 3 km". */
+export function setLabel(measure: Measure, set: Amounts, unit: WeightUnit): string {
+  if (measure === 'load_reps' && set.loadGrams)
+    return `${loadLabel(set.loadGrams, unit)} × ${set.amount}`;
+  const amount = amountLabel(measure, set.amount);
+  return set.distanceMeters ? `${amount}, ${distanceLabel(set.distanceMeters, unit)}` : amount;
+}
+export function setSpoken(measure: Measure, set: Amounts, unit: WeightUnit): string {
+  const amount = amountSpoken(measure, set.amount);
+  if (measure === 'load_reps' && set.loadGrams)
+    return `${loadSpoken(set.loadGrams, unit)}, ${amount}`;
+  return set.distanceMeters ? `${amount}, ${distanceLabel(set.distanceMeters, unit)}` : amount;
+}
+
+/**
+ * "40 kg × 12, 12, 10", and with different weights "40 kg × 12, 42.5 kg × 10". Sets that were not
+ * done are left out, never shown as 0.
+ */
+export function setsLine(
+  sets: readonly {
+    amount: number | null;
+    load_grams?: number | null;
+    distance_meters?: number | null;
+  }[],
+  measure: Measure,
   unit: WeightUnit,
 ): string {
   const done = sets.filter((set) => set.amount !== null);
+  if (done.length === 0) return 'Not done';
+  const load = done[0]!.load_grams;
+  const each = done.some(
+    (set) => (measure === 'load_reps' && set.load_grams !== load) || set.distance_meters,
+  );
+  if (each)
+    return done
+      .map((set) =>
+        setLabel(
+          measure,
+          {
+            amount: set.amount!,
+            loadGrams: set.load_grams ?? null,
+            distanceMeters: set.distance_meters ?? null,
+          },
+          unit,
+        ),
+      )
+      .join(', ');
   const amounts = done.map((set) => set.amount).join(', ');
-  const load = done[0]?.load_grams;
-  if (exercise.measure === 'load_reps' && load)
-    return `Last: ${loadLabel(load, unit)} × ${amounts}`;
-  return `Last: ${amounts} ${exercise.measure === 'seconds' ? 'sec' : exercise.measure === 'minutes' ? 'min' : 'reps'}`;
+  return measure === 'load_reps' && load
+    ? `${loadLabel(load, unit)} × ${amounts}`
+    : `${amounts} ${amountWord(measure, done.length === 1 ? done[0]!.amount! : 2)}`;
 }

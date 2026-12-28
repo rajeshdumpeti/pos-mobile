@@ -29,6 +29,34 @@ const codes: Record<string, WorkoutFailure['kind']> = {
   request_validation_failed: 'invalid',
 };
 
+const sendingCopy: Partial<typeof copy> = {
+  off: 'Workout is not available right now. Your workout stays on this phone.',
+  offline: 'Waiting for the signal. Your workout is safe on this phone.',
+  unsure: 'Waiting for the signal. Your workout is safe on this phone.',
+  invalid: 'The server did not accept this workout. It is still on this phone.',
+  other: 'Your workout is not saved yet. It is safe on this phone.',
+};
+/** A finished workout that did not reach the server. It always stays on the phone. */
+export function mapSendingFailure(error: unknown): { waits: boolean; message: string } {
+  const { kind, message } = mapWorkoutFailure(error);
+  const code = error instanceof ApiError ? error.metadata.code : undefined;
+  if (code === 'workout_day_full')
+    return { waits: false, message: '10 workouts is the most POS keeps for one day.' };
+  if (code === 'workout_not_found')
+    return { waits: false, message: 'This workout was deleted on another phone.' };
+  return { waits: kind === 'offline' || kind === 'unsure', message: sendingCopy[kind] ?? message };
+}
+
+const deletingCopy: Partial<typeof copy> = {
+  offline: 'No signal. Deleting needs one. Your workout is still here.',
+  unsure: 'The answer did not arrive. Tap again.',
+  other: 'We could not delete this workout. Try again in a moment.',
+};
+export function mapDeletingFailure(error: unknown): WorkoutFailure {
+  const failure = mapWorkoutFailure(error);
+  return { ...failure, message: deletingCopy[failure.kind] ?? failure.message };
+}
+
 /** Plain words for every error. A wrong or missing answer never reads as saved. */
 export function mapWorkoutFailure(error: unknown, reading = false): WorkoutFailure {
   const metadata = error instanceof ApiError ? error.metadata : {};

@@ -104,6 +104,10 @@ describe('local reminder adapter', () => {
       ],
     });
     expect(readPending('pos.v1:a:t:e', { ...data, v: 2 })).toBeNull();
+    // A screen this cannot read back is a message that POS can never take back.
+    for (const screen of ['program', 'today', 'focus', 'training'])
+      expect(readPending('pos.v1:a:t:e', { ...data, target: { screen } })).not.toBeNull();
+    expect(readPending('pos.v1:a:t:e', { ...data, target: { screen: 'other' } })).toBeNull();
   });
 });
 

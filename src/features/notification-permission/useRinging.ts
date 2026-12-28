@@ -2,14 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 import { isRemindersBuildEnabled } from '@/config/env';
-import { notificationPermissionAdapter } from '@/features/notification-permission/platform';
+import { notificationPermissionAdapter } from './platform';
 import { routes } from '@/navigation';
 
 /**
  * The phone can only ring at the end when notifications are allowed. POS never asks by itself:
  * this says whether there is something to offer, and what a tap does.
  */
-export function useRinging() {
+export function useRinging(offer: string) {
   const router = useRouter();
   const [state, setState] = useState<'fine' | 'ask' | 'blocked'>('fine');
   const check = useCallback(async () => {
@@ -33,7 +33,7 @@ export function useRinging() {
   if (state === 'fine') return undefined;
   return state === 'ask'
     ? {
-        label: 'Ring when it ends',
+        label: offer,
         onPress: () => router.navigate(routes.app.notificationPermission),
       }
     : {

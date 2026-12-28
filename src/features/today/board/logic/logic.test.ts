@@ -23,6 +23,14 @@ const facts = (clock: string, over: Partial<CoachFacts> = {}): CoachFacts => {
 };
 const labels = (words: ReturnType<typeof coach>) => words.buttons.map((button) => button.label);
 
+const planned = {
+  kind: 'planned',
+  date: TODAY,
+  name: 'Upper body',
+  line: '4 exercises, about 30 min',
+  note: 'Bench press goes up: 42.5 kg × 10.',
+} as const;
+
 describe('coach', () => {
   const report = task('Send the report', { is_priority: true });
   const mom = task('Call mom', { scheduled_start_at: at('20:00') });
@@ -96,10 +104,89 @@ describe('coach', () => {
       'Say it',
       'Type it',
     ]);
-    const training = { name: 'Upper body', line: '4 exercises, about 30 min' };
-    expect(coach(facts('09:00', { training }))).toMatchObject({
+    expect(coach(facts('09:00', { training: planned }))).toMatchObject({
+      about: 'training',
       title: 'Upper body',
-      text: training.line,
+      text: '4 exercises, about 30 min. Bench press goes up: 42.5 kg × 10.',
+    });
+  });
+  describe('training', () => {
+    const at530 = { minutes: 17 * 60 + 30, label: '5:30 PM' };
+    const milkOnly = { items: [milk] };
+    it('without a chosen time: after the tasks, but before them from 5 PM to 9 PM', () => {
+      const about = (clock: string) =>
+        coach(facts(clock, { ...milkOnly, training: planned })).about;
+      expect([about('10:00'), about('16:59')]).toEqual([milk.id, milk.id]);
+      expect([about('17:00'), about('20:59')]).toEqual(['training', 'training']);
+      expect(about('21:00')).toBe(milk.id);
+      const priority = facts('18:00', { items: [report, milk], training: planned });
+      expect(coach(priority).about).toBe(report.id);
+    });
+    it('a chosen time counts like any time, and before it training stays quiet', () => {
+      const words = (clock: string, over: Partial<CoachFacts> = {}) =>
+        coach(facts(clock, { training: planned, trainingAt: at530, ...over }));
+      expect(words('17:20', { items: [report, milk] }).about).toBe('training');
+      expect(words('17:20').why).toContain('5:30 PM');
+      const morning = words('09:00');
+      expect(morning.title).toBe('Your day is open');
+      expect(morning.text).toContain('Upper body is at 5:30 PM.');
+      // It leads for two hours, then it only waits in the list.
+      expect(words('19:30', milkOnly).about).toBe(milk.id);
+      // Something with its own time now still comes first.
+      expect(
+        words('19:50', { items: [mom], trainingAt: { ...at530, minutes: 20 * 60 } }).about,
+      ).toBe(mom.id);
+    });
+    it('is respected when it is not now', () => {
+      const words = coach(
+        facts('10:00', { items: [mom], training: planned, waiting: (id) => id === 'training' }),
+      );
+      expect(words.label).toBe('Free');
+      expect(labels(words)).toEqual(['See Upper body', 'Add something']);
+    });
+    it('going on comes first of all', () => {
+      const training = { kind: 'going', name: 'Legs', line: '2 of 9 sets done' } as const;
+      expect(coach(facts('19:55', { items: [mom, report], training }))).toMatchObject({
+        about: 'going',
+        title: 'Legs',
+      });
+    });
+    it('a missed day is asked kindly, after what is urgent, and not in the evening', () => {
+      const training = { kind: 'missed', date: '2027-01-15', day: 'Friday', name: 'Legs' } as const;
+      const words = coach(facts('10:00', { ...milkOnly, training }));
+      expect(words.title).toBe('Friday didn’t happen');
+      expect(labels(words)).toEqual(['Do it today', 'Not today']);
+      expect(coach(facts('10:00', { items: [report], training })).about).toBe(report.id);
+      expect(coach(facts('20:30', { ...milkOnly, training })).about).toBe(milk.id);
+      const later = facts('10:00', { ...milkOnly, training, waiting: (id) => id === 'missed' });
+      expect(coach(later).about).toBe(milk.id);
+    });
+    it('done is news for two hours, once nothing else waits', () => {
+      const training = {
+        kind: 'done',
+        id: 'x',
+        name: 'Legs',
+        finishedAt: new Date(at('18:00')).getTime(),
+        note: 'Same again next time.',
+      } as const;
+      expect(coach(facts('18:30', { training }))).toMatchObject({
+        title: 'Legs is done',
+        calm: true,
+      });
+      expect(coach(facts('18:30', { ...milkOnly, training })).about).toBe(milk.id);
+      expect(coach(facts('20:30', { training })).title).not.toBe('Legs is done');
+    });
+    it('a rest day asks how the body feels, once, and never promises less weight', () => {
+      const training = { kind: 'rest', feeling: null, next: 'Next: Legs, tomorrow.' } as const;
+      const words = coach(facts('10:00', { training }));
+      expect(words.title).toBe('Rest today');
+      expect(words.why).not.toMatch(/ask for less/);
+      expect(coach(facts('10:00', { training: { ...training, feeling: 'fresh' } })).title).toBe(
+        'Your day is open',
+      );
+      expect(coach(facts('10:00', { training, waiting: (id) => id === 'rest' })).title).toBe(
+        'Your day is open',
+      );
     });
   });
   it('offers nothing the account may not do', () => {

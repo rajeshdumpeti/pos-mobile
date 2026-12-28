@@ -6,6 +6,8 @@ import {
 import { ITEM_REMINDER_TYPE } from '@/features/plan/reminders';
 import { MORNING_REMINDER_TYPE } from '@/features/today/reminders';
 import { FOCUS_REMINDER_TYPE } from '@/features/focus/logic/reminders';
+import { TRAINING_REMINDER_TYPE } from '@/features/workout/logic/dayReminder';
+import { REST_REMINDER_TYPE } from '@/features/workout/logic/restReminder';
 import { WATER_REMINDER_TYPE } from '@/features/water/logic/reminders';
 import { CHECK_IN_REMINDER_TYPE, HABIT_REMINDER_TYPE } from '@/features/programs/logic/reminders';
 import { notificationPermissionAdapter } from '@/features/notification-permission/platform';
@@ -38,6 +40,8 @@ export function getAppReminderEngine(): ReminderEngine {
       CHECK_IN_REMINDER_TYPE,
       WATER_REMINDER_TYPE,
       FOCUS_REMINDER_TYPE,
+      REST_REMINDER_TYPE,
+      TRAINING_REMINDER_TYPE,
     ],
     getAccountId: () => account,
     now: () => Date.now(),

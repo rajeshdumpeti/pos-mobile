@@ -12,6 +12,9 @@ const r = (x: number, y: number, w: number, h: number, rx: number): IconShape =>
 
 export const iconShapes = {
   bell: [p('M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z'), p('M10 20a2 2 0 0 0 4 0')],
+  /** All exercises, and more choices, at the top of the gym screen. */
+  list: [p('M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01')],
+  more: [c(5.5, 12, 0.8), c(12, 12, 0.8), c(18.5, 12, 0.8)],
   mic: [r(9, 3, 6, 11, 3), p('M5 11a7 7 0 0 0 14 0M12 18v3')],
   plus: [p('M12 5v14M5 12h14')],
   sun: [

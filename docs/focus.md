@@ -21,7 +21,7 @@ Both must be on. With either one off the app looks and behaves as it did before 
 
 - `FocusProvider.tsx`: the one timer of the account, above all screens. Runs, saves, rings.
 - `logic/timer.ts`: the timer as facts and pure functions. `logic/picture.ts`: what the sky shows.
-  `logic/reminders.ts`, `logic/words.ts`, `logic/roundId.ts`.
+  `logic/reminders.ts`, `logic/words.ts`, `src/lib/ids/randomId.ts`.
 - `data/`: the API, the answer of the server, today's tasks, the clock, the timer kept on the phone.
 - `screens/FocusScreen.tsx`: every step. `components/sky/`: the picture, with react-native-svg and
   Reanimated. `components/FocusRows.tsx`: the rows in Today, Life and Quick Log.

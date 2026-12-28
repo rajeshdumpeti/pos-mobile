@@ -7,4 +7,11 @@ export const workoutRoutes = {
   plan: '/(app)/workout/plan',
   session: '/(app)/workout/session',
   exercises: '/(app)/workout/exercises',
+  training: '/(app)/workout/training',
+  finished: '/(app)/workout/finished',
+  details: '/(app)/workout/details',
+  exercise: '/(app)/workout/exercise',
+  history: '/(app)/workout/history',
+  day: '/(app)/workout/day',
+  week: '/(app)/workout/week',
 } as const satisfies Record<string, Href>;

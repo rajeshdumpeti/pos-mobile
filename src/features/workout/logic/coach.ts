@@ -13,6 +13,8 @@ export type NextStep = {
   /** One line that says why. */
   why: string;
   goesUp: boolean;
+  /** The person chose these numbers, not the coach. */
+  isChoice?: boolean;
   last?: LastTime;
 };
 export type LastTime = { workout: Workout; entry: WorkoutEntry };
@@ -62,6 +64,7 @@ export function nextStep(
       loadGrams: measure === 'load_reps' ? chosen.load_grams : null,
       why: 'Your choice.',
       goesUp: false,
+      isChoice: true,
       last,
     };
 

@@ -29,6 +29,8 @@ export type Schedule = {
   stateOf: (date: string) => DayState;
   /** The planned session of today or a later day. Nothing when it is a rest day or already done. */
   sessionOn: (date: string) => PlanSession | undefined;
+  /** The session whose turn it is, whatever the day. */
+  turn: PlanSession | undefined;
   /** The next training day after `date` that still has a session. */
   nextTrainingDay: (after: string) => string | undefined;
 };
@@ -79,6 +81,7 @@ export function buildSchedule(facts: Facts, today: string, zone: string): Schedu
     choiceOn: (date) => choices.get(date),
     stateOf,
     sessionOn,
+    turn: plan?.sessions[next % plan.sessions.length],
     nextTrainingDay: (after) => {
       for (let step = 1; step <= LOOK_AHEAD_DAYS; step += 1) {
         const day = addDays(after, step);
@@ -121,5 +124,12 @@ export function weekOf(schedule: Schedule, date: string): Week {
   });
   const count = (...states: DayState[]) => days.filter((day) => states.includes(day.state)).length;
   const done = count('done');
-  return { days, done, goal: Math.max(done, count('done', 'planned', 'missed', 'skipped')) };
+  // Friday's workout done on Saturday is still one workout, not two.
+  const chosen = (choice: DayChoice['choice'], state?: DayState) =>
+    days.filter(
+      (day) => schedule.choiceOn(day.date)?.choice === choice && (!state || day.state === state),
+    ).length;
+  const twice = Math.min(chosen('moved', 'missed'), chosen('added'));
+  const meant = count('done', 'planned', 'missed', 'skipped') - twice;
+  return { days, done, goal: Math.max(done, meant) };
 }

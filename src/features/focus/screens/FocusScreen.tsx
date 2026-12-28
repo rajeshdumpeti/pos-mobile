@@ -21,6 +21,8 @@ import type { Result } from '@/features/today/board/data/useBoardActions';
 import { Appear } from '@/features/workout/components/Appear';
 import { Action } from '@/features/workout/components/parts';
 import { Touch } from '@/features/workout/components/Touch';
+import { useRinging } from '@/features/notification-permission/useRinging';
+import { useClock } from '@/lib/time/useClock';
 import { routes, useSafeNavigation } from '@/navigation';
 import { sky as art } from '../art';
 import { WaterButton } from '../components/BreakButtons';
@@ -37,10 +39,8 @@ import { Dial, inRange } from '../components/Dial';
 import { FocusSky } from '../components/sky/FocusSky';
 import { skyFor } from '../components/sky/geometry';
 import { BREATH_MS } from '../components/sky/Sun';
-import { useClock } from '../data/useClock';
 import { useFocusTasks } from '../data/useFocusTasks';
 import { useFocusView } from '../data/useFocusView';
-import { useRinging } from '../data/useRinging';
 import { useFocus } from '../FocusProvider';
 import { focusPicture, morningPicture, pickPicture } from '../logic/picture';
 import {
@@ -80,7 +80,7 @@ export function FocusScreen() {
   const { focus, ready } = timer;
   const today = useFocusView();
   const tasks = useFocusTasks();
-  const ringing = useRinging();
+  const ringing = useRinging('Ring when it ends');
 
   const [what, setWhat] = useState('');
   const [minutes, setMinutes] = useState(USUAL_MINUTES);

@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react';
-import { isWaterBuildEnabled, isWorkoutBuildEnabled } from '@/config/env';
+import { useEffect, useMemo, useState } from 'react';
+import { isRemindersBuildEnabled, isWaterBuildEnabled, isWorkoutBuildEnabled } from '@/config/env';
 import { useWaterPreferences } from '@/features/water/data/preferences';
 import { useWaterDay } from '@/features/water/data/useWater';
 import { GLASS_COUNT } from '@/features/water/types';
 import { useWorkout } from '@/features/workout/data/useWorkout';
+import { clockLabel, minutesOf, useReminderChoice } from '@/features/workout/data/reminderChoice';
+import { restNoteOn } from '@/features/workout/logic/days';
+import { trainingToday } from '@/features/workout/logic/today';
 import { sessionLine } from '@/features/workout/logic/words';
+import { useTraining } from '@/features/workout/TrainingContext';
 import type { TodayBoard } from '../../types';
 import { tasksPart, trainingPart, waterPart, type SunDay } from '../logic/sun';
 import { useTodayPreferences } from './preferences';
@@ -42,6 +46,14 @@ export function useParts(account: string) {
     return () => clearTimeout(timer);
   }, [loading]);
 
+  const { training: going } = useTraining();
+  const reminder = useReminderChoice(account);
+  const today = useMemo(
+    () =>
+      schedule && workout.overview ? trainingToday(workout.overview, schedule, going) : undefined,
+    [going, schedule, workout.overview],
+  );
+
   return {
     settled: settled || !loading,
     choices,
@@ -58,6 +70,15 @@ export function useParts(account: string) {
     training: {
       finished,
       planned: planned ? { name: planned.name, line: sessionLine(planned) } : undefined,
+      /** For the coach. */
+      today,
+      at:
+        isRemindersBuildEnabled() && reminder.on
+          ? { minutes: minutesOf(reminder.time), label: clockLabel(reminder.time) }
+          : undefined,
+      schedule,
+      restNote: (date: string) =>
+        (workout.overview && restNoteOn(workout.overview, date)?.note) ?? null,
       hasPlan: Boolean(schedule?.plan),
       /** Workout answered, and there is no plan yet. */
       canPlan: Boolean(schedule && !schedule.plan),
@@ -84,7 +105,7 @@ export function useParts(account: string) {
           parts: [
             tasksPart(day.item_count, day.completed_count),
             ...(glasses === undefined ? [] : [waterPart(glasses, GLASS_COUNT)]),
-            // Finished workouts only: logging a workout arrives with its own part of the app.
+            // Finished workouts only: a planned one is not a zero.
             ...(trained ? [trainingPart(trained.name, trained.entries.length)] : []),
           ],
         };

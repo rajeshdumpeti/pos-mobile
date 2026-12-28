@@ -4,21 +4,23 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api';
 import { isWorkoutBuildEnabled } from '@/config/env';
 import { useAuthenticationConnectivity } from '@/features/auth/integration/useConnectivity';
-import { planningRoot, usePlanning } from '@/features/today/PlanningProvider';
+import { usePlanning } from '@/features/today/PlanningProvider';
 import { boundaryMarker, localDate, resolveTimeZone } from '@/features/today/time';
 import { buildSchedule, type Schedule } from '../logic/schedule';
 import { defaultWeightUnit } from '../logic/units';
-import type { SavePlanBody, WeightUnit, WorkoutOverview } from '../types';
+import type {
+  DayChange,
+  NextTargetValues,
+  RestNote,
+  SavePlanBody,
+  WeightUnit,
+  WorkoutOverview,
+} from '../types';
+import { useTraining } from '../TrainingContext';
+import { withUnsent } from '../logic/training';
+import { workoutKeys } from './keys';
 import { mapWorkoutFailure, type WorkoutFailure } from './failure';
 import { workoutService } from './service';
-
-/** Under the planning root and the account, so signing out removes it with everything else. */
-export const workoutKeys = {
-  all: (account: string) => [...planningRoot, account, 'workout'] as const,
-  overview: (account: string, zone: string) =>
-    [...workoutKeys.all(account), 'overview', zone] as const,
-  overviews: (account: string) => [...workoutKeys.all(account), 'overview'] as const,
-};
 
 function useScope() {
   const planning = usePlanning();
@@ -34,6 +36,8 @@ export type WorkoutState = {
   loading: boolean;
   failure?: WorkoutFailure;
   offline: boolean;
+  /** Only the phone's own copy so far. It has no notes, so finished workouts can't be changed. */
+  fromCopy: boolean;
   /** The server's own switch is off: show nothing about Workout. */
   off: boolean;
   refresh: () => void;
@@ -61,24 +65,31 @@ export function useWorkout(): WorkoutState {
     if (query.error) void recover.current(query.error);
   }, [query.error]);
   const today = localDate(new Date(), zone ?? 'UTC');
+  const { unsent } = useTraining();
+  // A finished workout counts at once, also while it still waits for the signal.
+  const overview = useMemo(
+    () => (query.data ? withUnsent(query.data, unsent) : undefined),
+    [query.data, unsent],
+  );
   const schedule = useMemo(
-    () => (query.data ? buildSchedule(query.data, today, zone ?? 'UTC') : undefined),
-    [query.data, today, zone],
+    () => (overview ? buildSchedule(overview, today, zone ?? 'UTC') : undefined),
+    [overview, today, zone],
   );
   const failure = query.error ? mapWorkoutFailure(query.error, true) : undefined;
   return {
-    overview: query.data,
+    overview,
     schedule,
     today,
     loading: enabled && query.isPending,
     failure,
     offline,
+    fromCopy: Boolean(query.data) && query.dataUpdatedAt === 0,
     off: failure?.kind === 'off',
     refresh: () => void query.refetch(),
   };
 }
 
-/** kg or lb for a first plan: what was chosen at sign-up, or else what the phone's region uses. */
+/** kg or lb without a plan: what was chosen at sign-up, or else what the phone's region uses. */
 export function useFirstUnit(needed = true): WeightUnit {
   const { planning, offline } = useScope();
   const query = useQuery({
@@ -92,10 +103,16 @@ export function useFirstUnit(needed = true): WeightUnit {
   return query.data ?? defaultWeightUnit();
 }
 
-type Operation = { type: 'save'; body: SavePlanBody } | { type: 'delete'; version: number };
+type Operation =
+  | { type: 'save'; body: SavePlanBody }
+  | { type: 'delete'; version: number }
+  | { type: 'days'; changes: readonly DayChange[] }
+  | { type: 'rest'; rest: RestNote }
+  /** The person's own numbers for next time. Without values the coach decides again. */
+  | { type: 'target'; key: string; values?: NextTargetValues };
 
 /**
- * Changes to the plan. They run one after another, so a slow answer can never put an older plan
+ * Changes to the plan, its days and the next numbers. They run one after another, so a slow answer can never put an older plan
  * back on the screen. Nothing is shown as saved before the server confirms it.
  */
 export function usePlanActions() {
@@ -111,9 +128,22 @@ export function usePlanActions() {
     scope: { id: `workout-${planning.account}` },
     mutationFn: async (operation) => {
       if (offline) throw new ApiError('network', 'Workout is offline.');
-      return operation.type === 'save'
-        ? workoutService.savePlan(planning.credential(), operation.body)
-        : workoutService.deletePlan(planning.credential(), zone!, operation.version);
+      if (!zone) throw new ApiError('configuration', 'The timezone is unavailable.');
+      const token = planning.credential();
+      switch (operation.type) {
+        case 'save':
+          return workoutService.savePlan(token, operation.body);
+        case 'delete':
+          return workoutService.deletePlan(token, zone, operation.version);
+        case 'days':
+          return workoutService.changeDays(token, zone, operation.changes);
+        case 'rest':
+          return workoutService.saveRestNote(token, zone, operation.rest);
+        case 'target':
+          return operation.values
+            ? workoutService.saveNextTarget(token, zone, operation.key, operation.values)
+            : workoutService.deleteNextTarget(token, zone, operation.key);
+      }
     },
     onSuccess: async (overview) => {
       if (!planning.current()) return;

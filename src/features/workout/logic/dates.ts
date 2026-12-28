@@ -35,6 +35,10 @@ const names = [
 export const weekdayName = (weekday: number) => names[weekday - 1] ?? '';
 export const weekdayShort = (weekday: number) => weekdayName(weekday).slice(0, 3);
 
+/** "2027-01" becomes "January 2027". */
+export const monthName = (month: string) =>
+  format(`${month}-15`, { month: 'long', year: 'numeric' });
+
 /** "today", "tomorrow", "Wednesday", or "Feb 3" when it is more than a week away. */
 export function dayName(date: string, today: string): string {
   const away = daysBetween(today, date);
