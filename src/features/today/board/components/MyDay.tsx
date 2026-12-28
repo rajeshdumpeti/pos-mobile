@@ -126,6 +126,7 @@ export function TaskRow({
   item,
   about,
   tag,
+  also,
   canFinish = true,
   onToggle,
   onOpen,
@@ -133,6 +134,8 @@ export function TaskRow({
   item: PlanItem;
   about: boolean;
   tag?: string;
+  /** One more fact after the time, for example how long someone focused on it. */
+  also?: string;
   /** False when the account may not finish tasks: the circle is only a picture. */
   canFinish?: boolean;
   onToggle: (item: PlanItem, from: RefObject<View | null>) => void;
@@ -146,13 +149,16 @@ export function TaskRow({
       faded={done}
       title={item.title}
       tag={tag}
-      line={
+      line={[
         done
           ? 'Done'
           : item.scheduled_start_at
             ? timeRange(item.scheduled_start_at, item.scheduled_end_at, item.timezone)
-            : 'Any time'
-      }
+            : 'Any time',
+        also,
+      ]
+        .filter(Boolean)
+        .join(' · ')}
       hint="Opens what you can do with it"
       onPress={() => onOpen(item)}
       lead={

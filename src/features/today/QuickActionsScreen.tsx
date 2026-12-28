@@ -20,6 +20,7 @@ import { useToday } from './useToday';
 import { FailureNotice } from './PlanItemPage';
 import { mapPlanningFailure } from './failure';
 import { isWaterBuildEnabled } from '@/config/env';
+import { FocusCard } from '@/features/focus/components/FocusRows';
 import { WaterLogTile } from '@/features/water/components/WaterLogTile';
 
 const logTiles = [
@@ -201,6 +202,7 @@ export function QuickActionsScreen() {
               }}
             />
           </View>
+          <FocusCard />
           <View
             style={{
               flexDirection: 'row',

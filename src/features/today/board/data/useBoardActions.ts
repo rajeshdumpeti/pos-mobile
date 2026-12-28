@@ -4,7 +4,7 @@ import { ApiError } from '@/api';
 import { creationKey } from '../../creation';
 import { mapPlanningFailure, type PlanningFailureKind } from '../../failure';
 import { planningKeys, usePlanning } from '../../PlanningProvider';
-import type { PlanItem, TodayBoard } from '../../types';
+import type { CreatePlanItem, PlanItem, TodayBoard } from '../../types';
 import { changeBoard, type BoardChange } from '../logic/change';
 import { boardKey } from './useBoard';
 
@@ -136,27 +136,25 @@ export function useBoardActions(confirmed: TodayBoard | undefined, zone: string,
     send(item.id, { type: 'gone', id: item.id }, async () =>
       api().service.remove(api().credential, item),
     );
+  const create = (body: CreatePlanItem) => {
+    const key = creationKey();
+    return send(key, undefined, async () =>
+      api().service.create(api().credential, body, key, { entrySource: 'manual' }),
+    );
+  };
   /** Undo for a deleted task: the same words, date and times, as a new task. */
   const restore = async (item: PlanItem): Promise<Result> => {
-    const key = creationKey();
-    const made = await send(key, undefined, async () =>
-      api().service.create(
-        api().credential,
-        {
-          title: item.title,
-          scheduled_for_date: item.scheduled_for_date,
-          timezone: item.timezone,
-          scheduled_start_at: item.scheduled_start_at,
-          scheduled_end_at: item.scheduled_end_at,
-          is_priority: item.is_priority,
-        },
-        key,
-        { entrySource: 'manual' },
-      ),
-    );
+    const made = await create({
+      title: item.title,
+      scheduled_for_date: item.scheduled_for_date,
+      timezone: item.timezone,
+      scheduled_start_at: item.scheduled_start_at,
+      scheduled_end_at: item.scheduled_end_at,
+      is_priority: item.is_priority,
+    });
     return made?.ok && made.item && item.completed_at ? complete(made.item) : made;
   };
 
-  return { board, complete, reopen, move, remove, restore };
+  return { board, complete, reopen, move, remove, create, restore };
 }
 export type BoardActions = ReturnType<typeof useBoardActions>;

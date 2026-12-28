@@ -45,6 +45,7 @@ export function TaskSheet({
   onDone,
   onReopen,
   onLater,
+  onFocus,
   onEdit,
   onRemove,
   onClose,
@@ -55,6 +56,8 @@ export function TaskSheet({
   onDone: () => void;
   onReopen: () => void;
   onLater: (choice: LaterChoice) => void;
+  /** Starts a timer for it. Left out while Focus is off or already on. */
+  onFocus?: () => void;
   onEdit: () => void;
   onRemove: () => void;
   onClose: () => void;
@@ -80,6 +83,7 @@ export function TaskSheet({
             <Action kind="primary" label="Done" onPress={onDone} />
           )
         ) : null}
+        {!done && onFocus ? <Action label="Focus on this" icon="sun" onPress={onFocus} /> : null}
         {!done && can.update ? (
           <Pills>
             {laterChoices(item, now).map((choice) => (

@@ -24,8 +24,8 @@ new dependency, no native change.
   and never fills free time. "Not now" waits an hour, in memory only.
 - **The sun**: one ray is one real thing. A day with nothing planned and nothing logged is a dotted
   ring, never a zero.
-- **Only real parts are shown.** Food, Money, Weight, Habits and the focus timer have no backend yet, so
-  they are not there. A new part joins in `useParts.ts` with its own colour from `art.ts`.
+- **Only real parts are shown.** Food, Money, Weight and Habits have no backend yet, so they are not
+  there. A running focus timer is one row on top (`docs/focus.md`). A new part joins in `useParts.ts` with its own colour from `art.ts`.
 - **A workout counts only when it is finished.** Until workouts can be logged, the row only opens it.
 - **Saving**: a tap shows at once and is taken back if the save fails. Nothing is queued, sent twice or
   stored. The phone keeps two yes/no choices per account (`@pos/today/v1/`): hide the sun, hide training.

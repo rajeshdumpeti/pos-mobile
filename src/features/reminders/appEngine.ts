@@ -5,6 +5,7 @@ import {
 } from '@/lib/reminders';
 import { ITEM_REMINDER_TYPE } from '@/features/plan/reminders';
 import { MORNING_REMINDER_TYPE } from '@/features/today/reminders';
+import { FOCUS_REMINDER_TYPE } from '@/features/focus/logic/reminders';
 import { WATER_REMINDER_TYPE } from '@/features/water/logic/reminders';
 import { CHECK_IN_REMINDER_TYPE, HABIT_REMINDER_TYPE } from '@/features/programs/logic/reminders';
 import { notificationPermissionAdapter } from '@/features/notification-permission/platform';
@@ -36,6 +37,7 @@ export function getAppReminderEngine(): ReminderEngine {
       HABIT_REMINDER_TYPE,
       CHECK_IN_REMINDER_TYPE,
       WATER_REMINDER_TYPE,
+      FOCUS_REMINDER_TYPE,
     ],
     getAccountId: () => account,
     now: () => Date.now(),
