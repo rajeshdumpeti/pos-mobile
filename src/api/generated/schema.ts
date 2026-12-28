@@ -696,6 +696,144 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/workout': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read the plan, recent workouts and choices about days
+     * @description Workout contract 1.0. Facts only: the app works out the next session and the next step from them, so it can also do that without a signal.
+     */
+    get: operations['get_workout_overview'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/workout/plan': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Create, change or start over with the plan
+     * @description Sessions left out are removed. Finished workouts never change. Sending the same plan again is safe, also when the first answer was lost.
+     */
+    put: operations['save_workout_plan'];
+    post?: never;
+    /** Delete the plan and keep the finished workouts */
+    delete: operations['delete_workout_plan'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/workout/workouts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read finished workouts, newest first */
+    get: operations['list_workouts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/workout/workouts/{workout_id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get */
+    get: operations['get_workout'];
+    /**
+     * Save a finished workout, or correct one
+     * @description The phone chooses the ID, so it can keep a workout without a signal and send it again later. The same workout sent twice is stored once.
+     */
+    put: operations['save_workout'];
+    post?: never;
+    /** Delete */
+    delete: operations['delete_workout'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/workout/days': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Move, add or skip training days
+     * @description All changes are saved together or not at all.
+     */
+    patch: operations['change_workout_days'];
+    trace?: never;
+  };
+  '/api/v1/workout/days/{local_date}/rest-note': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Save how the body feels on a rest day
+     * @description Without a feeling and a note, the entry is removed.
+     */
+    put: operations['save_workout_rest_note'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/workout/next-targets/{exercise_key}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Choose the next target instead of the coach's */
+    put: operations['save_workout_next_target'];
+    post?: never;
+    /** Go back to the coach's next target */
+    delete: operations['delete_workout_next_target'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2534,6 +2672,392 @@ export interface components {
       /** Items */
       items: components['schemas']['ItemSummaryResponse'][];
       action: components['schemas']['ActionIdentifier'];
+    };
+    /**
+     * Area
+     * @enum {string}
+     */
+    Area: 'chest' | 'back' | 'shoulders' | 'legs' | 'arms' | 'core' | 'cardio' | 'other';
+    /** ChangeDaysRequest */
+    ChangeDaysRequest: {
+      /** Timezone */
+      timezone: string;
+      /** Changes */
+      changes: components['schemas']['DayChangeInput'][];
+    };
+    /** DayChangeInput */
+    DayChangeInput: {
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /** @description null takes the choice away again */
+      choice: components['schemas']['DayChoiceKind'] | null;
+      /**
+       * Plan Session Id
+       * @description The session that is left out. Only with skipped.
+       */
+      plan_session_id?: string | null;
+    };
+    /**
+     * DayChoiceKind
+     * @enum {string}
+     */
+    DayChoiceKind: 'added' | 'moved' | 'skipped';
+    /** DayChoiceResponse */
+    DayChoiceResponse: {
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      choice: components['schemas']['DayChoiceKind'];
+      /** Plan Session Id */
+      plan_session_id: string | null;
+      /** Plan Session Position */
+      plan_session_position: number | null;
+      /**
+       * Decided At
+       * Format: date-time
+       */
+      decided_at: string;
+    };
+    /**
+     * Experience
+     * @enum {string}
+     */
+    Experience: 'new' | 'some' | 'regular';
+    /**
+     * Goal
+     * @enum {string}
+     */
+    Goal: 'build_muscle' | 'get_stronger' | 'lose_weight' | 'stay_healthy';
+    /**
+     * Measure
+     * @description What one set is counted in. A load only exists with ``load_reps``.
+     * @enum {string}
+     */
+    Measure: 'load_reps' | 'reps' | 'seconds' | 'minutes';
+    /** NextTargetResponse */
+    NextTargetResponse: {
+      /** Exercise Key */
+      exercise_key: string;
+      /** Target Amount */
+      target_amount: number;
+      /** Load Grams */
+      load_grams: number | null;
+      /**
+       * Set At
+       * Format: date-time
+       */
+      set_at: string;
+    };
+    /** PlanExerciseSchema */
+    PlanExerciseSchema: {
+      /** Exercise Key */
+      exercise_key: string;
+      /** Exercise Name */
+      exercise_name: string;
+      /** @description What one set is counted in. Only load_reps has a load. */
+      measure: components['schemas']['Measure'];
+      area: components['schemas']['Area'];
+      /** Set Count */
+      set_count: number;
+      /** Target Amount */
+      target_amount: number;
+      /** Start Load Grams */
+      start_load_grams?: number | null;
+    };
+    /** PlanSessionInput */
+    PlanSessionInput: {
+      /**
+       * Id
+       * @description A session of the plan. Leave out for a new one.
+       */
+      id?: string | null;
+      /** Name */
+      name: string;
+      /** Exercises */
+      exercises: components['schemas']['PlanExerciseSchema'][];
+    };
+    /** PlanSessionResponse */
+    PlanSessionResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Exercises */
+      exercises: components['schemas']['PlanExerciseSchema'][];
+    };
+    /**
+     * PlanSource
+     * @enum {string}
+     */
+    PlanSource: 'coach' | 'own';
+    /**
+     * RestFeeling
+     * @enum {string}
+     */
+    RestFeeling: 'fresh' | 'a_bit_sore' | 'very_sore';
+    /** RestNoteResponse */
+    RestNoteResponse: {
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      feeling: components['schemas']['RestFeeling'] | null;
+      /** Note */
+      note: string | null;
+    };
+    /** SaveNextTargetRequest */
+    SaveNextTargetRequest: {
+      /** Timezone */
+      timezone: string;
+      /** Target Amount */
+      target_amount: number;
+      /** Load Grams */
+      load_grams?: number | null;
+    };
+    /** SavePlanRequest */
+    SavePlanRequest: {
+      /** Timezone */
+      timezone: string;
+      /**
+       * Expected Version
+       * @description The version that was read. Leave out for a first plan.
+       */
+      expected_version?: number | null;
+      /**
+       * Start Over
+       * @description true replaces the plan and begins again at its first session
+       * @default false
+       */
+      start_over: boolean;
+      source: components['schemas']['PlanSource'];
+      goal?: components['schemas']['Goal'] | null;
+      experience?: components['schemas']['Experience'] | null;
+      weight_unit: components['schemas']['WeightUnit'];
+      /**
+       * Weekdays
+       * @description ISO weekdays, 1 is Monday
+       */
+      weekdays: number[];
+      /** Sessions */
+      sessions: components['schemas']['PlanSessionInput'][];
+    };
+    /** SaveRestNoteRequest */
+    SaveRestNoteRequest: {
+      /** Timezone */
+      timezone: string;
+      feeling: components['schemas']['RestFeeling'] | null;
+      /** Note */
+      note: string | null;
+    };
+    /** SaveWorkoutRequest */
+    SaveWorkoutRequest: {
+      /** Timezone */
+      timezone: string;
+      /**
+       * Expected Version
+       * @description Leave out for a new workout, give it to correct one
+       */
+      expected_version?: number | null;
+      /** Name */
+      name: string;
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /**
+       * Finished At
+       * Format: date-time
+       */
+      finished_at: string;
+      /** Note */
+      note?: string | null;
+      /** Plan Session Id */
+      plan_session_id?: string | null;
+      /**
+       * Takes Plan Turn
+       * @description true when it was the plan's next session, so the plan moves on
+       * @default false
+       */
+      takes_plan_turn: boolean;
+      /** Entries */
+      entries: components['schemas']['WorkoutEntrySchema'][];
+    };
+    /** ScheduleResponse */
+    ScheduleResponse: {
+      /**
+       * From Date
+       * Format: date
+       */
+      from_date: string;
+      /** Weekdays */
+      weekdays: number[];
+    };
+    /**
+     * WeightUnit
+     * @enum {string}
+     */
+    WeightUnit: 'kg' | 'lb';
+    /** WorkoutEntrySchema */
+    WorkoutEntrySchema: {
+      /** Exercise Key */
+      exercise_key: string;
+      /** Exercise Name */
+      exercise_name: string;
+      /** @description What one set is counted in. Only load_reps has a load. */
+      measure: components['schemas']['Measure'];
+      area: components['schemas']['Area'];
+      /** Planned Set Count */
+      planned_set_count: number;
+      /** Target Amount */
+      target_amount: number;
+      /** Target Load Grams */
+      target_load_grams?: number | null;
+      /**
+       * Goal Amount
+       * @description The amount the plan works up to before the load goes up
+       */
+      goal_amount: number;
+      /**
+       * Is Skipped
+       * @default false
+       */
+      is_skipped: boolean;
+      /** Replaces Exercise Key */
+      replaces_exercise_key?: string | null;
+      /** Replaces Exercise Name */
+      replaces_exercise_name?: string | null;
+      /** Sets */
+      sets: components['schemas']['WorkoutSetSchema'][];
+    };
+    /** WorkoutHistoryResponse */
+    WorkoutHistoryResponse: {
+      /** Items */
+      items: components['schemas']['WorkoutResponse'][];
+      /** Next Cursor */
+      next_cursor: string | null;
+      /** Has More */
+      has_more: boolean;
+    };
+    /** WorkoutOverviewResponse */
+    WorkoutOverviewResponse: {
+      /**
+       * Contract Version
+       * @constant
+       */
+      contract_version: '1.0';
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      plan: components['schemas']['WorkoutPlanResponse'] | null;
+      /**
+       * Recent Workouts
+       * @description The last 40, newest first
+       */
+      recent_workouts: components['schemas']['WorkoutResponse'][];
+      /** Has More Workouts */
+      has_more_workouts: boolean;
+      /** Day Choices */
+      day_choices: components['schemas']['DayChoiceResponse'][];
+      /** Rest Notes */
+      rest_notes: components['schemas']['RestNoteResponse'][];
+      /**
+       * Next Targets
+       * @description Chosen by the person. A workout finished after set_at uses it up.
+       */
+      next_targets: components['schemas']['NextTargetResponse'][];
+    };
+    /** WorkoutPlanResponse */
+    WorkoutPlanResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      source: components['schemas']['PlanSource'];
+      goal: components['schemas']['Goal'] | null;
+      experience: components['schemas']['Experience'] | null;
+      weight_unit: components['schemas']['WeightUnit'];
+      /**
+       * Schedules
+       * @description Oldest first. Each one counts from its date until the next one.
+       */
+      schedules: components['schemas']['ScheduleResponse'][];
+      /** Sessions */
+      sessions: components['schemas']['PlanSessionResponse'][];
+      /**
+       * Rotation From
+       * Format: date-time
+       * @description Turns taken before this moment belong to an older plan
+       */
+      rotation_from: string;
+      /** Version */
+      version: number;
+    };
+    /** WorkoutResponse */
+    WorkoutResponse: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /**
+       * Finished At
+       * Format: date-time
+       */
+      finished_at: string;
+      /** Note */
+      note: string | null;
+      /** Plan Session Id */
+      plan_session_id: string | null;
+      /** Plan Session Position */
+      plan_session_position: number | null;
+      /** Takes Plan Turn */
+      takes_plan_turn: boolean;
+      /** Entries */
+      entries: components['schemas']['WorkoutEntrySchema'][];
+      /** Version */
+      version: number;
+    };
+    /** WorkoutSetSchema */
+    WorkoutSetSchema: {
+      /**
+       * Amount
+       * @description Empty when the set was not done
+       */
+      amount: number | null;
+      /** Load Grams */
+      load_grams?: number | null;
+      /** Distance Meters */
+      distance_meters?: number | null;
     };
   };
   responses: never;
@@ -7099,6 +7623,1036 @@ export interface operations {
       };
       /** @description The request conflicts with existing state. */
       409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  get_workout_overview: {
+    parameters: {
+      query: {
+        timezone: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkoutOverviewResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  save_workout_plan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SavePlanRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkoutOverviewResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  delete_workout_plan: {
+    parameters: {
+      query: {
+        timezone: string;
+        expected_version: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkoutOverviewResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  list_workouts: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkoutHistoryResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  get_workout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workout_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkoutResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  save_workout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workout_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveWorkoutRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkoutResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  delete_workout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        workout_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  change_workout_days: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeDaysRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkoutOverviewResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  save_workout_rest_note: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        local_date: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveRestNoteRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkoutOverviewResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  save_workout_next_target: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        exercise_key: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveNextTargetRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkoutOverviewResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  delete_workout_next_target: {
+    parameters: {
+      query: {
+        timezone: string;
+      };
+      header?: never;
+      path: {
+        exercise_key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkoutOverviewResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
         headers: {
           /** @description Request identifier for support and diagnostics. */
           'X-Request-ID'?: string;

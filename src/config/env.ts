@@ -37,3 +37,11 @@ export function isProgramsBuildEnabled(): boolean {
 export function isWaterBuildEnabled(): boolean {
   return process.env.EXPO_PUBLIC_WATER_ENABLED === 'true';
 }
+
+/**
+ * Build-time switch for Workout. Only the exact string "true" enables it; anything else, including
+ * a missing variable, keeps it off. The server has its own switch, `WORKOUT_ENABLED`.
+ */
+export function isWorkoutBuildEnabled(): boolean {
+  return process.env.EXPO_PUBLIC_WORKOUT_ENABLED === 'true';
+}

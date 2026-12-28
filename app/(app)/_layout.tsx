@@ -6,6 +6,7 @@ import { ProtectedAppBoundary } from '@/navigation';
 import { PlanningSessionScope } from '@/features/today/PlanningProvider';
 import { ProgramsRuntime } from '@/features/programs/ProgramsRuntime';
 import { WaterRuntime } from '@/features/water/WaterRuntime';
+import { WorkoutRuntime } from '@/features/workout/WorkoutRuntime';
 import { RemindersProvider } from '@/features/reminders/RemindersProvider';
 import { VoiceEntryProvider } from '@/features/voice/VoiceEntryProvider';
 
@@ -18,6 +19,7 @@ export default function AppLayout() {
         <RemindersProvider />
         <ProgramsRuntime />
         <WaterRuntime />
+        <WorkoutRuntime />
         <VoiceEntryProvider>
           <Stack
             screenOptions={{

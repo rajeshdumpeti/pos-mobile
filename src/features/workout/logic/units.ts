@@ -1,0 +1,55 @@
+import type { Measure, WeightUnit } from '../types';
+
+/**
+ * Loads are stored as whole grams, so a record never changes when it is shown in other units.
+ * 95 lb is stored as 43,091 g and always reads "95 lb" again.
+ */
+const GRAMS_PER_POUND = 453.592_37;
+export const MAX_LOAD_GRAMS = 500_000;
+
+export function shownLoad(grams: number, unit: WeightUnit): number {
+  if (unit === 'kg') return Math.round(grams / 10) / 100;
+  return Math.round((grams / GRAMS_PER_POUND) * 4) / 4;
+}
+export function toGrams(value: number, unit: WeightUnit): number {
+  return Math.round(value * (unit === 'kg' ? 1000 : GRAMS_PER_POUND));
+}
+export const loadLabel = (grams: number, unit: WeightUnit) => `${shownLoad(grams, unit)} ${unit}`;
+
+/** Rounds a load to what can really be put on the bar: whole steps, never below one step. */
+export function roundToStep(grams: number, step: number, unit: WeightUnit): number {
+  return toGrams(Math.max(step, Math.round(shownLoad(grams, unit) / step) * step), unit);
+}
+
+/** The United States, Liberia and Myanmar lift in pounds. Anyone can change it in the plan. */
+export function weightUnitFor(locale: string | undefined): WeightUnit {
+  return /-(US|LR|MM)\b/i.test(locale ?? '') ? 'lb' : 'kg';
+}
+export const defaultWeightUnit = () =>
+  weightUnitFor(Intl.DateTimeFormat().resolvedOptions().locale);
+
+const unitWords: Record<Measure, [string, string]> = {
+  load_reps: ['rep', 'reps'],
+  reps: ['rep', 'reps'],
+  seconds: ['sec', 'sec'],
+  minutes: ['min', 'min'],
+};
+export const amountWord = (measure: Measure, amount = 2) =>
+  unitWords[measure][amount === 1 ? 0 : 1];
+/** "12 reps", "30 sec", "15 min". */
+export const amountLabel = (measure: Measure, amount: number) =>
+  `${amount} ${amountWord(measure, amount)}`;
+/** What a screen reader says: "seconds" and "minutes" in full. */
+export function amountSpoken(measure: Measure, amount: number): string {
+  if (measure === 'seconds') return `${amount} ${amount === 1 ? 'second' : 'seconds'}`;
+  if (measure === 'minutes') return `${amount} ${amount === 1 ? 'minute' : 'minutes'}`;
+  return amountLabel(measure, amount);
+}
+
+/** The same limits as the server. */
+export const AMOUNT_LIMITS: Record<Measure, number> = {
+  load_reps: 1000,
+  reps: 1000,
+  seconds: 3600,
+  minutes: 1440,
+};

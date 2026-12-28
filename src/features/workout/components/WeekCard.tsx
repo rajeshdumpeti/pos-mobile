@@ -1,0 +1,113 @@
+import { View } from 'react-native';
+import { DayText, GlassCard, Icon } from '@/design-system/daylight';
+import { useTheme } from '@/design-system/theme';
+import { dayNumber, isoWeekday, weekdayName, weekdayShort } from '../logic/dates';
+import type { DayState, Week } from '../logic/schedule';
+
+const spoken: Record<DayState, string> = {
+  done: 'done',
+  planned: 'planned',
+  missed: 'no workout logged',
+  skipped: 'skipped',
+  rest: 'rest day',
+  before: 'before your plan',
+};
+
+/** "1 of 3 workouts this week" and seven small days. A quiet dash is never a red cross. */
+export function WeekCard({ week, today }: { week: Week; today: string }) {
+  const { colors } = useTheme().daylight;
+  return (
+    <GlassCard radius={26} style={{ padding: 18, gap: 14 }}>
+      <View
+        accessible
+        accessibilityLabel={`${week.done} of ${week.goal} workouts this week`}
+        style={{ gap: 1 }}
+      >
+        <View
+          style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 7 }}
+        >
+          <DayText variant="title" style={{ fontSize: 32, lineHeight: 37 }}>
+            {week.done}
+          </DayText>
+          <DayText variant="heading">{`of ${week.goal} workouts`}</DayText>
+        </View>
+        <DayText variant="support" color="textSecondary">
+          this week
+        </DayText>
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        {week.days.map(({ date, state }) => {
+          const now = date === today;
+          const day = isoWeekday(date);
+          const done = state === 'done';
+          const dash = state === 'missed' || state === 'skipped';
+          return (
+            <View
+              key={date}
+              accessible
+              accessibilityLabel={`${weekdayName(day)}${now ? ', today' : ''}: ${spoken[state]}`}
+              style={{ flex: 1, alignItems: 'center', gap: 6 }}
+            >
+              <DayText
+                variant="support"
+                color={now ? 'textPrimary' : 'textSecondary'}
+                maxFontSizeMultiplier={1.2}
+                numberOfLines={1}
+                style={{ fontSize: 12.5 }}
+              >
+                {weekdayShort(day)}
+              </DayText>
+              <View
+                style={{
+                  padding: 2,
+                  borderRadius: 22,
+                  borderWidth: 2,
+                  borderColor: now ? colors.accent : 'transparent',
+                }}
+              >
+                <View
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 16,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderWidth: state === 'planned' ? 2 : 0,
+                    borderColor: colors.textSecondary,
+                    backgroundColor: done
+                      ? colors.success
+                      : state === 'planned'
+                        ? 'transparent'
+                        : colors.surfaceMuted,
+                  }}
+                >
+                  {done ? (
+                    <Icon name="check" size={16} strokeWidth={3} color="surface" />
+                  ) : dash ? (
+                    <View
+                      style={{
+                        width: 10,
+                        height: 2,
+                        borderRadius: 1,
+                        backgroundColor: colors.textSecondary,
+                      }}
+                    />
+                  ) : (
+                    <DayText
+                      variant="label"
+                      color={state === 'planned' ? 'textPrimary' : 'textSecondary'}
+                      maxFontSizeMultiplier={1.15}
+                      style={{ fontSize: 13 }}
+                    >
+                      {dayNumber(date)}
+                    </DayText>
+                  )}
+                </View>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    </GlassCard>
+  );
+}
