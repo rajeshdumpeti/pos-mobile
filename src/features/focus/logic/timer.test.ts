@@ -1,5 +1,6 @@
 import {
   MINUTE,
+  breakFor,
   breakLeftMs,
   clock,
   endsAt,
@@ -14,6 +15,7 @@ import {
   skipBreak,
   start,
   stop,
+  takeBreak,
   totalMinutes,
   type Focus,
 } from './timer';
@@ -24,6 +26,9 @@ const T = Date.parse('2026-12-22T15:00:00Z');
 const at = (minutes: number) => T + minutes * MINUTE;
 const about = { what: 'Send the report', itemId: null };
 const begin = (minutes = 25) => start(null, about, minutes, 'r1', T);
+
+/** Twenty-five minutes, and a break that began at once. */
+const rested = () => takeBreak(moveOn(begin(), at(25))!, at(25));
 
 test('time counts by the clock, not by ticks', () => {
   const focus = begin();
@@ -46,17 +51,17 @@ test('a pause does not count, and a second tap on the same button changes nothin
   expect(endsAt(focus.round!)).toBe(at(80));
 });
 
-test('five minutes more, up to two hours', () => {
+test('five minutes more, up to four hours', () => {
   let focus = extend(begin());
   expect(leftMs(focus.round!, at(10))).toBe(20 * MINUTE);
-  for (let i = 0; i < 40; i += 1) focus = extend(focus);
-  expect(focus.round!.minutes).toBe(120);
+  for (let i = 0; i < 60; i += 1) focus = extend(focus);
+  expect(focus.round!.minutes).toBe(240);
 });
 
-test('a round ends when it ended, also when POS wakes up later', () => {
-  const inBreak = moveOn(begin(), at(27))!;
-  expect(inBreak).toMatchObject({ phase: 'break', round: null, breakFrom: at(25) });
-  expect(inBreak.done).toEqual([
+test('a round ends when it ended, also when POS wakes up later, and then it waits', () => {
+  const up = moveOn(begin(), at(27))!;
+  expect(up).toMatchObject({ phase: 'up', round: null, breakFrom: at(25), breakMs: 0 });
+  expect(up.done).toEqual([
     {
       id: 'r1',
       startedAt: T,
@@ -66,15 +71,35 @@ test('a round ends when it ended, also when POS wakes up later', () => {
       saved: false,
     },
   ]);
-  expect(breakLeftMs(inBreak, at(27))).toBe(3 * MINUTE);
-  expect(nextChange(inBreak)).toBe(at(30));
-  // The phone was locked for an hour: round and break are both over.
-  expect(moveOn(begin(), at(60))).toMatchObject({ phase: 'again', done: [{ endedAt: at(25) }] });
-  expect(moveOn(begin(15), at(16))).toMatchObject({ breakMs: 2 * MINUTE });
+  // Nothing starts by itself: not the break, and not another round.
+  expect(nextChange(up)).toBeUndefined();
+  expect(moveOn(up, at(100))).toBe(up);
 });
 
-test('another round never starts by itself and keeps the stars of the first', () => {
-  const again = skipBreak(moveOn(begin(), at(26))!, at(26));
+test('the break begins with the tap and has its full length', () => {
+  const rest = takeBreak(moveOn(begin(), at(27))!, at(40));
+  expect(rest).toMatchObject({ phase: 'break', breakFrom: at(40), breakMs: 5 * MINUTE });
+  expect(takeBreak(rest, at(41))).toBe(rest);
+  expect(breakLeftMs(rest, at(42))).toBe(3 * MINUTE);
+  expect(nextChange(rest)).toBe(at(45));
+  expect(moveOn(rest, at(45))).toMatchObject({ phase: 'again' });
+});
+
+test.each([
+  [5, 2],
+  [19, 2],
+  [20, 5],
+  [49, 5],
+  [50, 10],
+  [89, 10],
+  [90, 15],
+  [240, 15],
+])('%i minutes earn a break of %i', (minutes, rest) => {
+  expect(breakFor(minutes)).toBe(rest * MINUTE);
+});
+
+test('another round never starts by itself and keeps the minutes of the first', () => {
+  const again = skipBreak(rested(), at(26));
   expect(again.phase).toBe('again');
   expect(moveOn(again, at(90))).toBe(again);
   const second = start(again, about, 15, 'r2', at(40));
@@ -84,7 +109,7 @@ test('another round never starts by itself and keeps the stars of the first', ()
 });
 
 test('the question ends after two hours, but never while minutes are not saved', () => {
-  const again = moveOn(begin(), at(31))!;
+  const again = moveOn(rested(), at(31))!;
   expect(moveOn(again, at(600))).toBe(again);
   const saved: Focus = { ...again, done: again.done.map((one) => ({ ...one, saved: true })) };
   expect(moveOn(saved, at(60))).toBe(saved);
@@ -121,22 +146,23 @@ test('a phone clock that was turned back never makes negative time', () => {
   const focus = begin();
   expect(focusedMs(focus.round!, at(-60))).toBe(0);
   expect(leftMs(focus.round!, at(-60))).toBe(25 * MINUTE);
-  const inBreak = moveOn(focus, at(26))!;
-  expect(breakLeftMs(inBreak, at(-60))).toBe(5 * MINUTE);
+  expect(breakLeftMs(rested(), at(-60))).toBe(5 * MINUTE);
 });
 
 test('words', () => {
-  expect([clock(0), clock(-5), clock(59_001), clock(25 * MINUTE)]).toEqual([
+  expect([clock(0), clock(-5), clock(59_001), clock(25 * MINUTE), clock(120 * MINUTE)]).toEqual([
     '0:00',
     '0:00',
     '1:00',
     '25:00',
+    '2:00:00',
   ]);
   const focus = begin();
   expect(focusLine(focus, at(12.5))).toBe('Send the report · 13 min left');
   expect(focusLine(pause(focus, at(12.5)), at(20))).toBe('Send the report · Paused, 13 min left');
   expect(focusLine({ ...focus, what: '' }, at(24.99))).toBe('1 min left');
-  const inBreak = moveOn(focus, at(26))!;
+  expect(focusLine(moveOn(focus, at(26))!, at(26))).toBe('Time is up. What next?');
+  const inBreak = rested();
   expect(focusLine(inBreak, at(26))).toBe('Your break is on');
   expect(focusLine(skipBreak(inBreak, at(26)), at(26))).toBe('Ready for another round?');
   expect(focusLine(finish(inBreak), at(26))).toBe('25 minutes, not saved yet');

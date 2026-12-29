@@ -5,12 +5,13 @@
 export const MINUTE = 60_000;
 /** Below this, nothing is worth saving. The server keeps rounds from one minute. */
 export const SHORTEST_MS = MINUTE;
-export const MINUTE_CHOICES = [10, 15, 25, 45] as const;
-export const LEAST_MINUTES = 5;
-export const MOST_MINUTES = 60;
-/** With "+5 min" a round can grow up to this. */
-export const LONGEST_MINUTES = 120;
+/** The server takes the same: up to four hours. */
+export const LONGEST_MINUTES = 240;
 export const EXTRA_MINUTES = 5;
+/** "10 more min" when the time is up. */
+export const MORE_MINUTES = 10;
+/** Nobody answered when the time was up: the phone says it once more, then never again. */
+export const REMIND_AFTER_MS = 2 * MINUTE;
 /** A pause this long means the person did something else. What was done so far is kept. */
 const LONGEST_PAUSE_MS = 12 * 60 * MINUTE;
 /** "Ready for another round?" is not asked forever. */
@@ -34,12 +35,13 @@ export type FinishedRound = {
   saved: boolean;
 };
 export type Focus = {
-  phase: 'run' | 'break' | 'again' | 'end';
+  /** `up`: the time is over and the person decides. Nothing starts by itself. */
+  phase: 'run' | 'up' | 'break' | 'again' | 'end';
   /** What it is about. Empty is fine. */
   what: string;
   itemId: string | null;
   round: Round | null;
-  /** When the break began, and how long it is. */
+  /** When the round was over or the break began, and how long the break is. */
   breakFrom: number;
   breakMs: number;
   /** The person ended the break, so nobody has to tell them that it is over. */
@@ -50,7 +52,8 @@ export type Focus = {
 export type Subject = { what: string; itemId: string | null };
 
 /** A longer round earns a longer break. */
-export const breakFor = (minutes: number) => (minutes >= 20 ? 5 : 2) * MINUTE;
+export const breakFor = (minutes: number) =>
+  (minutes < 20 ? 2 : minutes < 50 ? 5 : minutes < 90 ? 10 : 15) * MINUTE;
 export const lengthOf = (round: Round) => round.minutes * MINUTE;
 
 /** Real focus so far. A phone clock that was turned back never makes it negative. */
@@ -68,7 +71,7 @@ export const breakLeftMs = (focus: Focus, now: number) =>
 
 /** Whole minutes of a finished round. */
 export const wholeMinutes = (ms: number) => Math.floor(ms / MINUTE);
-/** Whole minutes of all finished rounds together with the running one. One star is one minute. */
+/** Whole minutes of all finished rounds together with the running one. */
 export const totalMinutes = (focus: Focus, now: number) =>
   focus.done.reduce((sum, one) => sum + wholeMinutes(one.focusedMs), 0) +
   (focus.round ? wholeMinutes(focusedMs(focus.round, now)) : 0);
@@ -129,6 +132,16 @@ export function stop(focus: Focus, keep: boolean, now: number): Focus | null {
       : focus.done;
   return done.length ? { ...focus, phase: 'end', round: null, done } : null;
 }
+/** The break begins with a tap, so it has its full length. */
+export const takeBreak = (focus: Focus, now: number): Focus =>
+  focus.phase === 'up'
+    ? {
+        ...focus,
+        phase: 'break',
+        breakFrom: now,
+        breakMs: breakFor(focus.done.at(-1)?.minutes ?? 0),
+      }
+    : focus;
 export const skipBreak = (focus: Focus, now: number): Focus =>
   focus.phase === 'break'
     ? { ...focus, phase: 'again', breakMs: Math.max(0, now - focus.breakFrom), skipped: true }
@@ -136,8 +149,8 @@ export const skipBreak = (focus: Focus, now: number): Focus =>
 export const finish = (focus: Focus): Focus => ({ ...focus, phase: 'end', round: null });
 
 /**
- * Moves on to where the focus is now. After a long time away it goes through every step with the
- * real moments: the round ended when it ended, and its break began right then.
+ * Moves on to where the focus is now. After a long time away it uses the real moments: the round
+ * ended when it ended, not when POS woke up.
  */
 export function moveOn(focus: Focus | null, now: number): Focus | null {
   if (!focus) return null;
@@ -150,10 +163,10 @@ export function moveOn(focus: Focus | null, now: number): Focus | null {
     return moveOn(
       {
         ...focus,
-        phase: 'break',
+        phase: 'up',
         round: null,
         breakFrom: end,
-        breakMs: breakFor(round.minutes),
+        breakMs: 0,
         done: [...focus.done, finished(round, end)],
       },
       now,
@@ -161,7 +174,7 @@ export function moveOn(focus: Focus | null, now: number): Focus | null {
   }
   if (focus.phase === 'break')
     return now < breakEndsAt(focus) ? focus : moveOn({ ...focus, phase: 'again' }, now);
-  if (focus.phase === 'again') {
+  if (focus.phase === 'up' || focus.phase === 'again') {
     const last = focus.done.at(-1);
     const asked = Math.max(breakEndsAt(focus), last?.endedAt ?? 0);
     // Unsaved time is never dropped just because nobody answered.
@@ -177,7 +190,9 @@ export function nextChange(focus: Focus | null): number | undefined {
 }
 
 export const clock = (ms: number) => {
-  const seconds = Math.max(0, Math.ceil(ms / 1000));
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  const all = Math.max(0, Math.ceil(ms / 1000));
+  const two = (value: number) => String(value).padStart(2, '0');
+  const [hours, minutes, seconds] = [Math.floor(all / 3600), Math.floor(all / 60) % 60, all % 60];
+  return hours ? `${hours}:${two(minutes)}:${two(seconds)}` : `${minutes}:${two(seconds)}`;
 };
 export const minutesLabel = (count: number) => `${count} ${count === 1 ? 'minute' : 'minutes'}`;

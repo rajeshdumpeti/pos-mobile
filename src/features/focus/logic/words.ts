@@ -21,6 +21,8 @@ export function focusLine(focus: Focus, now: number): string {
       const words = round.pausedAt === null ? `${left} min left` : `Paused, ${left} min left`;
       return [focus.what, words].filter(Boolean).join(' · ');
     }
+    case 'up':
+      return 'Time is up. What next?';
     case 'break':
       return 'Your break is on';
     case 'again':

@@ -15,7 +15,11 @@ const text = (value: unknown): value is string => typeof value === 'string' && v
 
 function read(value: unknown): Focus | null {
   const focus = value as Focus & { v?: unknown };
-  if (!focus || focus.v !== VERSION || !['run', 'break', 'again', 'end'].includes(focus.phase))
+  if (
+    !focus ||
+    focus.v !== VERSION ||
+    !['run', 'up', 'break', 'again', 'end'].includes(focus.phase)
+  )
     return null;
   const { round, done } = focus;
   const goodRound =

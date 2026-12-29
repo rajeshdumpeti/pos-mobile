@@ -165,6 +165,7 @@ export function createReminderEngine(deps: ReminderEngineDeps): ReminderEngine {
         instant,
         target: r.target,
       },
+      ...(r.silent ? { silent: true } : {}),
     };
   }
 

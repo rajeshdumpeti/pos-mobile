@@ -34,6 +34,8 @@ export type ReminderRequest = {
   /** Shown instead of title and body when the user hides titles. */
   privateBody: string;
   target: ReminderTarget;
+  /** The person turned the sound of this kind off. The message still comes. */
+  silent?: boolean;
 };
 
 /** Half-open range of instants: from <= instant < to. ISO 8601. */
@@ -55,6 +57,7 @@ export type DeliveryRequest = {
   body: string;
   trigger: ReminderTrigger;
   data: ReminderData;
+  silent?: boolean;
 };
 
 export type PendingReminder = {

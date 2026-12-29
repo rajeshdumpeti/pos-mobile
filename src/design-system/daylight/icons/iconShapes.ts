@@ -76,6 +76,13 @@ export const iconShapes = {
   ],
   /** Profile: app settings, this phone, and deleting. */
   sliders: [p('M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4')],
+  /** Focus: reading, and going deep. */
+  book: [
+    p(
+      'M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13',
+    ),
+  ],
+  layers: [p('M12 3.5l8.5 4.5-8.5 4.5L3.5 8zM3.5 12l8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5')],
   phone: [r(7, 3, 10, 18, 2.5), p('M11 18h2')],
   trash: [p('M4.5 7h15M9 7V4h6v3M6.5 7l1 13.5h9l1-13.5M10 11v5.5M14 11v5.5')],
 } as const satisfies Record<string, readonly IconShape[]>;

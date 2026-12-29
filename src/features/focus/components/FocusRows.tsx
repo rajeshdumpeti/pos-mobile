@@ -25,7 +25,7 @@ export function FocusNowRow() {
   const line = useLine(useFocus().focus);
   return line ? (
     <PartRow
-      icon="sun"
+      icon="target"
       title="Focus"
       line={line}
       onPress={() => router.navigate(focusRoutes.timer)}
@@ -50,7 +50,7 @@ function Card() {
   return (
     <RowCard>
       <Row
-        icon="sun"
+        icon="target"
         title="Focus"
         line={line ?? (minutesToday ? `${minutesToday} min today` : 'One thing, a quiet timer')}
         last

@@ -62,7 +62,7 @@ export const kinds: readonly Kind[] = [
     label: 'Focus timer',
     when: 'When the time is up',
     title: 'Time is up',
-    body: 'Well done. Take a short break.',
+    body: 'Take a break or keep going.',
     hidden: 'Your timer in POS has ended.',
   },
 ];
