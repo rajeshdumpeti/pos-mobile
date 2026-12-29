@@ -1,4 +1,5 @@
 import type { SetValues, TrainingExercise } from '../logic/training';
+import { isOneGo } from '../logic/units';
 import type { WeightUnit } from '../types';
 import { NumbersForm } from './NumbersForm';
 import { Action } from './parts';
@@ -23,13 +24,15 @@ export function SetNumbers({
   return (
     <>
       <NumbersForm
-        title={measure === 'minutes' ? name : `Set ${index + 1}`}
+        title={isOneGo(measure) ? name : `Set ${index + 1}`}
         line={
           measure === 'minutes'
             ? 'Distance is optional.'
             : measure === 'load_reps' && set.loadGrams === null
               ? `${name}. Which weight did you use? It should feel easy the first time.`
-              : name
+              : isOneGo(measure)
+                ? 'How many did you walk?'
+                : name
         }
         exerciseKey={exercise.key}
         measure={measure}

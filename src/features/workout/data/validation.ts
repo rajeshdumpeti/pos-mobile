@@ -7,7 +7,7 @@ const instant = z.string().refine((value) => Number.isFinite(Date.parse(value)))
 const id = z.uuid();
 const key = z.string().regex(/^[a-z][a-z0-9_]{0,63}$/);
 const name = z.string().min(1).max(80);
-const measure = z.enum(['load_reps', 'reps', 'seconds', 'minutes']);
+const measure = z.enum(['load_reps', 'reps', 'seconds', 'minutes', 'steps']);
 const area = z.enum(['chest', 'back', 'shoulders', 'legs', 'arms', 'core', 'cardio', 'other']);
 const whole = z.number().int().min(0);
 const count = z.number().int().min(1);

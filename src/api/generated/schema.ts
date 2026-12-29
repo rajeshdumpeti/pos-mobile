@@ -3053,7 +3053,7 @@ export interface components {
      * @description What one set is counted in. A load only exists with ``load_reps``.
      * @enum {string}
      */
-    Measure: 'load_reps' | 'reps' | 'seconds' | 'minutes';
+    Measure: 'load_reps' | 'reps' | 'seconds' | 'minutes' | 'steps';
     /** NextTargetResponse */
     NextTargetResponse: {
       /** Exercise Key */

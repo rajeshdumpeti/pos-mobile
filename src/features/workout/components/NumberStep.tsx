@@ -7,7 +7,7 @@ import { Touch } from './Touch';
 /** Reads "42.5" and "42,5". Nothing for anything else, so a typo is never guessed. */
 export function readNumber(text: string, decimals: boolean): number | undefined {
   const clean = text.trim().replace(',', '.');
-  if (!(decimals ? /^\d{1,4}(\.\d{1,2})?$/ : /^\d{1,4}$/).test(clean)) return undefined;
+  if (!(decimals ? /^\d{1,4}(\.\d{1,2})?$/ : /^\d{1,5}$/).test(clean)) return undefined;
   return Number(clean);
 }
 

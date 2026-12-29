@@ -3,7 +3,14 @@ import { View } from 'react-native';
 import { DayText } from '@/design-system/daylight';
 import { MAX_SETS } from '../logic/draft';
 import { loadStep } from '../logic/exercises';
-import { AMOUNT_LIMITS, MAX_LOAD_GRAMS, shownLoad, toGrams } from '../logic/units';
+import {
+  AMOUNT_LIMITS,
+  AMOUNT_STEPS,
+  MAX_LOAD_GRAMS,
+  isOneGo,
+  shownLoad,
+  toGrams,
+} from '../logic/units';
 import type { Measure, SetupExercise, WeightUnit } from '../types';
 import { NumberStep, readNumber } from './NumberStep';
 import { Action } from './parts';
@@ -13,6 +20,7 @@ const amountWords: Record<Measure, string> = {
   reps: 'reps in each set',
   seconds: 'seconds in each set',
   minutes: 'minutes',
+  steps: 'steps',
 };
 
 /** Sets, reps and weight of one exercise for today. Nothing changes before the button. */
@@ -31,7 +39,7 @@ export function NumbersOfDay({
   >;
   unit: WeightUnit;
   saveLabel: string;
-  removeLabel: string;
+  removeLabel?: string;
   busy?: boolean;
   onSave: (numbers: { sets: number; amount: number; loadGrams: number | null }) => void;
   onRemove?: () => void;
@@ -66,18 +74,21 @@ export function NumbersOfDay({
   };
   return (
     <View style={{ gap: 14 }}>
-      <NumberStep
-        label={measure === 'minutes' ? 'times' : 'sets'}
-        text={sets}
-        onChange={edit(setSets)}
-        min={1}
-        max={MAX_SETS}
-      />
+      {/* A walk is one walk. Only a plan that wants two of them asks how many. */}
+      {isOneGo(measure) && exercise.set_count === 1 ? null : (
+        <NumberStep
+          label={isOneGo(measure) ? 'times' : 'sets'}
+          text={sets}
+          onChange={edit(setSets)}
+          min={1}
+          max={MAX_SETS}
+        />
+      )}
       <NumberStep
         label={amountWords[measure]}
         text={amount}
         onChange={edit(setAmount)}
-        step={measure === 'seconds' || measure === 'minutes' ? 5 : 1}
+        step={AMOUNT_STEPS[measure]}
         min={1}
         max={AMOUNT_LIMITS[measure]}
       />
@@ -98,7 +109,7 @@ export function NumbersOfDay({
         </DayText>
       ) : null}
       <Action kind="primary" label={saveLabel} busy={busy} onPress={save} />
-      {onRemove ? (
+      {onRemove && removeLabel ? (
         <Action kind="danger" label={removeLabel} disabled={busy} onPress={onRemove} />
       ) : null}
     </View>

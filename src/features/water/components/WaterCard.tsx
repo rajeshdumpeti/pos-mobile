@@ -8,6 +8,7 @@ import {
   GlassCard,
   Icon,
   daylightHaptics,
+  useFlyingLight,
 } from '@/design-system/daylight';
 import { useReducedMotion } from '@/design-system/daylight/motion';
 import { useTheme } from '@/design-system/theme';
@@ -87,11 +88,17 @@ export function WaterGlasses({
     }, []),
   );
 
+  const { root, light, fly } = useFlyingLight();
+  const poured = useRef<View>(null);
+  const counted = useRef<View>(null);
+  const latestFly = useRef(fly);
+  latestFly.current = fly;
   const onDone = useCallback((act: Act, full: number) => {
     const text = act.kind === 'pour' ? compliment(full) : 'No problem. It’s empty again.';
     setMessage({ text, warm: act.kind === 'pour' });
     AccessibilityInfo.announceForAccessibility(`${text} ${full} of ${GLASS_COUNT}.`);
     if (act.kind === 'pour' && full === GLASS_COUNT) daylightHaptics.success();
+    if (act.kind === 'pour') latestFly.current(poured, counted);
   }, []);
   const { show, play, reset } = useDropShow({ glasses, reduced, onDone });
   useEffect(() => {
@@ -147,61 +154,69 @@ export function WaterGlasses({
     play({ glass, kind });
   };
   return (
-    <GlassCard
-      radius={26}
-      testID="water-card"
-      style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8 }}
-    >
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-          minHeight: 62,
-          paddingHorizontal: 4,
-        }}
+    <View ref={root} collapsable={false}>
+      <GlassCard
+        radius={26}
+        testID="water-card"
+        style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 8 }}
       >
-        <View style={{ flex: 1, gap: 2 }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6 }}>
-            <DayText variant="label" accessibilityRole="header" style={{ fontSize: 16 }}>
-              Water
-            </DayText>
-            <DayText variant="support" color="textSecondary">
-              {`${count} of ${GLASS_COUNT}`}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            minHeight: 62,
+            paddingHorizontal: 4,
+          }}
+        >
+          <View style={{ flex: 1, gap: 2 }}>
+            <View
+              style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6 }}
+            >
+              <DayText variant="label" accessibilityRole="header" style={{ fontSize: 16 }}>
+                Water
+              </DayText>
+              <View ref={counted} collapsable={false}>
+                <DayText variant="support" color="textSecondary">
+                  {`${count} of ${GLASS_COUNT}`}
+                </DayText>
+              </View>
+            </View>
+            <DayText
+              variant={message?.warm ? 'label' : 'support'}
+              color={message?.warm ? 'success' : 'textSecondary'}
+              testID="water-line"
+            >
+              {message?.text ?? waterLine(show.shown.size, minutes)}
             </DayText>
           </View>
-          <DayText
-            variant={message?.warm ? 'label' : 'support'}
-            color={message?.warm ? 'success' : 'textSecondary'}
-            testID="water-line"
-          >
-            {message?.text ?? waterLine(show.shown.size, minutes)}
-          </DayText>
+          {resting ? <Pill label="Close" icon="chevUp" onPress={() => setOpen(false)} /> : null}
+          {water.has_history ? (
+            <Pill label="History" icon="clock" onPress={() => setHistory(true)} />
+          ) : null}
         </View>
-        {resting ? <Pill label="Close" icon="chevUp" onPress={() => setOpen(false)} /> : null}
-        {water.has_history ? (
-          <Pill label="History" icon="clock" onPress={() => setHistory(true)} />
-        ) : null}
-      </View>
-      <WaterScene
-        glasses={glasses}
-        show={show}
-        reduced={reduced}
-        floating={focused && !history}
-        onTap={tap}
-      />
-      <ReminderQuestion
-        ready={count > 0 && show.pose === 'idle'}
-        beforeAsking={
-          onLeave &&
-          (() => {
-            onLeave();
-            return sheetGone();
-          })
-        }
-      />
-      {sheet}
-    </GlassCard>
+        <WaterScene
+          glasses={glasses}
+          show={show}
+          reduced={reduced}
+          pouredRef={poured}
+          floating={focused && !history}
+          onTap={tap}
+        />
+        <ReminderQuestion
+          ready={count > 0 && show.pose === 'idle'}
+          beforeAsking={
+            onLeave &&
+            (() => {
+              onLeave();
+              return sheetGone();
+            })
+          }
+        />
+        {sheet}
+      </GlassCard>
+      {light}
+    </View>
   );
 }
 

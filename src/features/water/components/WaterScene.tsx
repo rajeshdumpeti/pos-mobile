@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { View } from 'react-native';
 import { DayPressable } from '@/design-system/daylight';
 import { GLASS_COUNT, GLASS_NUMBERS, type Glasses } from '../types';
@@ -20,6 +20,7 @@ export function WaterScene({
   show,
   floating,
   reduced,
+  pouredRef,
   onTap,
 }: {
   /** What was asked for. Buttons speak this; the drawing follows `show`. */
@@ -27,6 +28,8 @@ export function WaterScene({
   show: Show;
   floating: boolean;
   reduced: boolean;
+  /** The glass the drop is beside, so a light can leave from it. */
+  pouredRef?: Ref<View>;
   onTap: (glass: number) => void;
 }) {
   const [width, setWidth] = useState(0);
@@ -47,6 +50,8 @@ export function WaterScene({
             return (
               <View
                 key={glass}
+                ref={glass === show.beside ? pouredRef : undefined}
+                collapsable={false}
                 pointerEvents="none"
                 style={{
                   position: 'absolute',

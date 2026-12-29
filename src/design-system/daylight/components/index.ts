@@ -40,3 +40,4 @@ export * from './RestoringScreen';
 export * from './BottomSheet';
 export * from './ConfirmDialog';
 export { useOpenSheetCount, getOpenSheetCount } from './openSheets';
+export * from './FlyingLight';

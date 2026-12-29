@@ -22,6 +22,7 @@ import { routes, useSafeNavigation } from '@/navigation';
 import { usePlanDraft } from '../PlanDraftProvider';
 import { useTraining } from '../TrainingContext';
 import { useTellCoach } from '../tell/TellCoachContext';
+import { AddSomething } from '../components/AddSomething';
 import { Appear } from '../components/Appear';
 import { DayPlan } from '../components/DayPlan';
 import { SomethingElse } from '../components/SomethingElse';
@@ -49,7 +50,7 @@ export function WorkoutHomeScreen() {
   const router = useRouter();
   const { begin } = usePlanDraft();
   const { overview, schedule, today, loading, failure, offline, off, refresh } = useWorkout();
-  const { unsent, training, forgetUndo } = useTraining();
+  const { unsent, forgetUndo } = useTraining();
   const coach = useTellCoach();
   const chrome = useFloatingChrome();
   const { run, failure: undoFailure } = usePlanActions();
@@ -60,7 +61,8 @@ export function WorkoutHomeScreen() {
   };
   if (off) return <Redirect href={routes.app.life} />;
   const plan = overview?.plan;
-  const canTell = coach.can && !training && Boolean(plan);
+  // Always in the same place, whatever the day holds.
+  const canTell = coach.can;
   const toastBottom = canTell ? chrome.actionsBottom + 66 : 92;
   const noSignal = offline || failure?.kind === 'offline';
   return (
@@ -210,8 +212,9 @@ function Start({ hasHistory }: { hasHistory: boolean }) {
         </RowCard>
       </Appear>
       {training ? null : (
-        <Appear order={2}>
+        <Appear order={2} style={{ gap: 14 }}>
           <FreeWorkout />
+          <AddSomething date="" />
         </Appear>
       )}
       {hasHistory ? (

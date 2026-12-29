@@ -13,15 +13,20 @@ import {
   answerRow,
   answerTime,
   changesNothing,
+  dayOf,
+  dayWord,
   hear,
   isAnswered,
+  nowOn,
   plannedFor,
+  sessionFor,
   silence,
   talkDone,
   talkProblem,
   talkSetup,
   talkTraining,
   timeQuestion,
+  usualDay,
   type Talk,
   type TalkFacts,
 } from './talk';
@@ -256,4 +261,59 @@ test('without a plan nothing breaks', () => {
   const now = facts({ plan: null });
   expect(said(hear(silence, 'bench 40 kg 3 sets of 10', now), now)[0]?.[1]).toBe('new');
   expect(planFixture().sessions).toHaveLength(3);
+});
+
+/* ---------- the next workout, rest days, same as last time ---------- */
+
+const doneToday = workoutFixture(TODAY, {
+  entries: [entryFixture([12, 12, 12])],
+  plan_session_id: uuid(11),
+  takes_plan_turn: true,
+});
+
+test('after today’s workout the coach prepares the next one', () => {
+  const now = facts({ recent_workouts: [doneToday] });
+  const day = usualDay(now.schedule, TODAY);
+  expect(day).toBe('2027-01-20');
+  const talk = hear(silence, 'biceps curl 8 kg 3 sets of 10', now);
+  expect(dayWord(talk, now)).toBe('Wednesday');
+  expect(talkDone(talk, now)).toBe('Biceps curl added for Wednesday');
+  // Another whole workout today is not possible any more, so it is for Wednesday too.
+  expect(dayOf(hear(silence, 'legs today', now), now)).toBe('2027-01-20');
+  // An exercise today still is.
+  expect(dayOf(hear(silence, 'walk 5,000 steps today', now), now)).toBe(TODAY);
+  const six = hear(silence, 'at 6', now);
+  expect(timeQuestion(six, nowOn(six, now))?.times).toEqual(['06:00', '18:00']);
+  expect(talkSetup(answerTime(six, '18:00'), now)).toMatchObject({ start_time: '18:00' });
+});
+
+test('a walk on a rest day brings no workout, a time does', () => {
+  const now = facts({}, {}, '2027-01-19');
+  const walk = hear(silence, 'walk 6,000 steps', now);
+  expect(sessionFor(walk, now)).toBeUndefined();
+  expect(talkSetup(walk, now)).toMatchObject({
+    plan_session_id: null,
+    exercises: [{ exercise_key: 'walk_steps', change: 'added', target_amount: 6000 }],
+  });
+  const gym = hear(silence, 'gym at 7 pm', now);
+  expect(talkSetup(gym, now)).toMatchObject({
+    plan_session_id: now.schedule!.turn!.id,
+    start_time: '19:00',
+  });
+});
+
+test('same as last time keeps every number, and says so when nothing goes up anyway', () => {
+  const before = workoutFixture('2027-01-15', {
+    entries: [entryFixture([12, 12, 12])],
+    plan_session_id: null,
+    takes_plan_turn: false,
+  });
+  const now = facts({ recent_workouts: [before] });
+  const talk = hear(silence, 'Same as last week', now);
+  expect(changesNothing(talk, now)).toBe(false);
+  expect(talkSetup(talk, now).exercises).toMatchObject([
+    { exercise_key: 'bench_press', change: 'changed', target_amount: 12, load_grams: 40_000 },
+  ]);
+  const first = facts();
+  expect(changesNothing(hear(silence, 'Same as last week', first), first)).toBe(true);
 });

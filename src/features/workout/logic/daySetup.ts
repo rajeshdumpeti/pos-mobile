@@ -1,4 +1,5 @@
 import type {
+  DayExercise,
   DaySession,
   DaySetup,
   PlanExercise,
@@ -49,6 +50,14 @@ export function withSetup(session: PlanSession, setup: SetupValues | undefined):
   // Everything left out: the plan is a better answer than an empty workout.
   return { ...session, exercises: exercises.length ? exercises : session.exercises };
 }
+
+export const hasExtras = (setup: SetupValues) =>
+  setup.exercises.some((item) => item.change === 'added');
+/** Only what was added, for a day that has no workout of the plan. */
+export const asExtras = (setup: SetupValues): DayExercise[] =>
+  setup.exercises
+    .filter((item) => item.change === 'added')
+    .map((item) => withNumbers(asExercise(item), item, true));
 
 const asExercise = (item: SetupExercise): PlanExercise => ({
   exercise_key: item.exercise_key,

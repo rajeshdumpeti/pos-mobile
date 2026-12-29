@@ -1,10 +1,10 @@
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useRef, type RefObject } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { DayText, GlassCard, Icon, useReducedMotion, withMove } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import type { LastSet, TrainingExercise, TrainingSet } from '../logic/training';
-import { amountWord, distanceUnit, shownDistance, shownLoad } from '../logic/units';
+import { amountText, amountWord, distanceUnit, shownDistance, shownLoad } from '../logic/units';
 import { setSpoken } from '../logic/words';
 import type { Measure, WeightUnit } from '../types';
 import { Touch } from './Touch';
@@ -40,7 +40,8 @@ export function SetTable({
   /** The set that comes next. */
   current: number;
   onNumbers: (index: number) => void;
-  onDone: (index: number, done: boolean) => void;
+  /** Gets the round button, so a light can leave from it. */
+  onDone: (index: number, done: boolean, from: RefObject<View | null>) => void;
 }) {
   const { fontScale } = useWindowDimensions();
   // With large text the numbers need the room. Last time then stands above the table.
@@ -108,8 +109,9 @@ const SetRow = memo(function SetRow({
   unit: WeightUnit;
   current: boolean;
   onNumbers: (index: number) => void;
-  onDone: (index: number, done: boolean) => void;
+  onDone: (index: number, done: boolean, from: RefObject<View | null>) => void;
 }) {
+  const spot = useRef<View>(null);
   const { colors } = useTheme().daylight;
   const spoken = `Set ${index + 1}, ${setSpoken(measure, set, unit)}`;
   const number = (text: string, key: string, label: string) => (
@@ -176,7 +178,7 @@ const SetRow = memo(function SetRow({
             ? 'New'
             : column === 'load' && last.loadGrams
               ? `${shownLoad(last.loadGrams, unit)} × ${last.amount}`
-              : String(last.amount)}
+              : amountText(measure, last.amount)}
         </DayText>
       )}
       {column
@@ -191,7 +193,7 @@ const SetRow = memo(function SetRow({
           )
         : null}
       {number(
-        String(set.amount),
+        amountText(measure, set.amount),
         'amount',
         `Set ${index + 1} ${amountWord(measure)}, ${set.amount}`,
       )}
@@ -199,11 +201,13 @@ const SetRow = memo(function SetRow({
         accessibilityRole="checkbox"
         accessibilityLabel={`${spoken}, done`}
         accessibilityState={{ checked: set.done }}
-        onPress={() => onDone(index, !set.done)}
+        onPress={() => onDone(index, !set.done, spot)}
         radius={24}
         style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Tick done={set.done} current={current} />
+        <View ref={spot} collapsable={false}>
+          <Tick done={set.done} current={current} />
+        </View>
       </Touch>
     </View>
   );

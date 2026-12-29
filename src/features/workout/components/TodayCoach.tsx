@@ -7,7 +7,7 @@ import { isoWeekday } from '../logic/dates';
 import { missedDay, missedWords } from '../logic/days';
 import { weekOf, type Schedule } from '../logic/schedule';
 import { weekReport } from '../logic/week';
-import { todayCoach } from '../logic/words';
+import { extrasName, todayCoach } from '../logic/words';
 import { workoutRoutes } from '../routes';
 import type { WorkoutOverview } from '../types';
 import { useTraining } from '../TrainingContext';
@@ -43,7 +43,8 @@ export function TodayCoach({
   });
   const week = weekOf(schedule, today);
   // Sunday, and nothing left to do: a look back.
-  const isWeekDone = !done && isoWeekday(today) === 7 && week.done > 0;
+  const extras = schedule.extrasOn(today);
+  const isWeekDone = !done && !extras.length && isoWeekday(today) === 7 && week.done > 0;
   return (
     <>
       <FailureBanner failure={failure} />
@@ -77,9 +78,11 @@ export function TodayCoach({
         <CoachCard
           glass
           {...todayCoach(overview, schedule)}
-          actionLabel={done ? 'See what I did' : undefined}
+          actionLabel={done ? 'See what I did' : extras.length && ready ? 'Start' : undefined}
           onAction={() =>
-            done && router.navigate({ pathname: workoutRoutes.details, params: { id: done.id } })
+            done
+              ? router.navigate({ pathname: workoutRoutes.details, params: { id: done.id } })
+              : start({ name: extrasName(extras), exercises: extras })
           }
         />
       )}

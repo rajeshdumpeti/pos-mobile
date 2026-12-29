@@ -1,8 +1,8 @@
 /**
- * Every tool the app is built with, and its license. `credits.test.ts` fails when `package.json` has one
+ * Every tool the app is built with, and its license. `licenses.test.ts` fails when `package.json` has one
  * that is missing here.
  */
-export const credits: readonly { name: string; license: string }[] = [
+export const licenses: readonly { name: string; license: string }[] = [
   { name: '@expo-google-fonts/inter', license: 'MIT, OFL-1.1' },
   { name: '@expo-google-fonts/manrope', license: 'MIT, OFL-1.1' },
   { name: '@expo/vector-icons', license: 'MIT' },

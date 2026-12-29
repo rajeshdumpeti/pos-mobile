@@ -3,7 +3,14 @@ import { View } from 'react-native';
 import { BottomSheet, DayText } from '@/design-system/daylight';
 import { MAX_SETS, exerciseProblem, type ExerciseDraft } from '../logic/draft';
 import { loadStep } from '../logic/exercises';
-import { AMOUNT_LIMITS, MAX_LOAD_GRAMS, shownLoad, toGrams } from '../logic/units';
+import {
+  AMOUNT_LIMITS,
+  AMOUNT_STEPS,
+  MAX_LOAD_GRAMS,
+  isOneGo,
+  shownLoad,
+  toGrams,
+} from '../logic/units';
 import type { Measure, WeightUnit } from '../types';
 import { NumberStep, readNumber } from './NumberStep';
 import { Action } from './parts';
@@ -13,6 +20,7 @@ const amountWords: Record<Measure, string> = {
   reps: 'reps in each set',
   seconds: 'seconds in each set',
   minutes: 'minutes',
+  steps: 'steps',
 };
 
 /** Sets, reps and the first weight of one exercise. Nothing changes before Save. */
@@ -97,7 +105,7 @@ export function ExerciseSheet({
       }
     >
       <NumberStep
-        label={shown.measure === 'minutes' ? 'times' : 'sets'}
+        label={isOneGo(shown.measure) ? 'times' : 'sets'}
         text={sets}
         onChange={edit(setSets)}
         min={1}
@@ -107,7 +115,7 @@ export function ExerciseSheet({
         label={amountWords[shown.measure]}
         text={target}
         onChange={edit(setTarget)}
-        step={shown.measure === 'seconds' || shown.measure === 'minutes' ? 5 : 1}
+        step={AMOUNT_STEPS[shown.measure]}
         min={1}
         max={AMOUNT_LIMITS[shown.measure]}
       />

@@ -12,6 +12,8 @@ import {
 } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import type { WorkoutFailure } from '../data/failure';
+import type { Area } from '../types';
+import { BodyPicture } from './BodyPicture';
 import { Touch } from './Touch';
 
 /** Back, the title, one line under it, and one optional control at the right. */
@@ -115,9 +117,13 @@ export type RowProps = {
   line?: string;
   icon?: DaylightIconName;
   tone?: Tone;
+  /** In place of an icon: the part of the body, or of a whole workout every part. */
+  areas?: readonly Area[];
   /** Bold text at the right, and a small line under it. */
   value?: string;
   valueLine?: string;
+  /** It goes up: the small line at the right is green. The words say it too. */
+  valueUp?: boolean;
   /** What a screen reader says when it differs from the words on the row. */
   spoken?: string;
   trailing?: 'chevron' | 'none' | ReactNode;
@@ -133,8 +139,10 @@ export function Row({
   line,
   icon,
   tone,
+  areas,
   value,
   valueLine,
+  valueUp = false,
   spoken,
   trailing = 'chevron',
   role = 'button',
@@ -155,7 +163,7 @@ export function Row({
   } as const;
   const body = (
     <>
-      {icon ? <Tile icon={icon} tone={tone} /> : null}
+      {areas ? <BodyPicture areas={areas} /> : icon ? <Tile icon={icon} tone={tone} /> : null}
       <View style={{ flex: 1, gap: 2 }}>
         <DayText variant="label" style={{ fontSize: 16, lineHeight: 21 }}>
           {title}
@@ -172,7 +180,11 @@ export function Row({
             {value}
           </DayText>
           {valueLine ? (
-            <DayText variant="support" color="textSecondary" style={{ textAlign: 'right' }}>
+            <DayText
+              variant="support"
+              color={valueUp ? 'success' : 'textSecondary'}
+              style={{ textAlign: 'right' }}
+            >
               {valueLine}
             </DayText>
           ) : null}

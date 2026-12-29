@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { BottomSheet, DayText, useConfirm } from '@/design-system/daylight';
 import { nextStep } from '../logic/coach';
+import { dayName } from '../logic/dates';
 import { putExercises, takeOut, valuesOf } from '../logic/daySetup';
 import type { Schedule } from '../logic/schedule';
 import { workoutRoutes } from '../routes';
@@ -11,8 +12,13 @@ import { NumbersOfDay } from './NumbersOfDay';
 import { Action } from './parts';
 import { useAfterSheet } from './useAfterSheet';
 
-/** One exercise of today: other numbers, or not today. The plan stays the same. */
-export function useTodayExercise(overview: WorkoutOverview, schedule: Schedule, unit: WeightUnit) {
+/** One exercise on one day: other numbers, or not that day. The plan stays the same. */
+export function useTodayExercise(
+  date: string,
+  overview: WorkoutOverview,
+  schedule: Schedule,
+  unit: WeightUnit,
+) {
   const router = useRouter();
   const { prepare } = useTellCoach();
   const [exercise, setExercise] = useState<DayExercise>();
@@ -20,10 +26,14 @@ export function useTodayExercise(overview: WorkoutOverview, schedule: Schedule, 
   const { ask, dialog } = useConfirm();
   const afterSheet = useAfterSheet();
   const { today } = schedule;
-  const setup = valuesOf(schedule.setupOn(today));
+  const setup = valuesOf(schedule.setupOn(date));
   const close = () => setVisible(false);
   const step = exercise && nextStep(exercise, overview, today, unit);
-  const isOnly = (schedule.sessionOn(today)?.exercises.length ?? 0) < 2;
+  const session = schedule.sessionOn(date);
+  // Something extra can always go. A workout keeps its last exercise.
+  const isOnly = Boolean(session) && session!.exercises.length < 2;
+  const word = dayName(date, today);
+  const isToday = date === today;
   const name = exercise?.exercise_name ?? '';
   const sheet =
     exercise && step ? (
@@ -32,23 +42,24 @@ export function useTodayExercise(overview: WorkoutOverview, schedule: Schedule, 
           visible={visible}
           glass
           dismissOnBackdrop
-          accessibilityLabel={`${name} today`}
+          accessibilityLabel={`${name}, ${word}`}
           onRequestClose={close}
         >
           <DayText variant="cardTitle" accessibilityRole="header">
             {name}
           </DayText>
-          <DayText color="textSecondary">Only for today. Your plan stays the same.</DayText>
+          <DayText color="textSecondary">{`Only for ${word}. Your plan stays the same.`}</DayText>
           <NumbersOfDay
             key={`${exercise.exercise_key}-${visible}`}
             exercise={{ ...exercise, target_amount: step.amount, load_grams: step.loadGrams }}
             unit={unit}
-            saveLabel="Save for today"
-            removeLabel="Take it out today"
+            saveLabel={`Save for ${word}`}
+            removeLabel={isToday ? 'Take it out today' : 'Take it out'}
             onSave={({ sets, amount, loadGrams }) => {
               close();
               const { exercise_key, exercise_name, measure, area } = exercise;
               void prepare(
+                date,
                 putExercises(setup, [
                   {
                     exercise_key,
@@ -62,7 +73,7 @@ export function useTodayExercise(overview: WorkoutOverview, schedule: Schedule, 
                     set_amounts: null,
                   },
                 ]),
-                `${name} changed for today`,
+                `${name} changed for ${word}`,
               );
             }}
             onRemove={
@@ -73,12 +84,13 @@ export function useTodayExercise(overview: WorkoutOverview, schedule: Schedule, 
                     afterSheet(() =>
                       ask({
                         title: `Take out ${name}?`,
-                        body: 'Only for today. Your plan stays the same.',
+                        body: `Only for ${word}. Your plan stays the same.`,
                         action: 'Take it out',
                         run: () => {
                           void prepare(
+                            date,
                             takeOut(setup, exercise, !exercise.today?.added),
-                            `${name} is out today`,
+                            isToday ? `${name} is out today` : `${name} is out`,
                           );
                         },
                       }),

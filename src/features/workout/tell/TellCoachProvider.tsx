@@ -11,13 +11,13 @@ import { randomId } from '@/lib/ids/randomId';
 import { routes } from '@/navigation';
 import { useTraining } from '../TrainingContext';
 import { useAfterSheet } from '../components/useAfterSheet';
-import { useCoachFacts } from '../data/useStart';
+import { useCoachFacts, useStart } from '../data/useStart';
 import { usePlanActions, useWorkout } from '../data/useWorkout';
 import { minutesOf } from '../logic/clock';
 import { valuesOf } from '../logic/daySetup';
-import { isFromPlan } from '../logic/schedule';
 import { soundsLikeTraining, understand } from '../logic/say';
-import { talkDone, talkSetup, talkTraining, type Talk, type TalkFacts } from '../logic/talk';
+import { dayOf, talkDone, talkSetup, talkTraining, type Talk, type TalkFacts } from '../logic/talk';
+import { begin } from '../logic/training';
 import type { SetupValues } from '../types';
 import { TellCoachSheet } from './TellCoachSheet';
 import { TellCoachState, type TellCoach } from './TellCoachContext';
@@ -25,7 +25,7 @@ import { useReminderPromise } from './useReminderPromise';
 
 /**
  * "Tell your coach": one sheet for every page. What was said lives in the sheet, in memory. Only
- * what the person adds is saved, for today, and the plan never changes.
+ * what the person adds is saved, for one day, and the plan never changes.
  */
 export function TellCoachProvider({ children }: { children: ReactNode }) {
   return isWorkoutBuildEnabled() ? <On>{children}</On> : children;
@@ -35,11 +35,12 @@ type Done = { id: number; text: string; back: () => void };
 
 function On({ children }: { children: ReactNode }) {
   const { account } = usePlanning();
-  const { overview, schedule, today } = useWorkout();
+  const { overview, schedule, today, offline, failure: unread } = useWorkout();
   const { training, ready, changeWithUndo, takeBack } = useTraining();
   const { context, mine } = useCoachFacts();
   const { run, busy, failure, clearFailure } = usePlanActions();
   const voice = useVoiceEntry();
+  const start = useStart();
   const router = useRouter();
   const atTheGym = usePathname().endsWith('/training');
   const insets = useSafeAreaInsets();
@@ -50,16 +51,31 @@ function On({ children }: { children: ReactNode }) {
   const [done, setDone] = useState<Done>();
   const [byHand, setByHand] = useState(false);
 
-  const trained = schedule?.workoutsOn(today).some(isFromPlan);
+  const plan = schedule?.plan ?? null;
   // Without `day_setups` the server is older than this. Then only the gym can be told something.
-  const can = ready && Boolean(training || (schedule?.plan && overview?.day_setups && !trained));
+  const canPrepare = ready && Boolean(plan && overview?.day_setups);
+  // Nothing to prepare: what is said starts a workout.
+  const starts = !training && !plan && Boolean(overview || offline || unread);
+  const can = canPrepare || (ready && (Boolean(training) || starts));
 
   const facts = useCallback(
     (): TalkFacts => ({
       overview: context.facts,
-      plan: schedule?.plan ?? null,
+      plan,
       schedule,
-      training,
+      training:
+        training ??
+        (starts
+          ? begin(undefined, {
+              ...context,
+              id: randomId(),
+              now: Date.now(),
+              zone: resolveTimeZone() ?? 'UTC',
+              restSeconds: 0,
+              takesTurn: false,
+            })
+          : null),
+      starts,
       unit: context.unit,
       experience: context.experience,
       mine,
@@ -67,7 +83,17 @@ function On({ children }: { children: ReactNode }) {
       now: minutesOf(wallClock(new Date(), resolveTimeZone() ?? 'UTC')),
       newId: randomId,
     }),
-    [context.experience, context.facts, context.unit, mine, schedule, today, training],
+    [
+      context.experience,
+      context.facts,
+      context.unit,
+      mine,
+      plan,
+      schedule,
+      starts,
+      today,
+      training,
+    ],
   );
 
   const say = useCallback((text: string, back: () => void) => {
@@ -75,15 +101,15 @@ function On({ children }: { children: ReactNode }) {
   }, []);
   const promise = useReminderPromise(account, visible || byHand);
   const save = useCallback(
-    async (setup: SetupValues, text: string) => {
-      const before = valuesOf(schedule?.setupOn(today));
-      if (!(await run({ type: 'setup', date: today, setup }))) return false;
-      say(text, () => void run({ type: 'setup', date: today, setup: before }));
+    async (date: string, setup: SetupValues, text: string) => {
+      const before = valuesOf(schedule?.setupOn(date));
+      if (!(await run({ type: 'setup', date, setup }))) return false;
+      say(text, () => void run({ type: 'setup', date, setup: before }));
       if (setup.start_time && setup.start_time !== before.start_time && promise === 'ask')
         afterSheet(() => router.navigate(routes.app.notificationPermission));
       return true;
     },
-    [afterSheet, promise, router, run, say, schedule, today],
+    [afterSheet, promise, router, run, say, schedule],
   );
 
   const add = async (talk: Talk) => {
@@ -93,7 +119,10 @@ function On({ children }: { children: ReactNode }) {
       changeWithUndo(text, (one) => talkTraining(one, talk, now));
       // The gym screen says it by itself.
       if (!atTheGym) say(text, takeBack);
-    } else if (!(await save(talkSetup(talk, now), text))) return;
+    } else if (starts) {
+      setVisible(false);
+      return afterSheet(() => start(undefined, (one) => talkTraining(one, talk, now)));
+    } else if (!(await save(dayOf(talk, now), talkSetup(talk, now), text))) return;
     setVisible(false);
   };
   const open = useCallback(
@@ -109,12 +138,13 @@ function On({ children }: { children: ReactNode }) {
   );
 
   // The task mic on Today and Plan heard an exercise: it may belong here.
-  const latest = useRef({ can, facts, open });
-  latest.current = { can, facts, open };
+  const mayOffer = can && !starts;
+  const latest = useRef({ mayOffer, facts, open });
+  latest.current = { mayOffer, facts, open };
   const setOffer = voice?.setOffer;
   useEffect(() => {
     setOffer?.((heard) => {
-      const { can: may, facts: read } = latest.current;
+      const { mayOffer: may, facts: read } = latest.current;
       if (!may) return undefined;
       const now = read();
       const said = understand(heard, {
@@ -138,17 +168,18 @@ function On({ children }: { children: ReactNode }) {
   const value = useMemo<TellCoach>(
     () => ({
       can,
+      canPrepare,
       open: () => open(),
-      prepare: (setup, said) => {
+      prepare: (date, setup, said) => {
         setByHand(true);
         clearFailure();
-        return save(setup, said);
+        return save(date, setup, said);
       },
       busy,
       problem: byHand ? failure?.message : undefined,
     }),
     // `clearFailure` only sets state.
-    [busy, byHand, can, failure, open, save],
+    [busy, byHand, can, canPrepare, failure, open, save],
   );
   return (
     <TellCoachState.Provider value={value}>
