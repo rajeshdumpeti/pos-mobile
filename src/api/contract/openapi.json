@@ -8414,7 +8414,7 @@
       "put": {
         "tags": ["Water"],
         "summary": "Replace today's full glasses",
-        "description": "Send every glass that is full. Repeating a request is safe. Any day other than today answers 409 water_day_closed.",
+        "description": "Send every glass that is full. Repeating a request is safe. Any day other than today answers 409 water_day_closed, unless is_correction says that the person corrects a past day on purpose.",
         "operationId": "set_water_day",
         "security": [
           {
@@ -11284,6 +11284,624 @@
           }
         }
       }
+    },
+    "/api/v1/review/weeks/{week_start}": {
+      "get": {
+        "tags": ["Review"],
+        "summary": "Read the facts and the answers of one week",
+        "description": "Review contract 1.0. A week starts on Monday and has begun. The timezone decides what today is and on which day something was finished. Facts only: the app decides the words. A day without a record is left out, never zero. Workouts come from the Workout endpoints.",
+        "operationId": "get_review_week",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "week_start",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Week Start"
+            }
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "title": "Timezone"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewWeekResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required or invalid.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated account is not eligible for this operation.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested route, resource, or item was not found.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request could not be validated.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected server error occurred.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required dependency is unavailable.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Review"],
+        "summary": "Save answers for one week",
+        "description": "Only the fields that are sent change; null takes an answer back. This never changes the plan: the app moves the task first and then says which one it was, so that move does not count as put off again.",
+        "operationId": "change_review_week",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "week_start",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Week Start"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeReviewWeekRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewWeekResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required or invalid.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated account is not eligible for this operation.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested route, resource, or item was not found.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request could not be validated.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected server error occurred.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required dependency is unavailable.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/review/days/{local_date}": {
+      "patch": {
+        "tags": ["Review"],
+        "summary": "Save the evening answer of one day",
+        "description": "Today or up to 31 days back. Answers with the week of that day.",
+        "operationId": "change_review_day",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "local_date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Local Date"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeReviewDayRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewWeekResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required or invalid.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated account is not eligible for this operation.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested route, resource, or item was not found.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request could not be validated.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected server error occurred.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required dependency is unavailable.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/review/observations/{code}": {
+      "put": {
+        "tags": ["Review"],
+        "summary": "Say that an observation is not right, or bring it back",
+        "operationId": "leave_out_review_observation",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z_]{0,31}$",
+              "title": "Code"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeaveOutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewWeekResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required or invalid.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated account is not eligible for this operation.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested route, resource, or item was not found.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request could not be validated.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected server error occurred.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required dependency is unavailable.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -11484,6 +12102,19 @@
             "type": "integer",
             "minimum": 1.0,
             "title": "Expected Version"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At",
+            "description": "Only to correct the past: about when it was really done, with an offset. Up to 31 days back and not before the item existed. Without it, now."
           }
         },
         "additionalProperties": false,
@@ -12887,6 +13518,29 @@
           "completed_at"
         ],
         "title": "ItemSummaryResponse"
+      },
+      "LeaveOutRequest": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Timezone"
+          },
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "is_left_out": {
+            "type": "boolean",
+            "title": "Is Left Out"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["timezone", "week_start", "is_left_out"],
+        "title": "LeaveOutRequest"
       },
       "LogDayRequest": {
         "properties": {
@@ -14608,6 +15262,11 @@
         "required": ["state", "reason", "metrics"],
         "title": "ProgressResponse"
       },
+      "Reason": {
+        "type": "string",
+        "enum": ["no_time", "how_to_start", "no_energy", "came_up", "not_important"],
+        "title": "Reason"
+      },
       "RecommendationCode": {
         "type": "string",
         "enum": [
@@ -15122,6 +15781,12 @@
             "type": "array",
             "maxItems": 8,
             "title": "Filled Glasses"
+          },
+          "is_correction": {
+            "type": "boolean",
+            "title": "Is Correction",
+            "description": "The person corrects a past day on purpose, up to 31 days back.",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -15716,6 +16381,125 @@
         "required": ["timezone", "changes"],
         "title": "ChangeDaysRequest"
       },
+      "ChangeKind": {
+        "type": "string",
+        "enum": ["plan", "let_go", "none"],
+        "title": "ChangeKind"
+      },
+      "ChangeReviewDayRequest": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Timezone"
+          },
+          "good_title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Good Title"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["timezone"],
+        "title": "ChangeReviewDayRequest",
+        "description": "Only what is sent changes. Null takes an answer back."
+      },
+      "ChangeReviewWeekRequest": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Timezone"
+          },
+          "proud": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewStarInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewReasonInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "observation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z_]{0,31}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation",
+            "description": "What the coach said this week, as a code."
+          },
+          "change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewChangeInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_reviewed": {
+            "type": "boolean",
+            "title": "Is Reviewed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["timezone"],
+        "title": "ChangeReviewWeekRequest",
+        "description": "Only what is sent changes. Null takes an answer back."
+      },
       "DayChangeInput": {
         "properties": {
           "local_date": {
@@ -16018,6 +16802,622 @@
         "type": "object",
         "required": ["local_date", "feeling", "note"],
         "title": "RestNoteResponse"
+      },
+      "ReviewBeforeSchema": {
+        "properties": {
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change_item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanItemResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the task of last week's change stands now."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["review", "change_item"],
+        "title": "ReviewBeforeSchema"
+      },
+      "ReviewBusySchema": {
+        "properties": {
+          "start_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start At"
+          },
+          "end_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["start_at", "end_at"],
+        "title": "ReviewBusySchema"
+      },
+      "ReviewChangeInput": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ChangeKind"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "Required, except when nothing changes."
+          },
+          "plan_item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Item Id",
+            "description": "The task this change is about, after it got its new place."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["kind"],
+        "title": "ReviewChangeInput"
+      },
+      "ReviewChangeSchema": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ChangeKind"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "plan_item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Item Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["kind", "title", "plan_item_id"],
+        "title": "ReviewChangeSchema"
+      },
+      "ReviewComingDaySchema": {
+        "properties": {
+          "local_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Local Date"
+          },
+          "busy": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewBusySchema"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Busy"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["local_date", "busy"],
+        "title": "ReviewComingDaySchema"
+      },
+      "ReviewDaySchema": {
+        "properties": {
+          "local_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Local Date"
+          },
+          "good_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Good Title"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["local_date", "good_title", "note"],
+        "title": "ReviewDaySchema"
+      },
+      "ReviewFocusDaySchema": {
+        "properties": {
+          "local_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Local Date"
+          },
+          "focused_seconds": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Focused Seconds"
+          },
+          "round_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Round Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["local_date", "focused_seconds", "round_count"],
+        "title": "ReviewFocusDaySchema"
+      },
+      "ReviewFocusSchema": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewFocusDaySchema"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Days"
+          },
+          "top": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewFocusTopSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["days", "top"],
+        "title": "ReviewFocusSchema"
+      },
+      "ReviewFocusTopSchema": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "focused_seconds": {
+            "type": "integer",
+            "title": "Focused Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["title", "focused_seconds"],
+        "title": "ReviewFocusTopSchema"
+      },
+      "ReviewReasonInput": {
+        "properties": {
+          "plan_item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Item Id"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReviewReasonInput"
+      },
+      "ReviewReasonSchema": {
+        "properties": {
+          "plan_item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Item Id"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["plan_item_id", "code", "text"],
+        "title": "ReviewReasonSchema"
+      },
+      "ReviewSchema": {
+        "properties": {
+          "proud": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewStarSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewReasonSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "observation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewChangeSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["proud", "reason", "note", "observation", "change", "reviewed_at"],
+        "title": "ReviewSchema"
+      },
+      "ReviewStarInput": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["key", "title"],
+        "title": "ReviewStarInput"
+      },
+      "ReviewStarSchema": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["key", "title"],
+        "title": "ReviewStarSchema"
+      },
+      "ReviewTaskSchema": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/PlanItemResponse"
+          },
+          "path": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Path",
+            "description": "The days it was planned for during this week, in order, when it was put off. Empty when it was not. Moves before 2026-12-28 are unknown."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["item", "path"],
+        "title": "ReviewTaskSchema"
+      },
+      "ReviewWaterDaySchema": {
+        "properties": {
+          "local_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Local Date"
+          },
+          "filled_count": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Filled Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["local_date", "filled_count"],
+        "title": "ReviewWaterDaySchema"
+      },
+      "ReviewWaterSchema": {
+        "properties": {
+          "glass_count": {
+            "type": "integer",
+            "title": "Glass Count"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewWaterDaySchema"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Days",
+            "description": "Only days with a record. Others are unknown."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["glass_count", "days"],
+        "title": "ReviewWaterSchema"
+      },
+      "ReviewWeekResponse": {
+        "properties": {
+          "contract_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Contract Version",
+            "default": "1.0"
+          },
+          "local_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Local Date"
+          },
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "week_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Week End"
+          },
+          "has_earlier": {
+            "type": "boolean",
+            "title": "Has Earlier"
+          },
+          "task_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Task Count",
+            "description": "All tasks of the week, listed or not."
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewTaskSchema"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Tasks"
+          },
+          "water": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewWaterSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: Water is switched off."
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewFocusSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: Focus is switched off."
+          },
+          "coming_days": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewComingDaySchema"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 7,
+            "title": "Coming Days"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewDaySchema"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Days"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "before": {
+            "$ref": "#/components/schemas/ReviewBeforeSchema"
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Left Out"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "local_date",
+          "week_start",
+          "week_end",
+          "has_earlier",
+          "task_count",
+          "tasks",
+          "water",
+          "focus",
+          "coming_days",
+          "days",
+          "review",
+          "before",
+          "left_out"
+        ],
+        "title": "ReviewWeekResponse"
       },
       "SaveNextTargetRequest": {
         "properties": {
@@ -17056,5 +18456,6 @@
   "x-pos-water-contract-version": "1.0",
   "x-pos-workout-contract-version": "1.0",
   "x-pos-today-board-contract-version": "1.0",
-  "x-pos-focus-contract-version": "1.0"
+  "x-pos-focus-contract-version": "1.0",
+  "x-pos-review-contract-version": "1.0"
 }

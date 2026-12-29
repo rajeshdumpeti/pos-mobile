@@ -55,6 +55,14 @@ export function isFocusBuildEnabled(): boolean {
 }
 
 /**
+ * Build-time switch for Review. Only the exact string "true" enables it; anything else, including a
+ * missing variable, keeps it off. The server has its own switch, `REVIEW_ENABLED`.
+ */
+export function isReviewBuildEnabled(): boolean {
+  return process.env.EXPO_PUBLIC_REVIEW_ENABLED === 'true';
+}
+
+/**
  * Build-time switch for the new Today (one coach, the sun and My day). Only the exact string "true"
  * enables it; anything else, including a missing variable, keeps the Today people know.
  */

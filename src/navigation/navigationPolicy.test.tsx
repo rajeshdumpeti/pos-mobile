@@ -67,6 +67,7 @@ test('route inventory contains only the authorized root, auth, and protected fil
       '(app)/(tabs)/life.tsx',
       '(app)/(tabs)/review.tsx',
       '(app)/focus.tsx',
+      '(app)/review-pictures.tsx',
       '(app)/profile.tsx',
       '(app)/privacy.tsx',
       '(app)/notifications.tsx',

@@ -690,7 +690,7 @@ export interface paths {
     get?: never;
     /**
      * Replace today's full glasses
-     * @description Send every glass that is full. Repeating a request is safe. Any day other than today answers 409 water_day_closed.
+     * @description Send every glass that is full. Repeating a request is safe. Any day other than today answers 409 water_day_closed, unless is_correction says that the person corrects a past day on purpose.
      */
     put: operations['set_water_day'];
     post?: never;
@@ -919,6 +919,67 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/review/weeks/{week_start}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read the facts and the answers of one week
+     * @description Review contract 1.0. A week starts on Monday and has begun. The timezone decides what today is and on which day something was finished. Facts only: the app decides the words. A day without a record is left out, never zero. Workouts come from the Workout endpoints.
+     */
+    get: operations['get_review_week'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Save answers for one week
+     * @description Only the fields that are sent change; null takes an answer back. This never changes the plan: the app moves the task first and then says which one it was, so that move does not count as put off again.
+     */
+    patch: operations['change_review_week'];
+    trace?: never;
+  };
+  '/api/v1/review/days/{local_date}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Save the evening answer of one day
+     * @description Today or up to 31 days back. Answers with the week of that day.
+     */
+    patch: operations['change_review_day'];
+    trace?: never;
+  };
+  '/api/v1/review/observations/{code}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Say that an observation is not right, or bring it back */
+    put: operations['leave_out_review_observation'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1003,6 +1064,11 @@ export interface components {
     CompletePlanItemRequest: {
       /** Expected Version */
       expected_version: number;
+      /**
+       * Completed At
+       * @description Only to correct the past: about when it was really done, with an offset. Up to 31 days back and not before the item existed. Without it, now.
+       */
+      completed_at?: string | null;
     };
     /**
      * CompletionState
@@ -1645,6 +1711,18 @@ export interface components {
       /** Completed At */
       completed_at: string | null;
     };
+    /** LeaveOutRequest */
+    LeaveOutRequest: {
+      /** Timezone */
+      timezone: string;
+      /**
+       * Week Start
+       * Format: date
+       */
+      week_start: string;
+      /** Is Left Out */
+      is_left_out: boolean;
+    };
     /** LogDayRequest */
     LogDayRequest: {
       /** Timezone */
@@ -2272,6 +2350,11 @@ export interface components {
       metrics: 'reserved'[];
     };
     /**
+     * Reason
+     * @enum {string}
+     */
+    Reason: 'no_time' | 'how_to_start' | 'no_energy' | 'came_up' | 'not_important';
+    /**
      * RecommendationCode
      * @enum {string}
      */
@@ -2514,6 +2597,12 @@ export interface components {
       timezone: string;
       /** Filled Glasses */
       filled_glasses: number[];
+      /**
+       * Is Correction
+       * @description The person corrects a past day on purpose, up to 31 days back.
+       * @default false
+       */
+      is_correction: boolean;
     };
     /** SignInRequest */
     SignInRequest: {
@@ -2770,6 +2859,46 @@ export interface components {
       /** Changes */
       changes: components['schemas']['DayChangeInput'][];
     };
+    /**
+     * ChangeKind
+     * @enum {string}
+     */
+    ChangeKind: 'plan' | 'let_go' | 'none';
+    /**
+     * ChangeReviewDayRequest
+     * @description Only what is sent changes. Null takes an answer back.
+     */
+    ChangeReviewDayRequest: {
+      /** Timezone */
+      timezone: string;
+      /** Good Title */
+      good_title?: string | null;
+      /** Note */
+      note?: string | null;
+    };
+    /**
+     * ChangeReviewWeekRequest
+     * @description Only what is sent changes. Null takes an answer back.
+     */
+    ChangeReviewWeekRequest: {
+      /** Timezone */
+      timezone: string;
+      proud?: components['schemas']['ReviewStarInput'] | null;
+      reason?: components['schemas']['ReviewReasonInput'] | null;
+      /** Note */
+      note?: string | null;
+      /**
+       * Observation
+       * @description What the coach said this week, as a code.
+       */
+      observation?: string | null;
+      change?: components['schemas']['ReviewChangeInput'] | null;
+      /**
+       * Is Reviewed
+       * @default false
+       */
+      is_reviewed: boolean;
+    };
     /** DayChangeInput */
     DayChangeInput: {
       /**
@@ -2898,6 +3027,207 @@ export interface components {
       feeling: components['schemas']['RestFeeling'] | null;
       /** Note */
       note: string | null;
+    };
+    /** ReviewBeforeSchema */
+    ReviewBeforeSchema: {
+      review: components['schemas']['ReviewSchema'] | null;
+      /** @description How the task of last week's change stands now. */
+      change_item: components['schemas']['PlanItemResponse'] | null;
+    };
+    /** ReviewBusySchema */
+    ReviewBusySchema: {
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** End At */
+      end_at: string | null;
+    };
+    /** ReviewChangeInput */
+    ReviewChangeInput: {
+      kind: components['schemas']['ChangeKind'];
+      /**
+       * Title
+       * @description Required, except when nothing changes.
+       */
+      title?: string | null;
+      /**
+       * Plan Item Id
+       * @description The task this change is about, after it got its new place.
+       */
+      plan_item_id?: string | null;
+    };
+    /** ReviewChangeSchema */
+    ReviewChangeSchema: {
+      kind: components['schemas']['ChangeKind'];
+      /** Title */
+      title: string | null;
+      /** Plan Item Id */
+      plan_item_id: string | null;
+    };
+    /** ReviewComingDaySchema */
+    ReviewComingDaySchema: {
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /** Busy */
+      busy: components['schemas']['ReviewBusySchema'][];
+    };
+    /** ReviewDaySchema */
+    ReviewDaySchema: {
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /** Good Title */
+      good_title: string | null;
+      /** Note */
+      note: string | null;
+    };
+    /** ReviewFocusDaySchema */
+    ReviewFocusDaySchema: {
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /** Focused Seconds */
+      focused_seconds: number;
+      /** Round Count */
+      round_count: number;
+    };
+    /** ReviewFocusSchema */
+    ReviewFocusSchema: {
+      /** Days */
+      days: components['schemas']['ReviewFocusDaySchema'][];
+      top: components['schemas']['ReviewFocusTopSchema'] | null;
+    };
+    /** ReviewFocusTopSchema */
+    ReviewFocusTopSchema: {
+      /** Title */
+      title: string;
+      /** Focused Seconds */
+      focused_seconds: number;
+    };
+    /** ReviewReasonInput */
+    ReviewReasonInput: {
+      /** Plan Item Id */
+      plan_item_id?: string | null;
+      code?: components['schemas']['Reason'] | null;
+      /** Text */
+      text?: string | null;
+    };
+    /** ReviewReasonSchema */
+    ReviewReasonSchema: {
+      /** Plan Item Id */
+      plan_item_id: string | null;
+      code: components['schemas']['Reason'] | null;
+      /** Text */
+      text: string | null;
+    };
+    /** ReviewSchema */
+    ReviewSchema: {
+      proud: components['schemas']['ReviewStarSchema'] | null;
+      reason: components['schemas']['ReviewReasonSchema'] | null;
+      /** Note */
+      note: string | null;
+      /** Observation */
+      observation: string | null;
+      change: components['schemas']['ReviewChangeSchema'] | null;
+      /** Reviewed At */
+      reviewed_at: string | null;
+    };
+    /** ReviewStarInput */
+    ReviewStarInput: {
+      /** Key */
+      key: string;
+      /** Title */
+      title: string;
+    };
+    /** ReviewStarSchema */
+    ReviewStarSchema: {
+      /** Key */
+      key: string;
+      /** Title */
+      title: string;
+    };
+    /** ReviewTaskSchema */
+    ReviewTaskSchema: {
+      item: components['schemas']['PlanItemResponse'];
+      /**
+       * Path
+       * @description The days it was planned for during this week, in order, when it was put off. Empty when it was not. Moves before 2026-12-28 are unknown.
+       */
+      path: string[];
+    };
+    /** ReviewWaterDaySchema */
+    ReviewWaterDaySchema: {
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /** Filled Count */
+      filled_count: number;
+    };
+    /** ReviewWaterSchema */
+    ReviewWaterSchema: {
+      /** Glass Count */
+      glass_count: number;
+      /**
+       * Days
+       * @description Only days with a record. Others are unknown.
+       */
+      days: components['schemas']['ReviewWaterDaySchema'][];
+    };
+    /** ReviewWeekResponse */
+    ReviewWeekResponse: {
+      /**
+       * Contract Version
+       * @default 1.0
+       * @constant
+       */
+      contract_version: '1.0';
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /**
+       * Week Start
+       * Format: date
+       */
+      week_start: string;
+      /**
+       * Week End
+       * Format: date
+       */
+      week_end: string;
+      /** Has Earlier */
+      has_earlier: boolean;
+      /**
+       * Task Count
+       * @description All tasks of the week, listed or not.
+       */
+      task_count: number;
+      /** Tasks */
+      tasks: components['schemas']['ReviewTaskSchema'][];
+      /** @description Null: Water is switched off. */
+      water: components['schemas']['ReviewWaterSchema'] | null;
+      /** @description Null: Focus is switched off. */
+      focus: components['schemas']['ReviewFocusSchema'] | null;
+      /** Coming Days */
+      coming_days: components['schemas']['ReviewComingDaySchema'][];
+      /** Days */
+      days: components['schemas']['ReviewDaySchema'][];
+      review: components['schemas']['ReviewSchema'] | null;
+      before: components['schemas']['ReviewBeforeSchema'];
+      /** Left Out */
+      left_out: string[];
     };
     /** SaveNextTargetRequest */
     SaveNextTargetRequest: {
@@ -9526,6 +9856,372 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['FocusResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  get_review_week: {
+    parameters: {
+      query: {
+        timezone: string;
+      };
+      header?: never;
+      path: {
+        week_start: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewWeekResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  change_review_week: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        week_start: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeReviewWeekRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewWeekResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  change_review_day: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        local_date: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangeReviewDayRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewWeekResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  leave_out_review_observation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LeaveOutRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewWeekResponse'];
         };
       };
       /** @description Authentication is required or invalid. */

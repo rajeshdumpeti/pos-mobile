@@ -7,6 +7,10 @@ import { GLASS_COUNT, type Glasses, type Water } from '../types';
 
 type Request = <R, B = never>(input: HttpRequest<B>) => Promise<R>;
 const ROOT = '/api/v1/water';
+/** The extra field is sent only when it is needed, so an older server never sees it. */
+type SetDayBody = Omit<components['schemas']['SetWaterDayRequest'], 'is_correction'> & {
+  is_correction?: true;
+};
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const count = z.number().int().min(0).max(GLASS_COUNT);
@@ -47,13 +51,24 @@ export function createWaterService(request: Request) {
         }),
       ),
     /** Replaces the whole day, so sending the same glasses twice is safe. */
-    setDay: async (credential: string, localDate: string, glasses: Glasses, timezone: string) =>
+    setDay: async (
+      credential: string,
+      localDate: string,
+      glasses: Glasses,
+      timezone: string,
+      /** The person corrects a past day on purpose. A normal tap only changes today. */
+      correction = false,
+    ) =>
       requireWater(
-        await request<unknown, components['schemas']['SetWaterDayRequest']>({
+        await request<unknown, SetDayBody>({
           path: `${ROOT}/days/${localDate}`,
           method: 'PUT',
           credential,
-          body: { timezone, filled_glasses: [...glasses].sort((a, b) => a - b) },
+          body: {
+            timezone,
+            filled_glasses: [...glasses].sort((a, b) => a - b),
+            ...(correction ? { is_correction: true } : {}),
+          },
           expectedStatuses: [200],
         }),
       ),

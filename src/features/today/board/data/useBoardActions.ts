@@ -4,10 +4,14 @@ import { ApiError } from '@/api';
 import { creationKey } from '../../creation';
 import { mapPlanningFailure, type PlanningFailureKind } from '../../failure';
 import { planningKeys, usePlanning } from '../../PlanningProvider';
+import { timestampInZone } from '../../time';
 import type { CreatePlanItem, PlanItem, TodayBoard } from '../../types';
 import { changeBoard, type BoardChange } from '../logic/change';
 import { boardKey } from './useBoard';
 
+/** The server answers in UTC, but takes a time only with the offset of the task's own timezone. */
+const inZone = (value: string | null, zone: string) =>
+  value ? timestampInZone(value, zone) : null;
 export type Times = { date: string; start: string | null; end: string | null };
 /** `undefined` means nothing was sent, because this task is already being saved. */
 export type Result = { ok: true; item?: PlanItem } | { ok: false; message: string } | undefined;
@@ -90,14 +94,21 @@ export function useBoardActions(confirmed: TodayBoard | undefined, zone: string,
     return { service: scope.service, credential: scope.credential() };
   };
 
-  const complete = (item: PlanItem) =>
+  /** `at` only corrects the past: about when it was really done. */
+  const complete = (item: PlanItem, at?: string) =>
     send(
       item.id,
       {
         type: 'put',
-        item: { ...item, completed_at: new Date().toISOString(), is_priority: false },
+        item: { ...item, completed_at: at ?? new Date().toISOString(), is_priority: false },
       },
-      async () => api().service.complete(api().credential, item.id, item.version),
+      async () =>
+        api().service.complete(
+          api().credential,
+          item.id,
+          item.version,
+          ...(at ? ([at] as const) : []),
+        ),
     );
   /** Brings a finished task back. `priority` is what it was before Done took it away. */
   const reopen = (item: PlanItem, priority = false) =>
@@ -128,8 +139,8 @@ export function useBoardActions(confirmed: TodayBoard | undefined, zone: string,
           expected_version: item.version,
           scheduled_for_date: to.date,
           timezone,
-          scheduled_start_at: to.start,
-          scheduled_end_at: to.end,
+          scheduled_start_at: inZone(to.start, timezone),
+          scheduled_end_at: inZone(to.end, timezone),
         }),
     );
   const remove = (item: PlanItem) =>
@@ -148,8 +159,8 @@ export function useBoardActions(confirmed: TodayBoard | undefined, zone: string,
       title: item.title,
       scheduled_for_date: item.scheduled_for_date,
       timezone: item.timezone,
-      scheduled_start_at: item.scheduled_start_at,
-      scheduled_end_at: item.scheduled_end_at,
+      scheduled_start_at: inZone(item.scheduled_start_at, item.timezone),
+      scheduled_end_at: inZone(item.scheduled_end_at, item.timezone),
       is_priority: item.is_priority,
     });
     return made?.ok && made.item && item.completed_at ? complete(made.item) : made;
