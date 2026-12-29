@@ -1,4 +1,5 @@
 import type { Experience, Goal, WeightUnit } from '../types';
+import type { DaylightIconName } from '@/design-system/daylight';
 import type { ExerciseDraft, PlanDraft, SessionDraft } from './draft';
 import { newKey } from './draft';
 import { findExercise, startLoad, type Exercise, type Place } from './exercises';
@@ -8,7 +9,14 @@ export type Answers = { goal: Goal; days: 2 | 3 | 4 | 5; place: Place; experienc
 type Question<K extends keyof Answers> = {
   key: K;
   title: string;
-  options: readonly { value: Answers[K]; label: string; line?: string }[];
+  options: readonly {
+    value: Answers[K];
+    label: string;
+    line: string;
+    /** The picture on the card. The days show their week instead. */
+    icon?: DaylightIconName;
+    tone?: 'accent' | 'dusk' | 'success' | 'quiet';
+  }[];
 };
 /** One question on each screen. Nothing here is about health, age or weight. */
 export const questions: readonly [
@@ -21,10 +29,28 @@ export const questions: readonly [
     key: 'goal',
     title: 'What do you want most?',
     options: [
-      { value: 'build_muscle', label: 'Build muscle', line: 'More sets of 12' },
-      { value: 'get_stronger', label: 'Get stronger', line: 'Heavier, fewer reps' },
-      { value: 'lose_weight', label: 'Lose weight', line: 'Weights, then a little cardio' },
-      { value: 'stay_healthy', label: 'Stay healthy', line: 'Short and simple' },
+      {
+        value: 'build_muscle',
+        label: 'Build muscle',
+        line: 'Grow bigger',
+        icon: 'dumbbell',
+        tone: 'dusk',
+      },
+      { value: 'get_stronger', label: 'Get stronger', line: 'Lift heavier', icon: 'up' },
+      {
+        value: 'lose_weight',
+        label: 'Lose weight',
+        line: 'Weights and a little cardio',
+        icon: 'down',
+        tone: 'quiet',
+      },
+      {
+        value: 'stay_healthy',
+        label: 'Stay healthy',
+        line: 'Short and easy',
+        icon: 'heart',
+        tone: 'success',
+      },
     ],
   },
   {
@@ -41,18 +67,42 @@ export const questions: readonly [
     key: 'place',
     title: 'Where do you train?',
     options: [
-      { value: 'gym', label: 'In a gym', line: 'Machines and bars' },
-      { value: 'home', label: 'At home with dumbbells' },
-      { value: 'anywhere', label: 'Anywhere, no equipment' },
+      {
+        value: 'gym',
+        label: 'In a gym',
+        line: 'Machines and bars',
+        icon: 'dumbbell',
+        tone: 'dusk',
+      },
+      { value: 'home', label: 'At home', line: 'With dumbbells', icon: 'home' },
+      {
+        value: 'anywhere',
+        label: 'Anywhere',
+        line: 'No equipment',
+        icon: 'leaf',
+        tone: 'success',
+      },
     ],
   },
   {
     key: 'experience',
     title: 'Have you trained before?',
     options: [
-      { value: 'new', label: 'No, I am new', line: 'We start very light' },
-      { value: 'some', label: 'A little, or some time ago', line: 'We start light' },
-      { value: 'regular', label: 'Yes, every week', line: 'We start closer to your level' },
+      {
+        value: 'new',
+        label: 'No, I am new',
+        line: 'We start very light',
+        icon: 'leaf',
+        tone: 'success',
+      },
+      { value: 'some', label: 'A little', line: 'Or some time ago. We start light', icon: 'up' },
+      {
+        value: 'regular',
+        label: 'Yes, every week',
+        line: 'We start near your level',
+        icon: 'bars',
+        tone: 'dusk',
+      },
     ],
   },
 ];
@@ -86,7 +136,7 @@ const sessions: Record<Place, Partial<Record<Code, readonly string[]>>> = {
     full: ['bodyweight_squat', 'push_up', 'floor_back_raise', 'crunch'],
   },
 };
-const trainingDays: Record<Answers['days'], readonly number[]> = {
+export const trainingDays: Record<Answers['days'], readonly number[]> = {
   2: [1, 4],
   3: [1, 3, 5],
   4: [1, 2, 4, 5],
@@ -165,20 +215,39 @@ export function makePlan(answers: Answers, unit: WeightUnit): PlanDraft {
 
 export type CommonPlan = 'push_pull_legs' | 'upper_lower' | 'full_body' | 'empty';
 export const commonPlans: readonly { code: CommonPlan; title: string; line: string }[] = [
-  { code: 'push_pull_legs', title: 'Push, Pull, Legs', line: '3 workouts that take turns' },
-  { code: 'upper_lower', title: 'Upper body and Legs', line: '2 workouts, 4 days a week' },
-  { code: 'full_body', title: 'Full body', line: '1 workout, 3 days a week' },
+  { code: 'push_pull_legs', title: 'Push, Pull, Legs', line: '3 days a week' },
+  { code: 'upper_lower', title: 'Upper body and Legs', line: '4 days a week' },
+  { code: 'full_body', title: 'Full body', line: '3 days a week' },
   { code: 'empty', title: 'Start empty', line: 'Add your own workouts' },
 ];
 
+const shortNames = {
+  push: { name: 'Push', look: 'dusk' },
+  pull: { name: 'Pull', look: 'accent' },
+  legs: { name: 'Legs', look: 'success' },
+  upper: { name: 'Upper', look: 'dusk' },
+  full: { name: 'Full', look: 'accent' },
+} as const;
+const commonCodes: Record<CommonPlan, readonly Code[]> = {
+  push_pull_legs: ['push', 'pull', 'legs'],
+  upper_lower: ['upper', 'legs'],
+  full_body: ['full'],
+  empty: [],
+};
+const commonDays = (code: CommonPlan) => trainingDays[code === 'upper_lower' ? 4 : 3];
+/** The first week of a common plan, as it stands on its card. */
+export const commonWeek = (code: CommonPlan) => {
+  const codes = commonCodes[code];
+  return codes.length
+    ? commonDays(code).map((weekday, index) => ({
+        weekday,
+        ...shortNames[codes[index % codes.length]!],
+      }))
+    : [];
+};
+
 /** For someone who already trains: a common plan to change, or an empty one. */
 export function ownPlan(code: CommonPlan, unit: WeightUnit): PlanDraft {
-  const codes: Record<CommonPlan, Code[]> = {
-    push_pull_legs: ['push', 'pull', 'legs'],
-    upper_lower: ['upper', 'legs'],
-    full_body: ['full'],
-    empty: [],
-  };
   const build = (key: string) => exerciseDraft(findExercise(key)!, { unit });
   return {
     mode: 'new',
@@ -186,9 +255,9 @@ export function ownPlan(code: CommonPlan, unit: WeightUnit): PlanDraft {
     goal: null,
     experience: null,
     unit,
-    weekdays: [...trainingDays[code === 'upper_lower' ? 4 : 3]],
-    sessions: codes[code].length
-      ? codes[code].map((item) => session(item, sessions.gym[item]!, build))
+    weekdays: [...commonDays(code)],
+    sessions: commonCodes[code].length
+      ? commonCodes[code].map((item) => session(item, sessions.gym[item]!, build))
       : [{ key: newKey(), name: 'Workout A', exercises: [] }],
   };
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { DayPressable, DayText, GlassCard, Icon } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { friendlyTime, timeRange } from '@/features/today/presentation';
@@ -7,21 +7,19 @@ import { isoOf, type Gap } from './freeTime';
 import type { PlanListRow } from './planList';
 import { cardHeight, type TimelineEntry } from './timeline';
 
-const period = /\s?[AP]M$/i;
-/** "1:30" for a gap button: the time without AM/PM (the spoken name says it once). */
-export const shortClock = (ms: number, zone: string) =>
-  friendlyTime(isoOf(ms), zone).replace(period, '');
+/** "1:30 to 3:00 PM", and "10:30 AM to 12:00 PM" when the halves of the day differ. */
+export const gapTimes = (gap: Gap, zone: string) =>
+  timeRange(isoOf(gap.startMs), isoOf(gap.endMs), zone).replace('–', ' to ');
 
-export const gapLabel = (gap: Gap, zone: string) =>
-  `Free ${shortClock(gap.startMs, zone)}–${shortClock(gap.endMs, zone)}`;
+export const gapLabel = (gap: Gap, zone: string) => `Free ${gapTimes(gap, zone)}`;
 
 /** "Free from 1:30 to 3:00 PM. Add a task." */
 export const gapSpoken = (gap: Gap, zone: string) =>
-  `Free from ${timeRange(isoOf(gap.startMs), isoOf(gap.endMs), zone).replace('–', ' to ')}. Add a task.`;
+  `Free from ${gapTimes(gap, zone)}. Add a task.`;
 
 /**
  * Plan's timed list: each task has its start time at the left and a card at the right; free
- * stretches between them are dashed "Free 1:30–3:00" buttons. At the largest text sizes the time
+ * stretches between them are dashed "Free 1:30 to 3:00 PM" buttons. At the largest text sizes the time
  * moves above the card.
  */
 export function PlanTimeline({
@@ -34,8 +32,11 @@ export function PlanTimeline({
   entries: readonly TimelineEntry[];
   zone: string;
   highlightKey?: string;
-  /** The task row inside its card (Plan passes its TodayRow). */
-  renderTask: (row: PlanListRow, highlight: boolean) => ReactNode;
+  /**
+   * The task row inside its card (Plan passes its TodayRow). The card itself shows which one is
+   * next, so a long task stays one card.
+   */
+  renderTask: (row: PlanListRow) => ReactNode;
   onGap: (gap: Gap) => void;
 }) {
   const { daylight } = useTheme();
@@ -49,7 +50,7 @@ export function PlanTimeline({
           return (
             <View
               key={`gap-${gap.startMs}`}
-              style={{ flexDirection: 'row', gap: 8, paddingLeft: stacked ? 0 : 68 }}
+              style={{ flexDirection: 'row', gap: 8, paddingLeft: stacked ? 0 : 76 }}
             >
               <DayPressable
                 accessibilityRole="button"
@@ -85,7 +86,9 @@ export function PlanTimeline({
           <DayText
             variant="label"
             color={highlight ? 'accentStrong' : 'textSecondary'}
-            style={{ width: stacked ? undefined : 60, fontSize: 14, lineHeight: 19 }}
+            numberOfLines={1}
+            adjustsFontSizeToFit={!stacked}
+            style={{ width: stacked ? undefined : 68, fontSize: 14, lineHeight: 19 }}
           >
             {friendlyTime(row.item.scheduled_start_at!, row.zone)}
           </DayText>
@@ -93,8 +96,20 @@ export function PlanTimeline({
         const card = (
           <View style={{ flex: stacked ? undefined : 1 }}>
             <GlassCard radius={22} style={{ minHeight: cardHeight(minutes) }}>
-              {renderTask(row, highlight)}
+              {renderTask(row)}
             </GlassCard>
+            {highlight ? (
+              <View
+                pointerEvents="none"
+                testID="timeline-next"
+                style={{
+                  ...StyleSheet.absoluteFill,
+                  borderRadius: 22,
+                  borderWidth: 1.5,
+                  borderColor: daylight.colors.accent,
+                }}
+              />
+            ) : null}
           </View>
         );
         return stacked ? (

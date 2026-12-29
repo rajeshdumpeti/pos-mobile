@@ -7,7 +7,7 @@ import { useSession } from '@/features/auth/session';
 import { Action, Row, RowCard } from '@/features/workout/components/parts';
 import { CHANGE_LATER, Initials, OfflineBanner, Page, useSay } from '../components/Page';
 import { useProfile, useProfileActions } from '../data/useProfile';
-import { NAME_MAX } from '../logic/problem';
+import { NAME_MAX, readProblem } from '../logic/problem';
 import { profileRoutes } from '../routes';
 import { useSaved } from '../components/saved';
 
@@ -30,7 +30,7 @@ export function YouScreen() {
       ) : problem ? (
         <Banner
           variant="error"
-          message={problem.kind === 'off' ? problem.message : 'We couldn’t load this.'}
+          message={readProblem(problem)}
           actionLabel={problem.kind === 'off' ? undefined : 'Try again'}
           onAction={problem.kind === 'off' ? undefined : refresh}
         />
@@ -54,7 +54,13 @@ export function YouScreen() {
           disabled={off}
           onPress={() => router.navigate(profileRoutes.password)}
         />
-        <Row icon="mail" tone="quiet" title="Email" line={profile?.email ?? '–'} last />
+        <Row
+          icon="mail"
+          tone="quiet"
+          title="Email"
+          line={profile?.email ?? (off ? 'Not loaded' : '')}
+          last
+        />
       </RowCard>
       <BottomSheet
         visible={editing}

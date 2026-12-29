@@ -310,11 +310,16 @@ describe('insight card', () => {
     },
     ...over,
   });
+  /** Tasks that leave no long free time. With one, the card says when there is room instead. */
+  const busy = [
+    timed(8, 'Workshop', 15, 'ongoing', { scheduled_end_at: '2026-12-22T20:00:00Z' }),
+    timed(9, 'Travel', 21, 'upcoming', { scheduled_end_at: '2026-12-23T03:00:00Z' }),
+  ];
   const show = (code: PlanDateResource['insight']['code'], itemOver: Partial<PlanDayItem> = {}) => {
     const loaded = { ...item, ...itemOver };
     // A task with no time would turn the card into Plan my day; one more page keeps it the insight card.
     if (loaded.scheduled_start_at === null) mockMore = true;
-    mockData = { ...day('2026-12-22', [loaded]), insight: insight(code) };
+    mockData = { ...day('2026-12-22', [loaded, ...busy]), insight: insight(code) };
     return screen();
   };
 
@@ -341,6 +346,18 @@ describe('insight card', () => {
     expect(view.queryByText('Server recommendation')).toBeNull();
   });
 
+  test('says when there is room, and "Plan something" opens New item at that time', () => {
+    mockData = { ...day('2026-12-22', [item]), insight: insight('current_upcoming_priority') };
+    const view = screen();
+    expect(view.getByText('You’re free from 3:30 to 10:00 PM')).toBeTruthy();
+    expect(view.getByText('Your longest free time today.')).toBeTruthy();
+    expect(view.queryByText('Your next priority, at 3:00 PM.')).toBeNull();
+    fireEvent.press(view.getByRole('button', { name: 'Plan something' }));
+    expect(mockOpen).toHaveBeenCalledWith('plan_item.create', undefined, {
+      startAt: expect.stringContaining('T15:30'),
+    });
+  });
+
   test('"Open task" opens the recommended item', () => {
     const view = show('current_upcoming_priority');
     fireEvent.press(view.getByRole('button', { name: 'Open task' }));
@@ -359,7 +376,7 @@ describe('insight card', () => {
     ['selected_date_empty', 'plan_item.create'],
   ] as const)('%s keeps the server text', (code, action) => {
     mockData = {
-      ...day('2026-12-22', [item]),
+      ...day('2026-12-22', [item, ...busy]),
       insight: insight(code, { action, plan_item_id: null }),
     };
     const view = screen();
@@ -455,14 +472,15 @@ describe('the list card', () => {
     expect(screen().queryByText('Anytime')).toBeNull();
   });
 
-  test('today: the next row is highlighted, with the small line "Until 3:30 PM · Priority" and a NEXT label', () => {
+  test('today: the next row is highlighted, with a star, "Until 3:30 PM" and a NEXT label', () => {
     mockData = day('2026-12-22', todayItems());
     const view = screen();
-    expect(view.getByText('Until 3:30 PM · Priority')).toBeTruthy();
+    expect(view.getByText('Until 3:30 PM')).toBeTruthy();
+    expect(view.getAllByTestId('plan-row-star', { includeHiddenElements: true })).toHaveLength(1);
     expect(view.getByText('NEXT')).toBeTruthy();
-    expect(view.getAllByTestId('plan-row-emphasis', { includeHiddenElements: true })).toHaveLength(
-      1,
-    );
+    // One card with an edge, not a card inside a card.
+    expect(view.getAllByTestId('timeline-next')).toHaveLength(1);
+    expect(view.queryByTestId('plan-row-emphasis', { includeHiddenElements: true })).toBeNull();
   });
 
   test('Now wins the highlight over Next, and a past start time is named', () => {
@@ -473,9 +491,7 @@ describe('the list card', () => {
       timed(4, 'Later still', 21, 'upcoming'),
     ]);
     const view = screen();
-    expect(view.getAllByTestId('plan-row-emphasis', { includeHiddenElements: true })).toHaveLength(
-      1,
-    );
+    expect(view.getAllByTestId('timeline-next')).toHaveLength(1);
     expect(view.getByText('NOW')).toBeTruthy();
     expect(view.getByText(/^Past start time/)).toBeTruthy();
     // NOW is a pill, NEXT a white pill, LATER plain text.
@@ -713,9 +729,9 @@ describe('timeline and free time', () => {
     expect(view.getByText('4:00 PM')).toBeTruthy();
     expect(view.getByText('Until 3:30 PM')).toBeTruthy();
     expect(view.getByText('Until 6:00 PM')).toBeTruthy();
-    expect(view.getByText('Free 10:00–3:00')).toBeTruthy();
-    expect(view.getByText('Free 3:30–4:00')).toBeTruthy();
-    expect(view.getByText('Free 6:00–10:00')).toBeTruthy();
+    expect(view.getByText('Free 10:00 AM to 3:00 PM')).toBeTruthy();
+    expect(view.getByText('Free 3:30 to 4:00 PM')).toBeTruthy();
+    expect(view.getByText('Free 6:00 to 10:00 PM')).toBeTruthy();
   });
 
   test('a gap is spoken "Free from 3:30 to 4:00 PM. Add a task." and opens New item with that start', () => {
@@ -811,8 +827,8 @@ describe('timeline and free time', () => {
       'future',
     );
     const view = screen();
-    expect(view.getByText('Free 8:00–3:00')).toBeTruthy();
-    expect(view.getByText('Free 4:00–10:00')).toBeTruthy();
+    expect(view.getByText('Free 8:00 AM to 3:00 PM')).toBeTruthy();
+    expect(view.getByText('Free 4:00 to 10:00 PM')).toBeTruthy();
   });
 });
 

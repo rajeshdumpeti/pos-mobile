@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { Banner } from '@/design-system/daylight';
+import { Banner, useConfirm } from '@/design-system/daylight';
 import { useTraining } from '../TrainingContext';
 import { countOf } from '../logic/words';
 import { Action } from './parts';
@@ -7,7 +7,8 @@ import { Action } from './parts';
 /** Finished workouts that are only on this phone. Quiet while they just wait for the signal. */
 export function Waiting() {
   const { unsent, sending, send, dropUnsent } = useTraining();
-  if (unsent.length === 0 || sending) return null;
+  const { ask, dialog } = useConfirm();
+  if (unsent.length === 0 || sending) return dialog;
   const refused = unsent.filter((item) => item.refused);
   if (refused.length === 0)
     return (
@@ -29,10 +30,18 @@ export function Waiting() {
           <Action
             kind="danger"
             label={`Delete ${item.body.name} from this phone`}
-            onPress={() => dropUnsent(item.id)}
+            onPress={() =>
+              ask({
+                title: `Delete ${item.body.name}?`,
+                body: 'It is only on this phone, so its numbers are gone for good.',
+                action: 'Delete',
+                run: () => dropUnsent(item.id),
+              })
+            }
           />
         </View>
       ))}
+      {dialog}
     </>
   );
 }

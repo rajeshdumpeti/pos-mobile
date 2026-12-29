@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiError } from '@/api';
 import { TrainingProvider } from '../TrainingProvider';
 import { useTraining } from '../TrainingContext';
-import { LifeWorkoutCard } from '../components/LifeWorkoutCard';
+import { LifeWorkoutTile } from '../components/LifeWorkoutTile';
 import {
   overviewFixture,
   planFixture,
@@ -259,7 +259,7 @@ test('the rest: longer, skipped, over, and the phone rings for it', async () => 
 
 test('swap, skip and remove can all be taken back', async () => {
   await begin();
-  await press('Swap');
+  await press('Swap this exercise');
   await press('Dumbbell press');
   expect(screen.getByText('Exercise 1 of 2, instead of Bench press')).toBeTruthy();
   await press('Undo');
@@ -275,8 +275,17 @@ test('swap, skip and remove can all be taken back', async () => {
   expect(screen.getByText('0 of 2 sets')).toBeTruthy();
   await press('Undo');
   expect(screen.getByText('0 of 3 sets')).toBeTruthy();
+  await press('Add a set');
+  expect(screen.getByText('0 of 4 sets')).toBeTruthy();
+  await press('Remove a set');
+  expect(screen.getByText('0 of 3 sets')).toBeTruthy();
+  await press('Undo');
+  expect(screen.getByText('0 of 4 sets')).toBeTruthy();
   await press('More');
   await press('Delete this workout');
+  await wait(500);
+  expect(training.training).not.toBeNull();
+  await press('Delete');
   await wait(500);
   expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(app)/workout');
   expect(training.training).toBeNull();
@@ -407,6 +416,8 @@ test('a workout the server refuses stays, says why, and can be sent again or del
   await press('Try again');
   expect(mockService.saveWorkout).toHaveBeenCalledTimes(tries + 1);
   await press('Delete Upper body from this phone');
+  expect(training.unsent).toHaveLength(1);
+  await press('Delete');
   expect(training.unsent).toEqual([]);
 });
 
@@ -455,8 +466,8 @@ test('a full phone is said while it can still be helped', async () => {
 
 test('Life shows it, and with the switch off there is nothing at all', async () => {
   const view = await begin();
-  await view.page(<LifeWorkoutCard />);
-  expect(button('Workout, Upper body is going on: 0 of 3 sets done')).toBeTruthy();
+  await view.page(<LifeWorkoutTile />);
+  expect(button('Workout, Upper body is going on. 0 of 3 sets done')).toBeTruthy();
   view.unmount();
   process.env.EXPO_PUBLIC_WORKOUT_ENABLED = 'false';
   await open();

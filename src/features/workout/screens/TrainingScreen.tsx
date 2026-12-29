@@ -11,6 +11,7 @@ import {
   ProgressBar,
   RoundButton,
   daylightHaptics,
+  useConfirm,
 } from '@/design-system/daylight';
 import { useAuthenticationConnectivity } from '@/features/auth/integration/useConnectivity';
 import { useRinging } from '@/features/notification-permission/useRinging';
@@ -30,6 +31,7 @@ import { Action, BottomBar, PageHeader } from '../components/parts';
 import { useAfterSheet } from '../components/useAfterSheet';
 import { useCoachFacts } from '../data/useStart';
 import {
+  MOST_SETS,
   addSet,
   changeRest,
   changeSet,
@@ -70,12 +72,16 @@ function Gym({ training }: { training: Training }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<SheetView>({ kind: 'all' });
   const afterSheet = useAfterSheet();
+  const { ask, dialog } = useConfirm();
 
   const { unit } = training;
   const exercise = training.exercises[training.at];
   const current = exercise ? openSet(exercise) : -1;
   const { done, all, left } = counts(training);
   const next = current >= 0 ? -1 : nextOpen(training);
+  /** The last set that is not done yet. The only set always stays. */
+  const spare =
+    exercise && exercise.sets.length > 1 ? exercise.sets.findLastIndex((one) => !one.done) : -1;
 
   const show = (kind: SheetView) => {
     setView(kind);
@@ -145,12 +151,22 @@ function Gym({ training }: { training: Training }) {
     pause: () => leave(pause),
     finish: end,
     discard: () =>
-      leave(() => {
-        discard();
-        // Workout's own page shows Undo.
-        if (router.canDismiss()) router.dismissTo(workoutRoutes.home);
-        else router.replace(workoutRoutes.home);
-      }),
+      leave(() =>
+        ask({
+          title: `Delete ${training.name}?`,
+          body: done
+            ? `The ${done} ${done === 1 ? 'set' : 'sets'} you did today ${done === 1 ? 'is' : 'are'} not kept.`
+            : 'You have not logged a set yet.',
+          action: 'Delete',
+          run: () => undefined,
+          after: () => {
+            discard();
+            // Workout's own page shows Undo.
+            if (router.canDismiss()) router.dismissTo(workoutRoutes.home);
+            else router.replace(workoutRoutes.home);
+          },
+        }),
+      ),
   };
 
   const set = exercise?.sets[current];
@@ -259,12 +275,26 @@ function Gym({ training }: { training: Training }) {
                 />
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <View style={{ flex: 1 }}>
-                    <Action label="Swap" onPress={() => show({ kind: 'swap' })} />
+                    <Action
+                      icon="minus"
+                      label="Remove set"
+                      spoken="Remove a set"
+                      // Only one that is not done yet. A finished set is removed by tapping it.
+                      disabled={spare < 0}
+                      onPress={() => changeWithUndo('Set removed', (now) => removeSet(now, spare))}
+                    />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Action label="Add a set" onPress={() => change(addSet)} />
+                    <Action
+                      icon="plus"
+                      label="Add set"
+                      spoken="Add a set"
+                      disabled={exercise.sets.length >= MOST_SETS}
+                      onPress={() => changeWithUndo('Set added', addSet)}
+                    />
                   </View>
                 </View>
+                <Action label="Swap this exercise" onPress={() => show({ kind: 'swap' })} />
               </Appear>
             </>
           ) : (
@@ -302,6 +332,7 @@ function Gym({ training }: { training: Training }) {
           <Action kind="primary" label={main.label} spoken={main.spoken} onPress={main.onPress} />
         </BottomBar>
       ) : null}
+      {dialog}
       <BottomSheet
         visible={open}
         glass

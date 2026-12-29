@@ -1,15 +1,19 @@
 import type { PlanContext } from '@/features/plan/calendar';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import {
   Banner,
   Button,
-  DayPressable,
+  CompletionCircle,
   DayText,
+  GlassCard,
   Icon,
+  RoundButton,
   Skeleton,
   SkeletonGroup,
   StateCard,
+  useConfirm,
   daylightHaptics,
   type DaylightIconName,
 } from '@/design-system/daylight';
@@ -20,7 +24,18 @@ import { usePlanMutations } from './usePlanMutations';
 import { usePlanAction } from './usePlanAction';
 import { PlanItemPage, FailureNotice } from './PlanItemPage';
 import { mapPlanningFailure } from './failure';
-import { friendlyDate, friendlyTime, friendlyCompletion, friendlyZone } from './presentation';
+import { friendlyDate, friendlyCompletion, friendlyZone, timeRange } from './presentation';
+import { routes, useSafeNavigation } from '@/navigation';
+import { useFocus } from '@/features/focus/FocusProvider';
+import { isOn } from '@/features/focus/components/FocusRows';
+import { useFocusView } from '@/features/focus/data/useFocusView';
+import { focusRoutes } from '@/features/focus/routes';
+import { Row, RowCard, Tile, type Tone } from '@/features/workout/components/parts';
+import { Touch } from '@/features/workout/components/Touch';
+import { useAfterSheet } from '@/features/workout/components/useAfterSheet';
+import { DoItLaterSheet, MovedToast, type MovedTask } from './DoItLater';
+import { sayAfterwards } from './afterwards';
+import { useBoardActions } from './board/data/useBoardActions';
 import { resolveTimeZone, localDate } from './time';
 import { Settle } from './motion';
 import { useReturnFocus } from './useReturnFocus';
@@ -38,16 +53,31 @@ export function PlanItemDetailScreen({
   context?: PlanContext;
 }) {
   const id = validPlanId(input),
-    query = usePlanItem(id),
+    // While it is being deleted nothing is read again: the page still shows what is going.
+    [deleting, setDeleting] = useState(false),
+    query = usePlanItem(deleting ? undefined : id),
     mutations = usePlanMutations(id),
     open = usePlanAction(context),
     { daylight } = useTheme(),
     connectivity = useAuthenticationConnectivity();
-  const { fontScale } = useWindowDimensions();
-  const item = query.data,
+  const last = useRef(query.data);
+  if (query.data) last.current = query.data;
+  const item = deleting ? last.current : query.data,
     editButton = useRef<View>(null),
     markOrigin = useReturnFocus(),
     [zoneVisible, setZoneVisible] = useState(false);
+  const router = useRouter();
+  const navigation = useSafeNavigation();
+  const { ask, dialog } = useConfirm();
+  const actions = useBoardActions(
+    undefined,
+    resolveTimeZone() ?? 'unresolved',
+    connectivity === 'offline',
+  );
+  const { focus } = useFocus();
+  const { off: focusOff } = useFocusView();
+  const [moving, setMoving] = useState(false);
+  const [moved, setMoved] = useState<MovedTask | null>(null);
   const mounted = useRef(true);
   useEffect(
     () => () => {
@@ -58,13 +88,45 @@ export function PlanItemDetailScreen({
   useEffect(() => {
     if (mutations.failure) AccessibilityInfo.announceForAccessibility(mutations.failure.message);
   }, [mutations.failure]);
+  const leavePage = () => {
+    if (context && !router.canGoBack())
+      router.replace({
+        pathname: routes.app.plan,
+        params: { selectedDate: context.selectedDate },
+      });
+    else navigation.backOrReplace(routes.app.index);
+  };
   const complete = () => {
+    const before = item!;
     daylightHaptics.lightImpact();
-    void mutations.complete(item!.version).then((result) => {
-      if (result && mounted.current) {
-        AccessibilityInfo.announceForAccessibility('Plan item completion confirmed.');
-        daylightHaptics.success();
-      }
+    void mutations.complete(before.version).then((result) => {
+      if (!result || !mounted.current) return;
+      AccessibilityInfo.announceForAccessibility('Plan item completion confirmed.');
+      daylightHaptics.success();
+      sayAfterwards(
+        `${before.title} is done`,
+        () => void actions.reopen(result, before.is_priority),
+      );
+      leavePage();
+    });
+  };
+  const askDelete = () => {
+    const before = item!;
+    ask({
+      title: `Delete “${before.title}”?`,
+      body: 'It will be removed from your plan.',
+      action: 'Delete',
+      run: async () => {
+        setDeleting(true);
+        const result = await actions.remove(before);
+        if (result?.ok) return undefined;
+        setDeleting(false);
+        return result?.message ?? false;
+      },
+      after: () => {
+        sayAfterwards(`${before.title} is deleted`, () => void actions.restore(before));
+        leavePage();
+      },
     });
   };
   const { colors } = daylight;
@@ -76,53 +138,39 @@ export function PlanItemDetailScreen({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   } as const;
-  const row = (label: string, value: string, icon: DaylightIconName) => (
-    <View key={label} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-      <Icon name={icon} size={20} color="textSecondary" />
-      <View style={{ flex: 1, gap: 2 }}>
-        <DayText variant="caption" color="textTertiary">
-          {label}
-        </DayText>
-        <DayText>{value}</DayText>
-      </View>
-    </View>
-  );
+  const afterSheet = useAfterSheet();
+  const isToday = item?.scheduled_for_date === localDate(new Date(), resolveTimeZone() ?? 'UTC');
   const disabled = mutations.reviewRequired || query.isError || connectivity === 'offline';
   return (
     <PlanItemPage
       context={context}
-      title="Item"
+      title="Task"
       busy={mutations.busy}
+      overlay={
+        <>
+          <MovedToast moved={moved} onDone={() => setMoved(null)} />
+          {dialog}
+        </>
+      }
       trailing={
         item && !item.completed_at ? (
-          <DayPressable
-            ref={editButton}
-            accessibilityRole="button"
+          <RoundButton
+            pressableRef={editButton}
+            icon="edit"
             accessibilityLabel="Edit"
-            accessibilityState={{ disabled: mutations.busy || disabled }}
             disabled={mutations.busy || disabled}
             onPress={() => {
               markOrigin(editButton);
               open('plan_item.update', item.id);
             }}
-            style={({ pressed }) => ({
-              minHeight: 44,
-              minWidth: 44,
-              justifyContent: 'center',
-              alignItems: 'flex-end',
-              opacity: pressed ? 0.7 : mutations.busy || disabled ? 0.55 : 1,
-            })}
-          >
-            <DayText variant="label" color="accentStrong">
-              Edit
-            </DayText>
-          </DayPressable>
+          />
         ) : undefined
       }
       footer={
         item && !item.completed_at ? (
           <Button
-            label="Mark as done"
+            label="Done"
+            accessibilityLabel="Mark as done"
             leadingIcon="check"
             loading={mutations.busy}
             disabled={disabled}
@@ -138,7 +186,7 @@ export function PlanItemDetailScreen({
           body="Open a supported plan item from Today."
         />
       )}
-      {id && query.isPending && (
+      {id && query.isPending && !deleting && (
         <SkeletonGroup accessibilityLabel="Loading plan item" style={{ gap: 12 }}>
           <Skeleton height={28} width="70%" radius="chip" />
           <Skeleton height={120} radius="card" />
@@ -157,26 +205,110 @@ export function PlanItemDetailScreen({
       )}
       {item && (
         <>
-          <View style={{ gap: 14 }}>
-            <DayText variant={fontScale > 1.4 ? 'title' : 'heading'} accessibilityRole="header">
+          <GlassCard
+            radius={26}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              paddingVertical: 14,
+              paddingLeft: 8,
+              paddingRight: 18,
+            }}
+          >
+            <CompletionCircle
+              done={Boolean(item.completed_at)}
+              priority={item.is_priority}
+              pending={mutations.busy}
+              onToggle={item.completed_at || disabled ? undefined : complete}
+              accessibilityLabel={
+                item.completed_at ? `${item.title}, completed` : `Complete ${item.title}`
+              }
+            />
+            <DayText
+              variant="title"
+              accessibilityRole="header"
+              style={{ flex: 1, fontSize: 23, lineHeight: 29 }}
+            >
               {item.title}
             </DayText>
-            {item.is_priority && !item.completed_at ? (
-              <DayText variant="label" color="accentStrong">
-                Priority
-              </DayText>
+          </GlassCard>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {!item.completed_at && isToday && !focusOff && !isOn(focus) ? (
+              <Quick
+                icon="target"
+                label="Focus"
+                spoken={`Focus on ${item.title}`}
+                onPress={() =>
+                  router.navigate({ pathname: focusRoutes.timer, params: { item: item.id } })
+                }
+              />
             ) : null}
+            {!item.completed_at ? (
+              <Quick
+                icon="move"
+                tone="dusk"
+                label="Move"
+                spoken={`Move ${item.title}`}
+                disabled={mutations.busy || disabled}
+                onPress={() => setMoving(true)}
+              />
+            ) : null}
+            <Quick
+              icon="trash"
+              tone="danger"
+              label="Delete"
+              spoken={`Delete ${item.title}`}
+              disabled={mutations.busy || disabled}
+              onPress={askDelete}
+            />
           </View>
-          <View style={card}>
-            {row('Date', friendlyDate(item.scheduled_for_date, item.timezone), 'cal')}
-            <View style={{ height: 1, backgroundColor: colors.border }} />
-            {row(
-              'Time',
-              item.scheduled_start_at
-                ? `${friendlyTime(item.scheduled_start_at, item.timezone)}${item.scheduled_end_at ? ` – ${friendlyTime(item.scheduled_end_at, item.timezone)}` : ''}`
-                : 'No time scheduled',
-              'clock',
+          <RowCard>
+            <Row
+              icon="cal"
+              tone="quiet"
+              title={friendlyDate(item.scheduled_for_date, item.timezone)}
+              line="Date"
+            />
+            <Row
+              icon="clock"
+              tone="quiet"
+              title={
+                item.scheduled_start_at
+                  ? timeRange(item.scheduled_start_at, item.scheduled_end_at, item.timezone)
+                  : 'No time scheduled'
+              }
+              line="Time"
+              last={Boolean(item.completed_at)}
+            />
+            {item.completed_at ? null : (
+              <Row
+                icon="star"
+                tone={item.is_priority ? 'accent' : 'quiet'}
+                title="Priority"
+                line={item.is_priority ? 'It has a star' : 'Tap to give it a star'}
+                role="checkbox"
+                selected={item.is_priority}
+                disabled={mutations.busy || disabled}
+                trailing={
+                  <Icon
+                    name="star"
+                    size={22}
+                    color={item.is_priority ? 'accent' : 'textTertiary'}
+                    filled={item.is_priority}
+                  />
+                }
+                last
+                onPress={() =>
+                  void mutations.update({
+                    expected_version: item.version,
+                    is_priority: !item.is_priority,
+                  })
+                }
+              />
             )}
+          </RowCard>
+          <View>
             {item.scheduled_end_at &&
               item.scheduled_start_at &&
               localDate(new Date(item.scheduled_end_at), item.timezone) !==
@@ -226,6 +358,14 @@ export function PlanItemDetailScreen({
               </View>
             </Settle>
           )}
+          <DoItLaterSheet
+            id={item.id}
+            title={item.title}
+            visible={moving}
+            onClose={() => setMoving(false)}
+            onMoved={setMoved}
+            onEdit={() => afterSheet(() => open('plan_item.update', item.id))}
+          />
           <FailureNotice failure={mutations.failure} />
           {mutations.reviewRequired && (
             <View style={card}>
@@ -253,5 +393,49 @@ export function PlanItemDetailScreen({
         </>
       )}
     </PlanItemPage>
+  );
+}
+
+/** One of the things you can do with a task: a picture and a word. */
+function Quick({
+  icon,
+  tone,
+  label,
+  spoken,
+  disabled = false,
+  onPress,
+}: {
+  icon: DaylightIconName;
+  tone?: Tone;
+  label: string;
+  spoken: string;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <View style={{ flex: 1 }}>
+      <GlassCard radius={22}>
+        <Touch
+          accessibilityRole="button"
+          accessibilityLabel={spoken}
+          disabled={disabled}
+          onPress={onPress}
+          radius={22}
+          style={{
+            minHeight: 98,
+            padding: 10,
+            gap: 8,
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: disabled ? 0.55 : 1,
+          }}
+        >
+          <Tile icon={icon} tone={tone} />
+          <DayText variant="label" style={{ textAlign: 'center' }}>
+            {label}
+          </DayText>
+        </Touch>
+      </GlassCard>
+    </View>
   );
 }

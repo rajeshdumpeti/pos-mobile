@@ -33,8 +33,8 @@ import { mapPlanningFailure, type PlanningFailure } from '@/features/today/failu
 import { dateTitle, localeFirstDay, shiftDate, validCalendarDate, weekOf } from './calendar';
 import { buildPlanList, planSummaryLine, type PlanListRow } from './planList';
 import { usePlanDate } from './usePlanDate';
-import { freeGaps, type Gap } from './freeTime';
-import { PlanTimeline } from './PlanTimeline';
+import { freeGaps, longestGap, type Gap } from './freeTime';
+import { PlanTimeline, gapTimes } from './PlanTimeline';
 import { PlanMyDayCard, PlanMyDaySheet } from './PlanMyDay';
 import { suggestTimes } from './daySuggestions';
 import { buildTimeline } from './timeline';
@@ -197,7 +197,8 @@ export function PlanScreen() {
       item={entry.item}
       label={entry.label}
       priority={entry.priority}
-      highlight={entry.key === list?.highlightKey}
+      // In the timeline the card around the row says it.
+      highlight={anytime && entry.key === list?.highlightKey}
       statusText={entry.statusText}
       zoneNote={entry.zoneNote}
       showAnytime={!anytime}
@@ -209,6 +210,8 @@ export function PlanScreen() {
       divider={false}
     />
   );
+  // The list already says what comes next, so the card says what the list can't: when there is room.
+  const free = empty ? undefined : longestGap(gaps);
   const timeline = list ? buildTimeline(list.timed, gaps) : [];
   const addAtGap = (gap: Gap) => {
     mark(dateButton);
@@ -381,6 +384,15 @@ export function PlanScreen() {
               count={untimed.length}
               fits={fit.suggestions.length}
               onPress={() => setPlanMyDayOpen(true)}
+            />
+          ) : free ? (
+            <CoachCard
+              glass
+              label="Your day"
+              headline={`You’re free from ${gapTimes(free, timezone!)}`}
+              reason={`Your longest free time ${awayFromToday ? 'on this day' : 'today'}.`}
+              actionLabel="Plan something"
+              onAction={() => addAtGap(free)}
             />
           ) : (
             <CoachCard

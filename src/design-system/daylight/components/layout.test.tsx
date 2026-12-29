@@ -367,7 +367,7 @@ describe.each(daylightModes)('SunArcMark, %s', (mode) => {
 describe.each(daylightModes)('StateCard, %s', (mode) => {
   const { colors } = tokensFor(mode);
 
-  test('an error is an alert with a danger tile, a refresh icon, copy, one ink action and the support line', () => {
+  test('an error is an alert with a danger tile, a refresh icon, copy, one main action and the support line', () => {
     const onAction = jest.fn();
     const view = renderDaylight(
       <StateCard
@@ -392,7 +392,7 @@ describe.each(daylightModes)('StateCard, %s', (mode) => {
     );
     expect(tiles).toHaveLength(1);
     const action = view.getByRole('button', { name: 'Retry Today' });
-    expect(style(action).backgroundColor).toBe(colors.ink);
+    expect(style(action).backgroundColor).toBe(colors.accent);
     fireEvent.press(action);
     expect(onAction).toHaveBeenCalledTimes(1);
   });

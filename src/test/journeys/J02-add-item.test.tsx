@@ -65,7 +65,7 @@ test('J2: add an item with a title, a start time and priority from Today', async
   expect(created[0]!.headers['idempotency-key']).toBeTruthy();
 
   // Back on Today the new item is listed.
-  fireEvent.press(screen.getByRole('button', { name: 'Back from Item' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Back from Task' }));
   // The form was opened from Quick Log, so Back lands there; close it to see Today.
   fireEvent.press(await screen.findByRole('button', { name: 'Back from Quick Log' }));
   await waitFor(() =>

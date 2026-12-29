@@ -7,7 +7,12 @@ import {
   toNativeTrigger,
   type LocalNative,
 } from './localAdapter';
-import { clearForegroundHandler, installForegroundBannerHandler } from './foregroundHandler';
+import {
+  clearForegroundHandler,
+  foregroundBannerHandler,
+  installForegroundBannerHandler,
+  setForegroundRule,
+} from './foregroundHandler';
 
 const instant = '2026-06-02T09:00:00.000Z';
 const data = {
@@ -128,6 +133,24 @@ describe('foreground handler', () => {
       true,
     );
     expect(set).toHaveBeenLastCalledWith(null);
+  });
+
+  it('lets one kind be heard, and shows no banner where its page is open', async () => {
+    const firing = (typeId: string) => ({ request: { content: { data: { typeId } } } });
+    setForegroundRule('focus.timer', () => ({ banner: false, sound: true }));
+    expect(await foregroundBannerHandler.handleNotification(firing('focus.timer'))).toMatchObject({
+      shouldShowBanner: false,
+      shouldPlaySound: true,
+    });
+    expect(await foregroundBannerHandler.handleNotification(firing('water.nudge'))).toMatchObject({
+      shouldShowBanner: true,
+      shouldPlaySound: false,
+    });
+    setForegroundRule('focus.timer', undefined);
+    expect(await foregroundBannerHandler.handleNotification(firing('focus.timer'))).toMatchObject({
+      shouldShowBanner: true,
+      shouldPlaySound: false,
+    });
   });
 
   it('fails safely', async () => {

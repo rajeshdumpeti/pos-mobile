@@ -510,11 +510,10 @@ describe('rows', () => {
     const view = render(wrap());
     expect(view.queryByTestId('plan-row-emphasis', { includeHiddenElements: true })).toBeNull();
   });
-  test('a priority is in the small line ("Anytime · Priority") and spoken as Priority', () => {
+  test('a priority has a star and is spoken as Priority', () => {
     mockData = restDay({ priorities: [3], remaining: 1 });
     const view = render(wrap());
-    expect(view.getByText('Anytime · Priority')).toBeTruthy();
-    expect(view.queryByTestId('plan-row-star', { includeHiddenElements: true })).toBeNull();
+    expect(view.getAllByTestId('plan-row-star', { includeHiddenElements: true })).toHaveLength(1);
     expect(view.getByRole('button', { name: 'View Task 3, Priority' })).toBeTruthy();
   });
   test('an end on another day names the day', () => {
@@ -735,11 +734,12 @@ describe('the list card', () => {
       1,
     );
   });
-  test('the small line holds the time and Priority; rows are spoken with their label and Priority', () => {
+  test('the small line holds the time, a priority has a star; rows are spoken with their label and Priority', () => {
     mockData = restDay({ upNext: [1, 2], labels: ['NOW', 'NEXT'], priorities: [2], remaining: 2 });
     const view = render(wrap());
     expect(view.getByText('6:00–7:30 PM')).toBeTruthy();
-    expect(view.getByText('6:00 PM · Priority')).toBeTruthy();
+    expect(view.getByText('6:00 PM')).toBeTruthy();
+    expect(view.getAllByTestId('plan-row-star', { includeHiddenElements: true })).toHaveLength(1);
     expect(view.getByRole('button', { name: 'View Task 2, NEXT, Priority' })).toBeTruthy();
   });
 });

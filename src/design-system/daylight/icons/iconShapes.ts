@@ -17,6 +17,14 @@ export const iconShapes = {
   more: [c(5.5, 12, 0.8), c(12, 12, 0.8), c(18.5, 12, 0.8)],
   mic: [r(9, 3, 6, 11, 3), p('M5 11a7 7 0 0 0 14 0M12 18v3')],
   plus: [p('M12 5v14M5 12h14')],
+  minus: [p('M5 12h14')],
+  home: [p('M4 11l8-7 8 7v9h-5.5v-5.5h-5V20H4z')],
+  /** Move a task to another time. */
+  move: [p('M4 12h15M13 6l6 6-6 6')],
+  /** Answers in "Make me a plan". */
+  up: [p('M4 17l5.5-5.5 3.5 3.5L20 8M20 13V8h-5')],
+  down: [p('M4 7l5.5 5.5 3.5-3.5L20 16M20 11v5h-5')],
+  leaf: [p('M5 19c0-9 5-14 15-14 0 10-5 15-13 14M5 21c1-5 4-8 8-10')],
   sun: [
     c(12, 12, 4),
     p('M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5'),
@@ -76,6 +84,13 @@ export const iconShapes = {
   ],
   /** Profile: app settings, this phone, and deleting. */
   sliders: [p('M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4')],
+  /** Focus: reading, and going deep. */
+  book: [
+    p(
+      'M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13',
+    ),
+  ],
+  layers: [p('M12 3.5l8.5 4.5-8.5 4.5L3.5 8zM3.5 12l8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5')],
   phone: [r(7, 3, 10, 18, 2.5), p('M11 18h2')],
   trash: [p('M4.5 7h15M9 7V4h6v3M6.5 7l1 13.5h9l1-13.5M10 11v5.5M14 11v5.5')],
 } as const satisfies Record<string, readonly IconShape[]>;

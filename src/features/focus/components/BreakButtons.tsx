@@ -6,14 +6,14 @@ import { useWaterPreferences } from '@/features/water/data/preferences';
 import { useWaterDay } from '@/features/water/data/useWater';
 import { GLASS_COUNT, GLASS_NUMBERS } from '@/features/water/types';
 import { usePlanning } from '@/features/today/PlanningProvider';
-import { SkyButton } from './controls';
+import { StageButton } from './stage';
 
 /** One tap in the break logs a glass in Water. Not there while Water is off, hidden or complete. */
-export function WaterButton({ onDrink }: { onDrink: () => void }) {
-  return isWaterBuildEnabled() ? <Drink onDrink={onDrink} /> : null;
+export function WaterButton() {
+  return isWaterBuildEnabled() ? <Drink /> : null;
 }
 const SAY_MS = 1_800;
-function Drink({ onDrink }: { onDrink: () => void }) {
+function Drink() {
   const { account } = usePlanning();
   const { ready, hidden } = useWaterPreferences(account);
   const { glasses, count, toggle, problem } = useWaterDay();
@@ -31,10 +31,9 @@ function Drink({ onDrink }: { onDrink: () => void }) {
     setSaid(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setSaid(false), SAY_MS);
-    onDrink();
   };
   return (
-    <SkyButton
+    <StageButton
       label={
         problem
           ? 'Not saved. Try again'

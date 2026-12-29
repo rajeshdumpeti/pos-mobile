@@ -7,6 +7,8 @@ import {
   NOW_ROUND_MINUTES,
   dayWindow,
   freeGaps,
+  longestGap,
+  type Gap,
   type TimedLike,
 } from './freeTime';
 
@@ -179,5 +181,19 @@ describe('free time rules', () => {
     expect(
       clocks(run(date, [], 'future', new Date('2026-12-20T12:00:00Z'), kolkata), kolkata),
     ).toEqual([['08:00', '22:00']]);
+  });
+});
+
+describe('longestGap', () => {
+  const gap = (from: number, minutes: number) => ({
+    start: '',
+    startMs: from,
+    endMs: from + minutes * 60_000,
+  });
+  test('takes the longest, the first of equal ones, and nothing under an hour', () => {
+    const [short, long, same] = [gap(0, 45), gap(1, 120), gap(2, 120)] as unknown as Gap[];
+    expect(longestGap([short!, long!, same!])).toBe(long);
+    expect(longestGap([short!])).toBeUndefined();
+    expect(longestGap([])).toBeUndefined();
   });
 });

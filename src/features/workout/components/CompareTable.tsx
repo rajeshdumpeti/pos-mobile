@@ -2,7 +2,7 @@ import { View, useWindowDimensions } from 'react-native';
 import { DayText, GlassCard } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { amountLabel, loadLabel } from '../logic/units';
-import { countOf, setsLine } from '../logic/words';
+import { countOf, didWords } from '../logic/words';
 import type { WeightUnit, WorkoutEntry } from '../types';
 import { WIDEST_TABLE_TEXT } from './SetTable';
 
@@ -49,7 +49,9 @@ export function CompareTable({
       ) : null}
       {entries.map((entry, index) => {
         const plan = planned(entry, unit);
-        const did = entry.is_skipped ? 'Skipped' : setsLine(entry.sets, entry.measure, unit);
+        const { did, extra } = entry.is_skipped
+          ? { did: 'Skipped', extra: undefined }
+          : didWords(entry, unit);
         const instead =
           entry.replaces_exercise_name && `instead of ${entry.replaces_exercise_name}`;
         return (
@@ -63,7 +65,8 @@ export function CompareTable({
                 entry.planned_set_count
                   ? `Plan: ${countOf(entry.planned_set_count, 'set')}, ${plan.replace('\n', ', ')}`
                   : 'Not in the plan',
-                `You did: ${did}`,
+                `You did: ${did.replace('\n', ', ')}`,
+                extra,
               ]
                 .filter(Boolean)
                 .join('. ')}
@@ -88,9 +91,16 @@ export function CompareTable({
               >
                 {wide ? plan : `Plan: ${plan.replace('\n', ', ')}`}
               </DayText>
-              <DayText variant="label" style={wide ? { flex: 1 } : undefined}>
-                {wide ? did : `You did: ${did}`}
-              </DayText>
+              <View style={wide ? { flex: 1 } : undefined}>
+                <DayText variant="label">
+                  {wide ? did : `You did: ${did.replace('\n', ', ')}`}
+                </DayText>
+                {extra ? (
+                  <DayText variant="support" color="success">
+                    {extra}
+                  </DayText>
+                ) : null}
+              </View>
             </View>
           </View>
         );

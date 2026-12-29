@@ -14,7 +14,7 @@ export const isOn = (focus: Focus | null): focus is Focus =>
   Boolean(focus && (focus.phase !== 'end' || focus.done.some((one) => !one.saved)));
 
 /** The line changes once a minute, exactly when a minute is over. */
-const useLine = (focus: Focus | null) => {
+export const useFocusLine = (focus: Focus | null) => {
   const now = useClock(isOn(focus), nextChange(focus) ?? 0, 60_000);
   return isOn(focus) ? focusLine(focus, now) : undefined;
 };
@@ -22,10 +22,10 @@ const useLine = (focus: Focus | null) => {
 /** The running timer on Today. Nothing while no timer is on. */
 export function FocusNowRow() {
   const router = useRouter();
-  const line = useLine(useFocus().focus);
+  const line = useFocusLine(useFocus().focus);
   return line ? (
     <PartRow
-      icon="sun"
+      icon="target"
       title="Focus"
       line={line}
       onPress={() => router.navigate(focusRoutes.timer)}
@@ -38,19 +38,19 @@ export function FocusNowRow() {
   ) : null;
 }
 
-/** Focus in Life and in Quick Log: one row that opens the timer. */
+/** Focus in Quick Log: one row that opens the timer. */
 export function FocusCard() {
   return isFocusBuildEnabled() ? <Card /> : null;
 }
 function Card() {
   const router = useRouter();
-  const line = useLine(useFocus().focus);
+  const line = useFocusLine(useFocus().focus);
   const { off, minutesToday } = useFocusView();
   if (off) return null;
   return (
     <RowCard>
       <Row
-        icon="sun"
+        icon="target"
         title="Focus"
         line={line ?? (minutesToday ? `${minutesToday} min today` : 'One thing, a quiet timer')}
         last

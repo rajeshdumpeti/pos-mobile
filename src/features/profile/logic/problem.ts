@@ -15,6 +15,12 @@ const words: Record<Exclude<Problem['kind'], 'password' | 'wait'>, string> = {
 };
 const DEFAULT_WAIT = 60;
 
+/** A page that could not be read. Nothing was changed, so it does not talk about changes. */
+export const readProblem = (problem: Problem) =>
+  problem.kind === 'off'
+    ? 'Your account can’t be shown right now. Everything in it is safe.'
+    : 'We couldn’t load your account. Everything in it is safe.';
+
 /** What went wrong, in plain words. It never repeats what was typed. */
 export function problemOf(error: unknown, now = Date.now()): Problem {
   const of = (kind: keyof typeof words): Problem => ({ kind, message: words[kind] });
@@ -39,7 +45,8 @@ export function problemOf(error: unknown, now = Date.now()): Problem {
     };
   }
   if (code === 'password_rejected') return of('same');
-  if (code === 'profile_not_enabled') return of('off');
+  // An older server does not know the page yet. Trying again can't help there either.
+  if (code === 'profile_not_enabled' || code === 'route_not_found') return of('off');
   return of('other');
 }
 

@@ -64,14 +64,14 @@ export function buildSchedule(facts: Facts, today: string, zone: string): Schedu
     return weekdaysOn(date) ? 'rest' : 'before';
   };
 
-  const doneToday = workoutsOn(today).some((workout) => workout.takes_plan_turn);
-  const next = plan ? nextIndex(plan, facts) : 0;
+  const doneToday = workoutsOn(today).some(isFromPlan);
+  const coming = plan ? comingSessions(plan, facts) : () => 0;
   const isOpen = (date: string) => isTrainingDay(date) && !(date === today && doneToday);
   const sessionOn = (date: string) => {
     if (!plan || date < today || !isOpen(date)) return undefined;
-    let turn = next;
-    for (let day = today; day < date; day = addDays(day, 1)) if (isOpen(day)) turn += 1;
-    return plan.sessions[turn % plan.sessions.length];
+    let place = 0;
+    for (let day = today; day < date; day = addDays(day, 1)) if (isOpen(day)) place += 1;
+    return plan.sessions[coming(place)];
   };
   return {
     today,
@@ -81,7 +81,7 @@ export function buildSchedule(facts: Facts, today: string, zone: string): Schedu
     choiceOn: (date) => choices.get(date),
     stateOf,
     sessionOn,
-    turn: plan?.sessions[next % plan.sessions.length],
+    turn: plan?.sessions[coming(0)],
     nextTrainingDay: (after) => {
       for (let step = 1; step <= LOOK_AHEAD_DAYS; step += 1) {
         const day = addDays(after, step);
@@ -92,22 +92,52 @@ export function buildSchedule(facts: Facts, today: string, zone: string): Schedu
   };
 }
 
-/** The position of the session whose turn it is. */
-function nextIndex(plan: WorkoutPlan, facts: Facts): number {
-  const turns = [
+/**
+ * Any workout of the plan finishes the day, also when it was not the one whose turn it was. One
+ * with free exercises does not: the planned one is still open.
+ */
+export const isFromPlan = (workout: Pick<Workout, 'takes_plan_turn' | 'plan_session_id'>) =>
+  workout.takes_plan_turn || workout.plan_session_id !== null;
+
+/**
+ * Which session comes first, second and so on from now. A session that was done before its turn is
+ * left out once: after Pull on a Push day comes Push, and then Legs, not Pull again.
+ */
+function comingSessions(plan: WorkoutPlan, facts: Facts): (place: number) => number {
+  const count = plan.sessions.length;
+  const indexOf = (id: string | null) => plan.sessions.findIndex((session) => session.id === id);
+  const events = [
     ...facts.recent_workouts
-      .filter((workout) => workout.takes_plan_turn)
-      .map((workout) => ({ at: workout.finished_at, ...workout })),
+      .filter(isFromPlan)
+      .map((workout) => ({ at: workout.finished_at, turn: workout.takes_plan_turn, ...workout })),
     ...facts.day_choices
       .filter((choice) => choice.choice === 'skipped')
-      .map((choice) => ({ at: choice.decided_at, ...choice })),
-  ].filter((turn) => Date.parse(turn.at) >= Date.parse(plan.rotation_from));
-  const last = turns.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
-  if (!last) return 0;
-  const position = plan.sessions.findIndex((session) => session.id === last.plan_session_id);
-  if (position >= 0) return (position + 1) % plan.sessions.length;
-  // That session was removed from the plan, so the one that took its place is next.
-  return (last.plan_session_position ?? 0) % plan.sessions.length;
+      .map((choice) => ({ at: choice.decided_at, turn: true, ...choice })),
+  ]
+    .filter((event) => Date.parse(event.at) >= Date.parse(plan.rotation_from))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  let index = 0;
+  const early = new Set<number>();
+  /** Goes past the sessions that were done early, each of them once. */
+  const settle = (from: number, done: Set<number>) => {
+    let at = from % count;
+    while (done.delete(at)) at = (at + 1) % count;
+    return at;
+  };
+  for (const event of events) {
+    const position = indexOf(event.plan_session_id ?? null);
+    if (event.turn || position === index) {
+      early.delete(position);
+      // A session that was removed from the plan: the one that took its place is next.
+      index = settle(position >= 0 ? position + 1 : (event.plan_session_position ?? 0), early);
+    } else if (position >= 0) early.add(position);
+  }
+  return (place) => {
+    const left = new Set(early);
+    let at = settle(index, left);
+    for (let step = 0; step < place; step += 1) at = settle(at + 1, left);
+    return at;
+  };
 }
 
 export type Week = {

@@ -1,11 +1,13 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import {
   BottomSheet,
   CoachCard,
   DayScreen,
   DayText,
+  GlassCard,
+  Icon,
   RoundButton,
   SegmentedControl,
   Skeleton,
@@ -26,12 +28,14 @@ import type { DayUndo } from '../data/useDayChoices';
 import { TrainingToast } from '../components/TrainingToast';
 import { Waiting } from '../components/Waiting';
 import { WeekCard } from '../components/WeekCard';
-import { FailureBanner, PageHeader, Row, RowCard } from '../components/parts';
+import { FailureBanner, PageHeader, Row, RowCard, Tile } from '../components/parts';
+import { Touch } from '../components/Touch';
+import { WeekStrip, type StripDay } from '../components/WeekStrip';
 import { useStart } from '../data/useStart';
 import { useFirstUnit, usePlanActions, useWorkout } from '../data/useWorkout';
 import { addDays, longDate } from '../logic/dates';
 import { draftFromPlan } from '../logic/draft';
-import { commonPlans, ownPlan } from '../logic/planMaker';
+import { commonPlans, commonWeek, ownPlan } from '../logic/planMaker';
 import { weekOf, type Schedule } from '../logic/schedule';
 import { goingLine } from '../logic/words';
 import { workoutRoutes } from '../routes';
@@ -168,16 +172,12 @@ function Start({ hasHistory }: { hasHistory: boolean }) {
           label="Coach"
           headline="Let’s set up your training"
           reason="You bring the effort. I remember everything and tell you the next step."
+          actionLabel="Make me a plan"
+          onAction={() => router.navigate(workoutRoutes.questions)}
         />
       </Appear>
       <Appear order={1}>
         <RowCard>
-          <Row
-            icon="sun"
-            title="Make me a plan"
-            line="Four short questions, one minute"
-            onPress={() => router.navigate(workoutRoutes.questions)}
-          />
           <Row
             icon="edit"
             tone="success"
@@ -215,26 +215,67 @@ function Start({ hasHistory }: { hasHistory: boolean }) {
         <DayText variant="cardTitle" accessibilityRole="header">
           Your own plan
         </DayText>
-        <DayText color="textSecondary">
-          Start from a common one and change it, or start empty.
-        </DayText>
-        <RowCard>
-          {commonPlans.map((plan, index) => (
-            <Row
+        <DayText color="textSecondary">Pick one. You can change everything.</DayText>
+        {commonPlans.map((plan) => {
+          const week = commonWeek(plan.code);
+          return (
+            <CommonPlanCard
               key={plan.code}
               title={plan.title}
               line={plan.line}
-              last={index === commonPlans.length - 1}
+              week={week}
               onPress={() => {
                 begin(ownPlan(plan.code, unit));
                 setChoosing(false);
                 router.navigate(workoutRoutes.plan);
               }}
             />
-          ))}
-        </RowCard>
+          );
+        })}
       </BottomSheet>
     </>
+  );
+}
+
+/** One way to start: its name, how often, and what its week looks like. */
+function CommonPlanCard({
+  title,
+  line,
+  week,
+  onPress,
+}: {
+  title: string;
+  line: string;
+  week: readonly StripDay[];
+  onPress: () => void;
+}) {
+  return (
+    <GlassCard radius={22}>
+      <Touch
+        accessibilityRole="button"
+        accessibilityLabel={`${title}, ${line}`}
+        onPress={onPress}
+        radius={22}
+        style={{ padding: 14, gap: 12 }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Tile
+            icon={week.length ? 'dumbbell' : 'plus'}
+            tone={week.length ? week[0]!.look : 'quiet'}
+          />
+          <View style={{ flex: 1, gap: 2 }}>
+            <DayText variant="label" style={{ fontSize: 16, lineHeight: 21 }}>
+              {title}
+            </DayText>
+            <DayText variant="support" color="textSecondary">
+              {line}
+            </DayText>
+          </View>
+          <Icon name="chev" size={16} strokeWidth={2.2} color="textSecondary" />
+        </View>
+        {week.length ? <WeekStrip days={week} /> : null}
+      </Touch>
+    </GlassCard>
   );
 }
 

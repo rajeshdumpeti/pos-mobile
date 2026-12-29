@@ -1,6 +1,6 @@
 import type { DayChange, WorkoutOverview } from '../types';
 import { addDays, dayName, isoWeekday, weekdayName } from './dates';
-import type { Schedule } from './schedule';
+import { isFromPlan, type Schedule } from './schedule';
 
 /** "Friday didn't happen" is asked for less than a week. Missed days never pile up. */
 const ASK_DAYS = 6;
@@ -16,7 +16,7 @@ export function missedDay(schedule: Schedule): string | undefined {
   for (let back = 1; back <= ASK_DAYS; back += 1) {
     const date = addDays(today, -back);
     // The plan went on since then, or the person already decided something.
-    if (schedule.workoutsOn(date).some((workout) => workout.takes_plan_turn)) return undefined;
+    if (schedule.workoutsOn(date).some(isFromPlan)) return undefined;
     const choice = schedule.choiceOn(date)?.choice;
     if (choice && choice !== 'added') return undefined;
     if (schedule.stateOf(date) === 'missed') return date;

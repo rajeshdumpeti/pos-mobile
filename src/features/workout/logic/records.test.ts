@@ -2,7 +2,7 @@ import { entryFixture, overviewFixture, planFixture, uuid, workoutFixture } from
 import { nextStep, pastTimes } from './coach';
 import { bestSet, canCorrect, doneCount, knownAs, withSet } from './records';
 import { asBody, withUnsent } from './training';
-import { setsLine } from './words';
+import { didWords, setsLine } from './words';
 
 const set = (amount: number | null, load_grams: number | null = null, distance = null) => ({
   amount,
@@ -18,6 +18,17 @@ test('sets read as they were done, also with different weights', () => {
   expect(setsLine([set(30), set(null)], 'seconds', 'kg')).toBe('30 sec');
   expect(setsLine([{ ...set(20), distance_meters: 6200 }], 'minutes', 'kg')).toBe('20 min, 6.2 km');
   expect(setsLine([set(null)], 'reps', 'kg')).toBe('Not done');
+});
+
+test('equal sets are counted next to the plan, and extra ones are named', () => {
+  const ten = Array.from({ length: 7 }, () => 10);
+  expect(didWords(entryFixture(ten, 40_000, { planned_set_count: 4 }), 'kg')).toEqual({
+    did: '7 × 10 reps\n40 kg',
+    extra: '3 extra',
+  });
+  expect(didWords(entryFixture([12, 12, 9]), 'kg')).toEqual({ did: '40 kg × 12, 12, 9' });
+  expect(didWords(entryFixture([12, null, null]), 'kg')).toEqual({ did: '40 kg × 12' });
+  expect(didWords(entryFixture([null, null, null]), 'kg')).toEqual({ did: 'Not done' });
 });
 
 test('the best set is the heaviest, then the one with more reps, and needs two times', () => {

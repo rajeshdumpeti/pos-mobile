@@ -9,6 +9,7 @@ import {
   DayScreen,
   DayText,
   SegmentedControl,
+  useConfirm,
 } from '@/design-system/daylight';
 import { resolveTimeZone } from '@/features/today/time';
 import { routes, useSafeNavigation } from '@/navigation';
@@ -58,9 +59,10 @@ function Plan({ draft }: { draft: PlanDraft }) {
   const { overview } = useWorkout();
   const { changed, begin, update } = usePlanDraft();
   const { run, failure, clearFailure } = usePlanActions();
-  const [working, setWorking] = useState<'save' | 'delete'>();
+  const [working, setWorking] = useState<'save'>();
   const [tried, setTried] = useState(false);
-  const [sheet, setSheet] = useState<'leave' | 'delete'>();
+  const { ask, dialog } = useConfirm();
+  const [sheet, setSheet] = useState<'leave'>();
   /** Why this screen may close: it was saved or deleted, or the changes were given up. */
   const [leave, setLeave] = useState<'finished' | 'given-up'>();
   const leaving = useRef<Parameters<typeof native.dispatch>[0] | undefined>(undefined);
@@ -97,12 +99,17 @@ function Plan({ draft }: { draft: PlanDraft }) {
     if (saved) setLeave('finished');
   };
   const remove = async () => {
-    setWorking('delete');
     const deleted = await run({ type: 'delete', version: draft.version! });
-    setWorking(undefined);
-    setSheet(undefined);
-    if (deleted) setLeave('finished');
+    return deleted ? undefined : (false as const);
   };
+  const askDelete = () =>
+    ask({
+      title: 'Delete this plan?',
+      body: 'The days and exercises are deleted. Every workout you did stays in your history.',
+      action: 'Delete',
+      run: remove,
+      after: () => setLeave('finished'),
+    });
   const openNewest = () => {
     clearFailure();
     if (overview?.plan) begin(draftFromPlan(overview.plan));
@@ -117,7 +124,6 @@ function Plan({ draft }: { draft: PlanDraft }) {
     router.navigate({ pathname: workoutRoutes.session, params: { key } });
   };
   const newest = failure?.kind === 'conflict' || failure?.kind === 'gone';
-  const kept = overview?.recent_workouts.length ?? 0;
 
   return (
     <View style={{ flex: 1 }}>
@@ -181,7 +187,7 @@ function Plan({ draft }: { draft: PlanDraft }) {
                 // Replaced, not stacked: the old plan must not wait behind the new one.
                 onPress={() => router.replace(workoutRoutes.questions)}
               />
-              <Action kind="danger" label="Delete this plan" onPress={() => setSheet('delete')} />
+              <Action kind="danger" label="Delete this plan" onPress={askDelete} />
             </View>
           ) : null}
         </DayScreen>
@@ -225,32 +231,7 @@ function Plan({ draft }: { draft: PlanDraft }) {
           }}
         />
       </BottomSheet>
-      <BottomSheet
-        visible={sheet === 'delete'}
-        accessibilityLabel="Delete this plan?"
-        glass
-        onRequestClose={() => (working ? undefined : setSheet(undefined))}
-      >
-        <DayText variant="cardTitle" accessibilityRole="header">
-          Delete this plan?
-        </DayText>
-        <DayText color="textSecondary">
-          {kept
-            ? `The days and exercises are deleted. Every workout you did stays in your history.`
-            : 'The days and exercises are deleted. You can make a new plan any time.'}
-        </DayText>
-        <Action
-          kind="danger"
-          label="Delete plan"
-          busy={working === 'delete'}
-          onPress={() => void remove()}
-        />
-        <Action
-          label="Keep it"
-          disabled={working === 'delete'}
-          onPress={() => setSheet(undefined)}
-        />
-      </BottomSheet>
+      {dialog}
     </View>
   );
 }

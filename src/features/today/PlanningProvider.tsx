@@ -8,6 +8,7 @@ import { createPlanningService, type PlanningService } from './service';
 import { createCreationCoordinator, type CreationCoordinator } from './creation';
 import { mapPlanningFailure } from './failure';
 import type { PlanDraft } from './draft';
+import { forgetAfterwards } from './afterwards';
 import { withSaveNotifications, type SavedItemListener } from './savedItems';
 export type SavedPlanDraft = { values: PlanDraft; version?: number };
 export const planningRoot = ['daily-planning'] as const;
@@ -22,6 +23,7 @@ export async function clearPlanningAccount(
   client: ReturnType<typeof useQueryClient>,
   account: string,
 ) {
+  forgetAfterwards();
   const cancelled = client.cancelQueries({ queryKey: planningKeys.account(account) });
   client.removeQueries({ queryKey: planningKeys.account(account) });
   for (const mutation of client.getMutationCache().getAll()) {

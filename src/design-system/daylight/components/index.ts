@@ -38,4 +38,5 @@ export * from './DayScreen';
 export * from './floatingChrome';
 export * from './RestoringScreen';
 export * from './BottomSheet';
+export * from './ConfirmDialog';
 export { useOpenSheetCount, getOpenSheetCount } from './openSheets';

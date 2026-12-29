@@ -62,7 +62,8 @@ export function Button({
   const compact = size === 'compact';
 
   const looks: Record<ButtonVariant, Look> = {
-    primary: { fill: colors.ink, border: colors.ink, text: 'onInk' },
+    // The main button of a page is orange everywhere.
+    primary: { fill: colors.accent, border: colors.accent, text: 'onAccent' },
     accent: { fill: colors.accent, border: colors.accent, text: 'onAccent' },
     secondary: { fill: colors.surface, border: colors.border, text: 'textPrimary' },
     text: { fill: 'transparent', border: 'transparent', text: 'textSecondary' },

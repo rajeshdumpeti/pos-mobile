@@ -2,7 +2,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import {
-  BottomSheet,
   Button,
   CoachCard,
   DayPressable,
@@ -14,6 +13,7 @@ import {
   Skeleton,
   SkeletonGroup,
   StateCard,
+  useConfirm,
 } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { routes, useSafeNavigation } from '@/navigation';
@@ -32,7 +32,7 @@ import { clockLabel, shiftClock, shortDate, targetInWeek, weekdayName } from '..
 import { weeksCompleted } from '../logic/status';
 import { programRoutes } from '../routes';
 import type { Program, ProgramWeek } from '../types';
-import { Confirm } from './ProgramHomeScreen';
+import { deleteProgram } from './ProgramHomeScreen';
 import { resolveTimeZone } from '@/features/today/time';
 
 const resultWords: Record<ProgramWeek['result'], string> = {
@@ -95,8 +95,13 @@ function Weeks({
   const [number, setNumber] = useState(
     initial && initial <= program.length_weeks ? initial : program.current_week.number,
   );
-  const [asking, setAsking] = useState(false);
-  const [working, setWorking] = useState(false);
+  const { ask, dialog } = useConfirm();
+  const askDelete = () =>
+    ask({
+      ...deleteProgram,
+      run: async () => ((await run({ type: 'delete', id: program.id })) ? undefined : false),
+      after: () => router.dismissTo(programRoutes.list),
+    });
   const { week, failure, refresh } = useProgramWeek(program, number);
   const { run, failure: saveFailure } = useProgramActions();
   const completed = weeksCompleted(program);
@@ -221,32 +226,8 @@ function Weeks({
           );
         })}
       </View>
-      {isPast ? (
-        <Button label="Delete program" variant="text" onPress={() => setAsking(true)} />
-      ) : null}
-      <BottomSheet
-        visible={asking}
-        accessibilityLabel="Delete this program?"
-        glass
-        dismissOnBackdrop
-        onRequestClose={() => setAsking(false)}
-      >
-        <Confirm
-          title="Delete this program?"
-          body="Every check-in, food note and mood in it is deleted too. This can’t be undone."
-          action="Delete everything"
-          working={working}
-          onCancel={() => setAsking(false)}
-          onConfirm={() => {
-            setWorking(true);
-            void run({ type: 'delete', id: program.id }).then((deleted) => {
-              setWorking(false);
-              setAsking(false);
-              if (deleted) router.dismissTo(programRoutes.list);
-            });
-          }}
-        />
-      </BottomSheet>
+      {isPast ? <Button label="Delete program" variant="text" onPress={askDelete} /> : null}
+      {dialog}
     </DayScreen>
   );
 }

@@ -18,12 +18,17 @@ import { useReminderRevision } from '@/features/reminders/settings';
 import { usePlanning } from '@/features/today/PlanningProvider';
 import { localDate, resolveTimeZone } from '@/features/today/time';
 import { activeFocus } from './data/activeFocus';
+import { useFocusChoice } from './data/choice';
 import { focusFailure } from './data/failure';
 import { focusService } from './data/service';
 import { focusKeys } from './data/useFocusView';
 import { FOCUS_REMINDER_TYPE, focusReminders } from './logic/reminders';
 import { randomId } from '@/lib/ids/randomId';
+import { setForegroundRule } from '@/services/reminders/foregroundHandler';
+import { buzz, hush } from './data/buzz';
 import {
+  REMIND_AFTER_MS,
+  breakEndsAt,
   extend,
   finish,
   moveOn,
@@ -33,6 +38,7 @@ import {
   skipBreak,
   start,
   stop,
+  takeBreak,
   type FinishedRound,
   type Focus,
   type Subject,
@@ -48,6 +54,7 @@ export type FocusContext = {
   resume: () => void;
   extend: () => void;
   stop: (keep: boolean) => void;
+  takeBreak: () => void;
   skipBreak: () => void;
   finish: () => void;
   /** Puts back the words POS did not keep on the phone when it was closed. */
@@ -72,6 +79,7 @@ const off: FocusContext = {
   resume: nothing,
   extend: nothing,
   stop: nothing,
+  takeBreak: nothing,
   skipBreak: nothing,
   finish: nothing,
   remember: nothing,
@@ -101,12 +109,13 @@ export function FocusProvider({ children }: { children: ReactNode }) {
 
 const DAY_MS = 86_400_000;
 const CHECK_MS = 10_000;
-async function setReminders(focus: Focus | null, watching: boolean) {
+const JUST_NOW_MS = 5_000;
+async function setReminders(focus: Focus | null, watching: boolean, sound = true) {
   const now = Date.now();
   await getAppReminderEngine().reconcile(
     FOCUS_REMINDER_TYPE.id,
     { from: new Date(now).toISOString(), to: new Date(now + DAY_MS).toISOString() },
-    focusReminders(focus, now, watching),
+    focusReminders(focus, now, watching, sound),
   );
 }
 /** Takes back what an earlier build may have left waiting. */
@@ -199,9 +208,35 @@ function FocusOn({ children }: { children: ReactNode }) {
 
   /* ---------- the phone rings also when POS is closed ---------- */
   const revision = useReminderRevision();
+  const { sound, vibration, ready: choiceReady } = useFocusChoice(account);
   useEffect(() => {
-    if (ready && isRemindersBuildEnabled()) void setReminders(focus, watching);
-  }, [focus, ready, revision, watching]);
+    if (ready && choiceReady && isRemindersBuildEnabled())
+      void setReminders(focus, watching, sound);
+  }, [choiceReady, focus, ready, revision, sound, watching]);
+  // While POS is open it is heard too. The Focus screen already shows it, so no banner there.
+  useEffect(() => {
+    setForegroundRule(FOCUS_REMINDER_TYPE.id, () => ({ banner: !watching, sound }));
+    return () => setForegroundRule(FOCUS_REMINDER_TYPE.id, undefined);
+  }, [sound, watching]);
+
+  /* ---------- while POS is open, it can be felt on every page ---------- */
+  const phase = focus?.phase;
+  const since = phase === 'up' ? focus!.breakFrom : phase === 'again' ? breakEndsAt(focus!) : 0;
+  const quiet = !since || Boolean(focus?.skipped);
+  const feel = useRef(vibration);
+  feel.current = vibration;
+  useEffect(() => {
+    if (quiet) return;
+    // Someone who comes back much later knows it already.
+    if (Date.now() - since < JUST_NOW_MS) buzz(feel.current);
+    const again = since + REMIND_AFTER_MS - Date.now();
+    const timer =
+      phase === 'up' && again > 0 ? setTimeout(() => buzz(feel.current), again) : undefined;
+    return () => {
+      clearTimeout(timer);
+      hush();
+    };
+  }, [phase, quiet, since]);
 
   /* ---------- finished minutes go to the server ---------- */
   const busy = useRef<Promise<boolean>>(undefined);
@@ -274,6 +309,7 @@ function FocusOn({ children }: { children: ReactNode }) {
       resume: () => on(resume),
       extend: () => on(extend),
       stop: (keep) => on((now, at) => (now.phase === 'run' ? stop(now, keep, at) : now)),
+      takeBreak: () => on(takeBreak),
       skipBreak: () => on(skipBreak),
       finish: () => on(finish),
       remember: (what) => on((now) => (now.what ? now : { ...now, what })),

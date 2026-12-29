@@ -19,13 +19,13 @@ type Trigger = { type: 'date'; date: Date } | { type: 'daily'; hour: number; min
 
 /**
  * 'default' is the phone's own notification sound, used when POS is closed or in the background.
- * While POS is open the foreground handler returns shouldPlaySound: false, so it stays silent.
+ * While POS is open the foreground handler decides: silent, unless a kind has its own rule.
  */
 type NativeContent = {
   title: string;
   body: string;
   data: Record<string, unknown>;
-  sound: 'default';
+  sound: 'default' | false;
 };
 
 export type LocalNative = {
@@ -78,7 +78,7 @@ export function createLocalReminderAdapter(load: () => Promise<LocalNative>): De
             title: request.title,
             body: request.body,
             data: { ...request.data },
-            sound: 'default',
+            sound: request.silent ? false : 'default',
           },
           trigger: toNativeTrigger(request.trigger),
         });

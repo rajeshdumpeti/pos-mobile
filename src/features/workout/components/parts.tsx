@@ -74,11 +74,22 @@ const tiles = {
   accent: ['accentSoft', 'accentStrong'],
   success: ['successSoft', 'success'],
   quiet: ['surfaceMuted', 'textSecondary'],
+  dusk: ['duskSoft', 'dusk'],
+  danger: ['dangerSoft', 'danger'],
 } satisfies Record<string, [DaylightColorToken, DaylightColorToken]>;
 export type Tone = keyof typeof tiles;
 
 /** The tinted tile in front of a row. Decorative: the row always says what it is. */
-export function Tile({ icon, tone = 'accent' }: { icon: DaylightIconName; tone?: Tone }) {
+export function Tile({
+  icon,
+  tone = 'accent',
+  large = false,
+}: {
+  icon: DaylightIconName;
+  tone?: Tone;
+  /** On a card of its own. */
+  large?: boolean;
+}) {
   const { daylight } = useTheme();
   const [fill, stroke] = tiles[tone];
   return (
@@ -86,15 +97,15 @@ export function Tile({ icon, tone = 'accent' }: { icon: DaylightIconName; tone?:
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={{
-        width: 38,
-        height: 38,
-        borderRadius: 12,
+        width: large ? 48 : 38,
+        height: large ? 48 : 38,
+        borderRadius: large ? 16 : 12,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: daylight.colors[fill],
       }}
     >
-      <Icon name={icon} size={20} color={stroke} />
+      <Icon name={icon} size={large ? 25 : 20} color={stroke} />
     </View>
   );
 }
@@ -239,7 +250,12 @@ export function Action({
 }: ActionProps) {
   const { colors } = useTheme().daylight;
   const text = (
-    { primary: 'onInk', plain: 'textPrimary', danger: 'danger', dashed: 'textSecondary' } as const
+    {
+      primary: 'onAccent',
+      plain: 'textPrimary',
+      danger: 'danger',
+      dashed: 'textSecondary',
+    } as const
   )[kind];
   return (
     <Touch
@@ -261,9 +277,13 @@ export function Action({
         borderWidth: kind === 'dashed' ? 1.5 : 1,
         borderStyle: kind === 'dashed' ? 'dashed' : 'solid',
         borderColor:
-          kind === 'primary' ? colors.ink : kind === 'dashed' ? colors.fieldBorder : colors.border,
+          kind === 'primary'
+            ? colors.accent
+            : kind === 'dashed'
+              ? colors.fieldBorder
+              : colors.border,
         backgroundColor:
-          kind === 'primary' ? colors.ink : kind === 'dashed' ? 'transparent' : colors.surface,
+          kind === 'primary' ? colors.accent : kind === 'dashed' ? 'transparent' : colors.surface,
         opacity: disabled ? 0.45 : busy ? 0.75 : 1,
       }}
     >

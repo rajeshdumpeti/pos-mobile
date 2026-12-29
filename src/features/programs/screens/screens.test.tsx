@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { ApiError } from '@/api';
 import { fakeNative } from '@/features/voice/testSupport';
-import { LifeProgramsCard, TodayProgramCard } from '../components/ProgramCards';
+import { LifeProgramsTile, TodayProgramCard } from '../components/ProgramCards';
 import {
   dayFixture,
   lastWeekFixture,
@@ -164,7 +164,7 @@ describe('Today and Life cards', () => {
 
   it('invites from Life when there is no program', async () => {
     answer({ current: null });
-    renderPrograms(<LifeProgramsCard />);
+    renderPrograms(<LifeProgramsTile />);
     fireEvent.press(await screen.findByRole('button', { name: /Start a plan you follow/ }));
     expect(mockRouter.navigate).toHaveBeenCalledWith('/(app)/programs');
   });
@@ -173,7 +173,7 @@ describe('Today and Life cards', () => {
     mockService.overview.mockRejectedValue(
       new ApiError('http', 'off', { status: 404, code: 'programs_not_enabled' }),
     );
-    renderPrograms(<LifeProgramsCard />);
+    renderPrograms(<LifeProgramsTile />);
     await waitFor(() => expect(mockRecover).toHaveBeenCalled());
     await waitFor(() => expect(nothingShown()).toBe(true));
   });
@@ -351,11 +351,12 @@ describe('Program home', () => {
     fireEvent.press(button('Keep it'));
     fireEvent.press(button('Program options'));
     fireEvent.press(button('Delete program'));
-    expect(screen.getByText(/This can’t be undone/)).toBeTruthy();
+    // The sheet leaves first.
+    expect(await screen.findByText(/This can’t be undone/)).toBeTruthy();
     expect(mockService.remove).not.toHaveBeenCalled();
     fireEvent.press(button('Delete everything'));
     await waitFor(() => expect(mockService.remove).toHaveBeenCalledWith('token', programId));
-    expect(mockRouter.replace).toHaveBeenCalledWith('/(app)/programs');
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/(app)/programs'));
     expect(mockService.act).not.toHaveBeenCalled();
   });
 

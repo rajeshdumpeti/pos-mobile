@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AppState } from 'react-native';
+import { AppState, Keyboard } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ApiError } from '@/api';
@@ -12,7 +12,6 @@ import { todayFixture } from '@/features/today/testFixtures';
 import { ZONE, boardFixture, doneAt, task } from '@/features/today/board/testFixtures';
 import type { PlanItem } from '@/features/today/types';
 import { FocusCard, FocusNowRow } from '../components/FocusRows';
-import { minutesAt } from '../components/Dial';
 import { FocusProvider } from '../FocusProvider';
 import { focusFixture } from '../testFixtures';
 import type { SaveRoundBody } from '../types';
@@ -73,7 +72,9 @@ jest.mock('../data/service', () => ({
 }));
 
 // The picture has its own test. Here it would only make every step slow.
-jest.mock('../components/sky/FocusSky', () => ({ FocusSky: () => null }));
+jest.mock('../components/Orb', () => ({ Orb: () => null }));
+const mockBuzz = jest.fn();
+jest.mock('../data/buzz', () => ({ buzz: (on: boolean) => on && mockBuzz(), hush: jest.fn() }));
 
 const NOON = Date.parse('2026-12-22T17:00:00Z');
 const MINUTE = 60_000;
@@ -131,6 +132,12 @@ const tap = async (name: string | RegExp) => {
   fireEvent.press(screen.getByRole('button', { name }));
   await flush();
 };
+/** Tasks are offered while someone writes. */
+let keyboard: Record<string, () => void> = {};
+const write = async (open = true) => {
+  await act(async () => keyboard[open ? 'keyboardWillShow' : 'keyboardWillHide']?.());
+  await flush();
+};
 const sent = (call = 0) => mockFocus.save.mock.calls[call]!;
 
 let count = 0;
@@ -141,6 +148,11 @@ beforeEach(() => {
     const one = listener as (state: string) => void;
     listeners.add(one);
     return { remove: () => void listeners.delete(one) };
+  });
+  keyboard = {};
+  jest.spyOn(Keyboard, 'addListener').mockImplementation((type, listener) => {
+    keyboard[type] = listener as () => void;
+    return { remove: jest.fn() } as never;
   });
   count += 1;
   mockAccount = `focus-${count}`;
@@ -158,20 +170,27 @@ afterEach(() => {
   delete process.env.EXPO_PUBLIC_REMINDERS_ENABLED;
 });
 
-test('a whole round for a to-do: work, break, another round, done', async () => {
+test('a whole round for a to-do: work, time is up, break, another round, done', async () => {
   const report = task('Send the report');
   const { service } = await open([report, task('Call mom')]);
+  await write();
   await tap('Send the report');
   expect(screen.getByLabelText(/^What gets your focus/).props.value).toBe('Send the report');
+  await write(false);
   await tap('Start');
   expect(screen.getByRole('header', { name: 'Send the report' })).toBeTruthy();
-  await wait(10 * MINUTE);
-  expect(screen.getByLabelText('15 minutes left')).toBeTruthy();
-  expect(screen.getByLabelText('10 minutes of focus')).toBeTruthy();
+  expect(screen.getByText('Everything else can wait.')).toBeTruthy();
+  expect(screen.getByText('Ends at 12:25 PM')).toBeTruthy();
+  await wait(14 * MINUTE);
+  expect(screen.getByLabelText('11 minutes left')).toBeTruthy();
+  expect(screen.getByText('More than half is done.')).toBeTruthy();
   expect(mockFocus.save).not.toHaveBeenCalled();
+  expect(mockBuzz).not.toHaveBeenCalled();
 
-  await wait(15 * MINUTE);
-  expect(screen.getByText('Well done')).toBeTruthy();
+  await wait(11 * MINUTE);
+  expect(screen.getByRole('header', { name: 'Time is up' })).toBeTruthy();
+  expect(screen.getByText('One thing got all of you.')).toBeTruthy();
+  expect(mockBuzz).toHaveBeenCalledTimes(1);
   const [, id, body] = sent();
   expect(id).toMatch(/^[0-9a-f-]{36}$/);
   expect(body).toEqual({
@@ -184,43 +203,107 @@ test('a whole round for a to-do: work, break, another round, done', async () => 
     focused_seconds: 1500,
     planned_minutes: 25,
   });
-  await wait(5_000);
-  expect(screen.getByText('Take 5 minutes')).toBeTruthy();
+  // Nothing starts by itself.
+  await wait(20 * MINUTE);
+  await tap('Take a 5 min break');
+  expect(screen.getByLabelText('5 minutes of break left')).toBeTruthy();
   await wait(5 * MINUTE);
   expect(screen.getByText('Ready for another round?')).toBeTruthy();
-  // After a long round a shorter one is offered, and it never starts by itself.
-  expect(screen.getByRole('button', { name: '15 minutes' }).props.accessibilityState).toMatchObject(
-    { selected: true },
-  );
   await wait(10 * MINUTE);
   expect(mockFocus.save).toHaveBeenCalledTimes(1);
+  await tap('5 minutes less');
   await tap('Start');
-  expect(screen.getByText('round 2')).toBeTruthy();
-  await wait(15 * MINUTE + 3_000);
-  await wait(3_000);
-  await tap('Skip break');
+  await wait(20 * MINUTE);
   await tap('I’m finished');
   expect(screen.getByText('Is “Send the report” done?')).toBeTruthy();
   await tap('Yes, it is done');
   expect(service.complete).toHaveBeenCalledWith('token', report.id, 1);
   expect(screen.getByText('Send the report is done')).toBeTruthy();
-  expect(screen.getByText('40 minutes of focus are saved for Send the report.')).toBeTruthy();
+  expect(screen.getByText('45 minutes of focus are saved for Send the report.')).toBeTruthy();
   await tap('Back to Today');
   expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(app)/(tabs)');
+});
+
+test('five kinds, and any time in between', async () => {
+  await open();
+  const chosen = () =>
+    screen
+      .getAllByRole('radio')
+      .filter((card) => card.props.accessibilityState.checked)
+      .map((card) => card.props.accessibilityLabel);
+  expect(screen.getAllByRole('radio')).toHaveLength(5);
+  expect(chosen()).toEqual([
+    'One thing, 25 min, 5 min break. For small jobs you want off your list',
+  ]);
+  fireEvent.press(screen.getByRole('radio', { name: /^Big push/ }));
+  await tap('5 minutes more');
+  expect(screen.getByLabelText('125 minutes. Tap to type')).toBeTruthy();
+  await tap('125 minutes. Tap to type');
+  fireEvent.changeText(screen.getByLabelText('Minutes'), '241');
+  await tap('Set');
+  expect(screen.getByText('Please type a number from 1 to 240.')).toBeTruthy();
+  fireEvent.changeText(screen.getByLabelText('Minutes'), '52');
+  await tap('Set');
+  expect(chosen()[0]).toMatch(/^Go deep/);
+  await tap('5 minutes less');
+  expect(screen.getByLabelText('50 minutes. Tap to type')).toBeTruthy();
+  await tap('Start');
+  expect(screen.getByLabelText('Go deep, 50 minutes')).toBeTruthy();
+});
+
+test('ten more minutes go on with the same thing, and the last length is remembered', async () => {
+  const first = await open();
+  fireEvent.press(screen.getByRole('radio', { name: /^Go deep/ }));
+  await tap('Start');
+  await wait(55 * MINUTE);
+  await tap('10 minutes more');
+  expect(screen.getByRole('header', { name: 'A little more' })).toBeTruthy();
+  await wait(10 * MINUTE);
+  expect(screen.getByText('And a little more. It all counts.')).toBeTruthy();
+  await tap('I’m finished');
+  expect(screen.getByLabelText('65 minutes')).toBeTruthy();
+  await tap('Close');
+  first.unmount();
+  await open();
+  expect(screen.getByLabelText('55 minutes. Tap to type')).toBeTruthy();
+});
+
+test('it can be felt when the time is up, once more after two minutes, then never again', async () => {
+  await open();
+  await tap('Start');
+  await wait(25 * MINUTE);
+  expect(mockBuzz).toHaveBeenCalledTimes(1);
+  await act(async () => void (await jest.advanceTimersByTimeAsync(2 * MINUTE)));
+  expect(mockBuzz).toHaveBeenCalledTimes(2);
+  await act(async () => void (await jest.advanceTimersByTimeAsync(10 * MINUTE)));
+  expect(mockBuzz).toHaveBeenCalledTimes(2);
+});
+
+test('sound and vibration can be turned off', async () => {
+  await open();
+  await tap('Sound and vibration');
+  fireEvent.press(screen.getByRole('switch', { name: 'Sound' }));
+  fireEvent.press(screen.getByRole('switch', { name: 'Strong vibration' }));
+  await tap('Close');
+  await tap('Start');
+  const planned = mockEngine.reconcile.mock.calls.at(-1)![2] as { silent?: boolean }[];
+  expect(planned.map((one) => one.silent)).toEqual([true, true]);
+  await wait(25 * MINUTE);
+  expect(mockBuzz).not.toHaveBeenCalled();
 });
 
 test('own words need no to-do, and can be added to the day afterwards', async () => {
   const { service } = await open([]);
   fireEvent.changeText(screen.getByLabelText(/^What gets your focus/), '  Read   the contract ');
-  await tap('10 minutes');
+  fireEvent.press(screen.getByRole('radio', { name: /^Just start/ }));
   await tap('Start');
   await wait(4 * MINUTE + 2_000);
-  await tap('Done');
+  await tap('Stop');
   await tap('Stop and keep 4 minutes');
   expect(sent()[2]).toMatchObject({
     title: 'Read the contract',
     plan_item_id: null,
-    planned_minutes: 10,
+    planned_minutes: 5,
   });
   await tap('Add to My day');
   expect(service.create.mock.calls[0]![1]).toMatchObject({
@@ -234,9 +317,9 @@ test('own words need no to-do, and can be added to the day afterwards', async ()
 test('nothing has to be written; it can be said at the end', async () => {
   await open();
   await tap('Start');
-  expect(screen.getByText('Your time')).toBeTruthy();
+  expect(screen.getByRole('header', { name: 'One thing' })).toBeTruthy();
   await wait(2 * MINUTE);
-  await tap('Done');
+  await tap('Stop');
   await tap('Stop and keep 2 minutes');
   expect(sent()[2].title).toBeNull();
   fireEvent.changeText(screen.getByLabelText(/^What was it/), 'Thinking');
@@ -253,17 +336,18 @@ test('pause, go on, five minutes more, and a stop that keeps nothing', async () 
   await wait(3 * MINUTE);
   await tap('Pause');
   await wait(30 * MINUTE);
-  expect(screen.getByText('Paused')).toBeTruthy();
+  expect(screen.getByText('Paused. Take your time.')).toBeTruthy();
   expect(screen.getByLabelText('22 minutes left')).toBeTruthy();
   await tap('Go on');
   await tap('5 minutes more');
   expect(screen.getByLabelText('27 minutes left')).toBeTruthy();
   // The time stands still while POS asks.
-  await tap('Done');
+  await tap('Stop');
   await wait(5 * MINUTE);
-  await tap('Go on');
+  fireEvent.press(screen.getAllByRole('button', { name: 'Go on' }).at(-1)!);
+  await flush();
   expect(screen.getByLabelText('27 minutes left')).toBeTruthy();
-  await tap('Done');
+  await tap('Stop');
   await tap('Stop and don’t keep it');
   expect(screen.getByLabelText(/^What gets your focus/)).toBeTruthy();
   expect(mockFocus.save).not.toHaveBeenCalled();
@@ -273,9 +357,9 @@ test('without a signal the minutes are never called saved, and one tap sends the
   mockFocus.save.mockRejectedValue(new ApiError('network', 'x'));
   await open();
   fireEvent.changeText(screen.getByLabelText(/^What gets your focus/), 'Guitar');
-  await tap('10 minutes');
+  fireEvent.press(screen.getByRole('radio', { name: /^Just start/ }));
   await tap('Start');
-  await wait(10 * MINUTE + 5_000);
+  await wait(5 * MINUTE + 1_000);
   expect(
     screen.getByRole('button', {
       name: 'No signal, so your minutes are not saved yet. Try again',
@@ -284,14 +368,13 @@ test('without a signal the minutes are never called saved, and one tap sends the
   // Nothing is sent again without a tap.
   await wait(MINUTE);
   expect(mockFocus.save).toHaveBeenCalledTimes(1);
-  await tap('Skip break');
   await tap('I’m finished');
   await tap('Close');
   expect(screen.getByText('Not saved yet')).toBeTruthy();
   expect(screen.queryByText(/are saved/)).toBeNull();
   mockFocus.save.mockResolvedValue(focusFixture());
   await tap('Try again');
-  expect(screen.getByText('10 minutes of focus are saved for Guitar.')).toBeTruthy();
+  expect(screen.getByText('5 minutes of focus are saved for Guitar.')).toBeTruthy();
 });
 
 test('closing POS in the middle does not stop the timer', async () => {
@@ -302,7 +385,7 @@ test('closing POS in the middle does not stop the timer', async () => {
   await act(async () => jest.setSystemTime(NOON + 26 * MINUTE));
   await open();
   await wait(1_000);
-  expect(screen.getByText('Take 5 minutes')).toBeTruthy();
+  expect(screen.getByText('Time is up')).toBeTruthy();
   expect(sent()[2]).toMatchObject({ focused_seconds: 1500 });
   expect(JSON.stringify(await AsyncStorage.getAllKeys())).toContain(mockAccount);
 });
@@ -313,8 +396,10 @@ test('coming back from the background shows the real time at once', async () => 
   jest.setSystemTime(NOON + 40 * MINUTE);
   await act(async () => listeners.forEach((listener) => listener('active')));
   await flush();
-  expect(screen.getByText('Ready for another round?')).toBeTruthy();
+  expect(screen.getByText('Time is up')).toBeTruthy();
   expect(mockFocus.save).toHaveBeenCalledTimes(1);
+  // Fifteen minutes later it is no news any more.
+  expect(mockBuzz).not.toHaveBeenCalled();
 });
 
 test('the phone is told when to ring, and told to forget it', async () => {
@@ -323,7 +408,7 @@ test('the phone is told when to ring, and told to forget it', async () => {
   const waiting = () =>
     (mockEngine.reconcile.mock.calls.at(-1)![2] as { entityId: string }[]).map((r) => r.entityId);
   await tap('Start');
-  expect(waiting()).toEqual(['round', 'break']);
+  expect(waiting()).toEqual(['round', 'nudge']);
   await tap('Pause');
   expect(waiting()).toEqual([]);
   // POS offers it once in the place where it helps, and never asks by itself.
@@ -370,20 +455,4 @@ test('the server switch hides Focus, and the build switch asks the server nothin
   expect(mockFocus.get).not.toHaveBeenCalled();
   // What an earlier build left waiting is taken back.
   expect(mockEngine.reconcile.mock.calls.at(-1)![2]).toEqual([]);
-});
-
-test('turning the sun', async () => {
-  // Top, right, bottom, left.
-  expect(minutesAt(100, 0, 100, 60)).toBe(60);
-  expect(minutesAt(200, 100, 100, 25)).toBe(15);
-  expect(minutesAt(100, 200, 100, 25)).toBe(30);
-  expect(minutesAt(0, 100, 100, 30)).toBe(45);
-  // Past the top it stays at the end where it was.
-  expect(minutesAt(110, 0, 100, 55)).toBe(60);
-  expect(minutesAt(90, 0, 100, 5)).toBe(5);
-  await open();
-  const dial = screen.getByRole('adjustable');
-  expect(dial.props.accessibilityValue).toMatchObject({ now: 25, text: '25 minutes' });
-  fireEvent(dial, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
-  expect(screen.getByRole('adjustable').props.accessibilityValue.now).toBe(30);
 });

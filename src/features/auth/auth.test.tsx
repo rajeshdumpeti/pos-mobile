@@ -195,7 +195,7 @@ test('Welcome exposes exactly the two approved actions and destinations', async 
   const view = render(wrap(<Welcome />));
   const welcomeCta = view.getByRole('button', { name: 'Continue with Email' });
   expect(welcomeCta).toBeEnabled();
-  expect(welcomeCta).toHaveStyle({ backgroundColor: createTheme('light').daylight.colors.ink });
+  expect(welcomeCta).toHaveStyle({ backgroundColor: createTheme('light').daylight.colors.accent });
   expect(view.getAllByRole('button')).toHaveLength(2);
   fireEvent.press(welcomeCta);
   expect(mockPush).toHaveBeenCalledWith('/(auth)/sign-in');
@@ -427,7 +427,7 @@ test('Forgot Password request CTA is visible, locally email-gated, and never cal
   expect(action).toBeDisabled();
   fireEvent.changeText(email, 'tester@example.com');
   await waitFor(() => expect(action).toBeEnabled());
-  expect(action).toHaveStyle({ backgroundColor: createTheme('light').daylight.colors.ink });
+  expect(action).toHaveStyle({ backgroundColor: createTheme('light').daylight.colors.accent });
   fireEvent.press(action);
   expect(mockPush).not.toHaveBeenCalled();
   expect(mockReplace).not.toHaveBeenCalled();
@@ -443,7 +443,7 @@ test('Sign In local validation gates its primary action without submitting', asy
   expect(action).toBeDisabled();
   fireEvent.changeText(view.getByLabelText('Email'), 'tester@example.com');
   await waitFor(() => expect(action).toBeEnabled());
-  expect(action).toHaveStyle({ backgroundColor: createTheme('light').daylight.colors.ink });
+  expect(action).toHaveStyle({ backgroundColor: createTheme('light').daylight.colors.accent });
   fireEvent.press(action);
   expect(mockPush).not.toHaveBeenCalled();
   expect(mockReplace).not.toHaveBeenCalled();
@@ -481,7 +481,7 @@ test('form CTA becomes the filled-board primary treatment only after local field
   fireEvent.changeText(view.getByLabelText('Password'), 'local-password-1');
   fireEvent.changeText(view.getByLabelText('Confirm password'), 'local-password-1');
   await waitFor(() => expect(action).toBeEnabled());
-  expect(action).toHaveStyle({ backgroundColor: createTheme('light').daylight.colors.ink });
+  expect(action).toHaveStyle({ backgroundColor: createTheme('light').daylight.colors.accent });
   fireEvent.press(action);
   expect(mockPush).not.toHaveBeenCalled();
   await act(async () => {});

@@ -15,6 +15,7 @@ import {
   daylightHaptics,
   floatingChromeLayout,
   useReducedMotion,
+  useConfirm,
   type DaylightIconName,
 } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
@@ -58,7 +59,6 @@ import { MoreRow, MyDayCard, PartRow, TaskRow } from './components/MyDay';
 import {
   DaySheet,
   EarlierSheet,
-  LetAllGoSheet,
   ProposalSheet,
   ShowSheet,
   TaskSheet,
@@ -79,7 +79,6 @@ type Sheet =
   | { kind: 'why' }
   | { kind: 'proposal'; proposal: Proposal }
   | { kind: 'earlier' }
-  | { kind: 'letAllGo' }
   | { kind: 'day'; index: number }
   | { kind: 'water' }
   | { kind: 'feel' }
@@ -140,6 +139,7 @@ export function TodayBoardScreen() {
     setNote({ id: counter.current, text, undo, icon });
   }, []);
   const warn = useCallback((text: string, undo?: () => void) => say(text, undo, 'alert'), [say]);
+  const { ask, dialog } = useConfirm();
   const close = () => setSheet(undefined);
   const wait = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(wait.current), []);
@@ -222,12 +222,23 @@ export function TodayBoardScreen() {
     const choice = laterChoices(item, new Date()).find((one) => one.key === 'tomorrow');
     if (choice) void move(item, choice);
   };
-  const remove = async (item: PlanItem, words: string) => {
-    close();
-    report(await actions.remove(item), () =>
-      say(words, () => void actions.restore(item).then((back) => report(back, () => undefined))),
+  /** Asks first, then deletes. Undo still brings it back. */
+  const remove = (item: PlanItem) =>
+    leave(() =>
+      ask({
+        title: `Delete “${item.title}”?`,
+        body: 'It will be removed from your plan.',
+        action: 'Delete',
+        run: async () => {
+          report(await actions.remove(item), () =>
+            say(
+              `${item.title} is deleted`,
+              () => void actions.restore(item).then((back) => report(back, () => undefined)),
+            ),
+          );
+        },
+      }),
     );
-  };
   const notNow = (id: string) => {
     const once = id === 'missed' || id === 'rest';
     setAsleep((map) => ({ ...map, [id]: Date.now() + (once ? TOMORROW_MS : NOT_NOW_MS) }));
@@ -313,8 +324,16 @@ export function TodayBoardScreen() {
         undo,
       );
   };
+  const askAll = (items: readonly PlanItem[]) =>
+    leave(() =>
+      ask({
+        title: `Delete these ${items.length} tasks?`,
+        body: 'They are deleted for good. There is no Undo for all of them at once.',
+        action: 'Delete',
+        run: () => letAllGo(items),
+      }),
+    );
   const letAllGo = async (items: readonly PlanItem[]) => {
-    close();
     let gone = 0;
     let problem = '';
     for (const item of items) {
@@ -423,13 +442,7 @@ export function TodayBoardScreen() {
         key={item.id}
         item={item}
         about={item.id === about}
-        tag={
-          item.id === about && words?.label === 'Now'
-            ? 'NOW'
-            : item.is_priority
-              ? 'PRIORITY'
-              : undefined
-        }
+        tag={item.id === about && words?.label === 'Now' ? 'NOW' : undefined}
         also={
           focusView.minutesOn(item.id) ? `${focusView.minutesOn(item.id)} min of focus` : undefined
         }
@@ -764,6 +777,7 @@ export function TodayBoardScreen() {
           onChanged={dayChoices.changed}
         />
       ) : null}
+      {dialog}
       <SheetHost sheet={sheet} onClose={close}>
         {(one) => {
           switch (one.kind) {
@@ -795,7 +809,7 @@ export function TodayBoardScreen() {
                           )
                   }
                   onEdit={() => leave(() => openItem('plan_item.update', item.id))}
-                  onRemove={() => void remove(item, `${item.title} is removed`)}
+                  onRemove={() => remove(item)}
                   onClose={close}
                 />
               );
@@ -839,17 +853,9 @@ export function TodayBoardScreen() {
                       ),
                     );
                   }}
-                  onLetGo={(item) => void remove(item, `${item.title} is gone. That’s okay`)}
-                  onLetAllGo={() => setSheet({ kind: 'letAllGo' })}
+                  onLetGo={remove}
+                  onLetAllGo={() => askAll(board?.earlier ?? [])}
                   onClose={close}
-                />
-              );
-            case 'letAllGo':
-              return (
-                <LetAllGoSheet
-                  count={board?.earlier.length ?? 0}
-                  onYes={() => void letAllGo(board?.earlier ?? [])}
-                  onBack={() => setSheet({ kind: 'earlier' })}
                 />
               );
             case 'day': {

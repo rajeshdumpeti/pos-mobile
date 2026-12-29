@@ -22,6 +22,7 @@ import {
   SkeletonGroup,
   daylightHaptics,
   getDaylightTokens,
+  useConfirm,
   useReducedMotion,
   withFade,
 } from '@/design-system/daylight';
@@ -81,6 +82,7 @@ function Pictures({ start }: { start: string }) {
   const { week, facts, unit, zone, offline, off, loading } = useReviewWeek(start);
   const actions = useReviewActions(start, zone, offline);
   const { say, warn, report, toast, clear } = useNote();
+  const { ask, dialog } = useConfirm();
   const pager = useRef<ScrollView>(null);
   const headings = useRef<(View | null)[]>([]);
   const [step, setStep] = useState(0);
@@ -147,7 +149,17 @@ function Pictures({ start }: { start: string }) {
     setSlot(undefined);
     setOwn(undefined);
   };
-  const accept = async (chosen: RealIdea) => {
+  const accept = (chosen: RealIdea) => {
+    if (chosen.type !== 'let_go') return void put(chosen);
+    // Letting go deletes the task.
+    ask({
+      title: `Delete “${chosen.title}”?`,
+      body: 'It will be removed from your plan.',
+      action: 'Delete',
+      run: () => put(chosen),
+    });
+  };
+  const put = async (chosen: RealIdea) => {
     const { outcome, undo, noted } = await actions.accept(
       chosen,
       at ? { slot: at, title: chosen.title } : undefined,
@@ -556,6 +568,7 @@ function Pictures({ start }: { start: string }) {
         )}
       </View>
       {sheet ? null : toast(foot + 8)}
+      {dialog}
 
       <SheetHost sheet={sheet} onClose={() => setSheet(undefined)}>
         {(one) => {

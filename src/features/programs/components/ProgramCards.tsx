@@ -1,36 +1,26 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
-import {
-  DayPressable,
-  DayText,
-  GlassCard,
-  Icon,
-  ProgressBar,
-  Skeleton,
-  SkeletonGroup,
-} from '@/design-system/daylight';
+import { DayPressable, DayText, GlassCard, Icon } from '@/design-system/daylight';
 import { resolveTimeZone, minutesInZone } from '@/features/today/time';
 import { isProgramsBuildEnabled } from '@/config/env';
 import { useProgramsOverview } from '../data/usePrograms';
 import { nextStep } from '../logic/nextStep';
 import { programLine, todayOf } from '../logic/status';
 import { programRoutes } from '../routes';
+import { daysBetween } from '../logic/format';
+import { LifeTile, LifeTileLoading, TileNumber } from '@/features/app-shell/LifeTiles';
 import { HabitIcon } from './HabitIcon';
 
 function CardRow({
   title,
   line,
-  trailing,
   label,
   onPress,
-  children,
 }: {
   title: string;
   line: string;
-  trailing?: string;
   label: string;
   onPress: () => void;
-  children?: React.ReactNode;
 }) {
   return (
     <GlassCard radius={24}>
@@ -57,66 +47,63 @@ function CardRow({
               {line}
             </DayText>
           </View>
-          {trailing ? (
-            <DayText variant="label" color="textSecondary" style={{ fontSize: 14 }}>
-              {trailing}
-            </DayText>
-          ) : null}
           <Icon name="chev" size={16} strokeWidth={2.2} color="textSecondary" />
         </View>
-        {children}
       </DayPressable>
     </GlassCard>
   );
 }
 
 /** Programs inside Life. Opens the current program, or the list when there is none. */
-export function LifeProgramsCard() {
+export function LifeProgramsTile() {
+  return isProgramsBuildEnabled() ? <Square /> : null;
+}
+
+function Square() {
   const router = useRouter();
   const { overview, loading, failure, offline, off, refresh } = useProgramsOverview();
   if (off) return null;
-  if (!overview && loading)
+  if (!overview && loading) return <LifeTileLoading title="Programs" />;
+  const square = { icon: 'flag', tone: 'success', title: 'Programs' } as const;
+  if (!overview)
     return (
-      <SkeletonGroup accessibilityLabel="Loading Programs">
-        <Skeleton height={84} radius="summary" />
-      </SkeletonGroup>
+      <LifeTile
+        {...square}
+        line={
+          offline
+            ? 'You’re offline. Connect to see your program.'
+            : (failure?.message ?? 'Tap to try again.')
+        }
+        onPress={refresh}
+      />
     );
-  if (!overview) {
-    const line = offline
-      ? 'You’re offline. Connect to see your program.'
-      : (failure?.message ?? 'Tap to try again.');
-    return <CardRow title="Programs" line={line} label={`Programs. ${line}`} onPress={refresh} />;
-  }
   const program = overview.current;
   if (!program)
     return (
-      <CardRow
-        title="Programs"
+      <LifeTile
+        {...square}
         line="Start a plan you follow day by day"
-        label="Programs. Start a plan you follow day by day"
         onPress={() => router.navigate(programRoutes.list)}
       />
     );
   const day = todayOf(program);
-  const count = day ? `${day.done_count} of ${day.habit_count}` : undefined;
-  const line = `${program.name} · ${programLine(program)}`;
+  const away =
+    program.status === 'upcoming' ? daysBetween(program.local_date, program.start_date) : 0;
+  const line = programLine(program);
   return (
-    <CardRow
-      title="Programs"
-      line={line}
-      trailing={count}
-      label={`Programs. ${line}${count ? `. ${count} done today` : ''}`}
+    <LifeTile
+      {...square}
+      line={`${program.name}\n${line}`}
+      picture={
+        day ? (
+          <TileNumber value={`${day.done_count}/${day.habit_count}`} words="done today" />
+        ) : away > 0 ? (
+          <TileNumber value={String(away)} words={away === 1 ? 'day to go' : 'days to go'} />
+        ) : undefined
+      }
+      spoken={`Programs. ${program.name}, ${line}${day ? `. ${day.done_count} of ${day.habit_count} done today` : ''}`}
       onPress={() => router.navigate(programRoutes.home)}
-    >
-      {day ? (
-        <ProgressBar
-          value={day.done_count / day.habit_count}
-          height={8}
-          accessibilityLabel="Habits done today"
-          valueText={count}
-        />
-      ) : null}
-    </CardRow>
+    />
   );
 }
 
