@@ -10,7 +10,7 @@ import type { FeatureFlagService } from './featureFlags';
 import { takeVoicePrefill } from './prefill';
 import { fakeNative } from './testSupport';
 import { VoiceEntryButton } from './VoiceEntryButton';
-import { VoiceEntryProvider } from './VoiceEntryProvider';
+import { VoiceEntryProvider, useVoiceEntry, type VoiceOfferFor } from './VoiceEntryProvider';
 import type { FeatureFlagCacheStorage, FeatureFlagRecord } from './featureFlagCache';
 import type { VoiceExplainerStorage } from './explainerStorage';
 
@@ -55,6 +55,14 @@ const original = process.env.EXPO_PUBLIC_VOICE_ENABLED;
 const originalOS = Platform.OS;
 const clients: QueryClient[] = [];
 
+/** What another module does: it may offer a better place for the same words. */
+let mockOffer: VoiceOfferFor | undefined;
+function OtherModule() {
+  const voice = useVoiceEntry();
+  voice?.setOffer(mockOffer);
+  return null;
+}
+
 function setup({
   server = async () => ({ voiceEntryEnabled: true }),
   nativeStatus = 'available',
@@ -96,6 +104,7 @@ function setup({
             explainerStorage={explainer}
             flagCache={flagCache}
           >
+            <OtherModule />
             <VoiceEntryButton entry="today" />
             <VoiceEntryButton entry="plan" contextDate="2026-12-05" kind="labeled" />
           </VoiceEntryProvider>
@@ -505,5 +514,44 @@ describe('offline and permission behavior (VOICE-QA-07, VOICE-QA-08)', () => {
     setup({ nativeStatus: 'restricted' });
     await flush();
     expect(screen.queryByLabelText('Add by voice')).toBeNull();
+  });
+});
+
+describe('another module understands the words better', () => {
+  afterEach(() => {
+    mockOffer = undefined;
+  });
+  const hearIt = async () => {
+    const t = setup();
+    await flush();
+    fireEvent.press(screen.getAllByLabelText('Add by voice')[0]!);
+    await flush();
+    await act(async () => {
+      t.emit.listening();
+      t.emit.final('Bench press 40 kg 3 sets of 10');
+      t.emit.end('stopped');
+    });
+    await flush();
+    return t;
+  };
+
+  it('offers it, and choosing it adds no task', async () => {
+    const accept = jest.fn();
+    mockOffer = (heard) =>
+      heard.startsWith('Bench')
+        ? { title: 'This sounds like training', label: 'Add to my workout', accept }
+        : undefined;
+    await hearIt();
+    fireEvent.press(screen.getByRole('button', { name: 'Add to my workout' }));
+    await flush();
+    expect(accept).toHaveBeenCalledTimes(1);
+    expect(mockCreate).not.toHaveBeenCalled();
+    expect(screen.queryByText('Check before adding')).toBeNull();
+  });
+
+  it('without an offer the sheet is as it always was', async () => {
+    await hearIt();
+    expect(screen.getByText('Check before adding')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add to my workout' })).toBeNull();
   });
 });

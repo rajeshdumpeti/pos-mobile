@@ -6,7 +6,7 @@ import { useTraining } from '../TrainingContext';
 import { begin, usualRest } from '../logic/training';
 import { collectOwn, type Exercise } from '../logic/exercises';
 import { workoutRoutes } from '../routes';
-import type { PlanSession } from '../types';
+import type { DaySession } from '../types';
 import { useFirstUnit, useWorkout } from './useWorkout';
 
 const noHistory = { recent_workouts: [], next_targets: [] };
@@ -47,7 +47,7 @@ export function useStart() {
   const { start, restSeconds } = useTraining();
   const { schedule } = useWorkout();
   const { context, goal } = useCoachFacts();
-  return (session?: PlanSession) => {
+  return (session?: DaySession) => {
     start(
       begin(session, {
         ...context,

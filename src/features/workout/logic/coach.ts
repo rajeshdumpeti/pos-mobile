@@ -1,4 +1,4 @@
-import type { PlanExercise, WeightUnit, Workout, WorkoutEntry, WorkoutOverview } from '../types';
+import type { DayExercise, WeightUnit, Workout, WorkoutEntry, WorkoutOverview } from '../types';
 import { daysBetween } from './dates';
 import { loadStep } from './exercises';
 import { roundToStep, shownLoad, toGrams } from './units';
@@ -48,7 +48,7 @@ export function reachedTarget(entry: WorkoutEntry): boolean {
 const loadOf = (entry: WorkoutEntry) => doneSets(entry)[0]?.load_grams ?? null;
 
 export function nextStep(
-  exercise: PlanExercise,
+  exercise: DayExercise,
   facts: Facts,
   today: string,
   unit: WeightUnit,
@@ -56,6 +56,23 @@ export function nextStep(
   const { exercise_key: key, measure, target_amount: goal } = exercise;
   const past = pastTimes(facts, key);
   const last = past[0];
+
+  const { today: own } = exercise;
+  if (own) {
+    // Nobody said a weight: the last one, or the person finds it at the gym.
+    const load = own.loadGrams ?? (last ? loadOf(last.entry) : null);
+    return {
+      amount: own.amount,
+      loadGrams: measure === 'load_reps' ? load : null,
+      why:
+        measure === 'load_reps' && load === null
+          ? 'You added this for today. Pick a weight that feels easy.'
+          : 'Your numbers for today.',
+      goesUp: false,
+      isChoice: true,
+      last,
+    };
+  }
 
   const chosen = facts.next_targets.find((target) => target.exercise_key === key);
   if (chosen && (!last || Date.parse(chosen.set_at) > Date.parse(last.workout.finished_at)))

@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
-import { DayText, GlassCard } from '@/design-system/daylight';
+import { Banner, DayText, GlassCard } from '@/design-system/daylight';
 import { nextStep } from '../logic/coach';
+import { useTellCoach } from '../tell/TellCoachContext';
 import type { Schedule } from '../logic/schedule';
 import { restNoteOn } from '../logic/days';
 import { isDone } from '../logic/records';
@@ -11,6 +12,8 @@ import type { WorkoutOverview } from '../types';
 import { useTraining } from '../TrainingContext';
 import { Action, Row, RowCard, SectionTitle, Tile } from './parts';
 import { RestDay } from './RestDay';
+import { useTodayExercise } from './TodayExerciseSheet';
+import { TodaySetup } from './TodaySetup';
 
 /** What one day holds: what was done, what is planned, or a calm line for a day without either. */
 export function DayPlan({
@@ -28,6 +31,9 @@ export function DayPlan({
   const { unsent } = useTraining();
   const waits = (id: string) => unsent.some((item) => item.id === id);
   const unit = schedule.plan?.weight_unit ?? 'kg';
+  const { can, problem } = useTellCoach();
+  const { training } = useTraining();
+  const changing = useTodayExercise(overview, schedule, unit);
   const done = schedule.workoutsOn(date);
   const session = schedule.sessionOn(date);
   const state = schedule.stateOf(date);
@@ -72,10 +78,14 @@ export function DayPlan({
         ))}
       </>
     );
+  // Today can be changed for today. The next days only show the plan.
+  const isMine = can && !training && date === schedule.today;
   if (session)
     return (
       <>
         <SectionTitle title={session.name} line={sessionLine(session)} />
+        {isMine ? <TodaySetup schedule={schedule} session={session} /> : null}
+        {isMine && problem ? <Banner variant="error" alert message={problem} /> : null}
         <RowCard>
           {session.exercises.map((exercise, index) => {
             const step = nextStep(exercise, overview, schedule.today, unit);
@@ -86,11 +96,14 @@ export function DayPlan({
                 tone={step.goesUp || exercise.area === 'cardio' ? 'success' : 'accent'}
                 last={index === session.exercises.length - 1}
                 {...plannedRow(exercise, step, unit)}
-                onPress={() => openExercise(exercise.exercise_key)}
+                onPress={() =>
+                  isMine ? changing.open(exercise) : openExercise(exercise.exercise_key)
+                }
               />
             );
           })}
         </RowCard>
+        {changing.sheet}
       </>
     );
   if (state === 'rest' && date <= schedule.today)

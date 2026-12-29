@@ -29,7 +29,8 @@ export type ReminderChoice = {
 };
 
 /**
- * Pure. One message on each training day that is still open, never more. Only the next one says
+ * Pure. One message on each training day that is still open, never more. A time that was said for one
+ * day counts for that day, also when the reminder for all days is off. Only the next one says
  * which workout it is: after a day that did not happen, the later ones would name the wrong one.
  */
 export function trainingReminders(
@@ -39,7 +40,6 @@ export function trainingReminders(
   /** Someone who is training right now needs no reminder today. */
   going = false,
 ): ReminderRequest[] {
-  if (!choice.on) return [];
   const { today, zone } = schedule;
   const open = Array.from({ length: DAYS_AHEAD }, (_, index) => addDays(today, index)).flatMap(
     (date) => {
@@ -48,7 +48,8 @@ export function trainingReminders(
     },
   );
   return open.flatMap(({ date, session }, index) => {
-    const instant = wallTimeCandidates(date, choice.time, zone)[0];
+    const time = schedule.setupOn(date)?.start_time ?? (choice.on ? choice.time : undefined);
+    const instant = time && wallTimeCandidates(date, time, zone)[0];
     if (!instant || Date.parse(instant) <= now || (going && date === today)) return [];
     const minutes = aboutMinutes(
       session.exercises.map((item) => ({

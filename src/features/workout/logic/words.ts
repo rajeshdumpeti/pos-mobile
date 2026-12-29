@@ -1,11 +1,13 @@
 import type {
+  DayExercise,
+  DaySession,
   Measure,
   PlanExercise,
-  PlanSession,
   WeightUnit,
   WorkoutEntry,
   WorkoutOverview,
 } from '../types';
+import { clockLabel } from './clock';
 import type { NextStep } from './coach';
 import { nextStep } from './coach';
 import { dayName, listWords, weekdayName } from './dates';
@@ -34,13 +36,21 @@ export const sizeLine = (exercises: readonly Sized[]) =>
   exercises.length === 0
     ? 'No exercises yet'
     : `${countOf(exercises.length, 'exercise')}, about ${aboutMinutes(exercises)} min`;
-export const sessionLine = (session: PlanSession) => sizeLine(session.exercises.map(sized));
+export const sessionLine = (session: DaySession) => sizeLine(session.exercises.map(sized));
 
 /** "3 × 12 reps", and for one block of time only "15 min". */
 export const setsLabel = ({ measure, sets, target }: Sized) =>
   measure === 'minutes' && sets === 1
     ? amountLabel(measure, target)
     : `${sets} × ${amountLabel(measure, target)}`;
+/** The same, and "12, 10, 8 reps" when the sets differ. */
+export const amountsLabel = (
+  measure: Measure,
+  sets: number,
+  target: number,
+  amounts?: readonly number[] | null,
+) =>
+  amounts ? `${amounts.join(', ')} ${amountWord(measure)}` : setsLabel({ measure, sets, target });
 export const setsSpoken = ({ measure, sets, target }: Sized) =>
   `${countOf(sets, 'set')} of ${amountSpoken(measure, target)}`;
 const unitSpoken = { kg: 'kilograms', lb: 'pounds' } as const;
@@ -90,6 +100,17 @@ export function todayCoach(
     const up = steps.filter((step) => step.goesUp).length;
     const known = steps.some((step) => step.last);
     const sore = isSore(overview, today);
+    const time = schedule.setupOn(today)?.start_time;
+    if (time)
+      return {
+        label: 'Today',
+        headline: `${session.name} at ${clockLabel(time)}`,
+        reason: `${sessionLine(session)}. ${
+          sore
+            ? 'You felt very sore, so go lighter if you need.'
+            : 'Everything is ready. You can also start earlier.'
+        }`,
+      };
     return {
       label: 'Today',
       headline: session.name,
@@ -131,21 +152,30 @@ export function lifeLine(schedule: Schedule): string {
 }
 
 /** One planned exercise: what to do, how heavy, and what happened last time. */
-export function plannedRow(exercise: PlanExercise, step: NextStep, unit: WeightUnit) {
+export function plannedRow(exercise: DayExercise, step: NextStep, unit: WeightUnit) {
   const now = { ...sized(exercise), target: step.amount };
+  const { today: own } = exercise;
+  const sets = amountsLabel(exercise.measure, now.sets, now.target, own?.amounts);
   const load = step.loadGrams;
   const loaded = exercise.measure === 'load_reps' && load !== null && load > 0;
-  const last = step.last
-    ? `Last: ${setsLine(step.last.entry.sets, exercise.measure, unit)}`
-    : 'First time';
+  const last = [
+    own && (own.added ? 'Added by you' : 'Changed for today'),
+    step.last
+      ? `${own ? 'last' : 'Last'}: ${setsLine(step.last.entry.sets, exercise.measure, unit)}`
+      : own
+        ? undefined
+        : 'First time',
+  ]
+    .filter(Boolean)
+    .join(', ');
   return {
     title: exercise.exercise_name,
     line: last,
-    value: loaded ? loadLabel(load, unit) : setsLabel(now),
-    valueLine: loaded ? setsLabel(now) : undefined,
+    value: loaded ? loadLabel(load, unit) : sets,
+    valueLine: loaded ? sets : undefined,
     spoken: [
       exercise.exercise_name,
-      setsSpoken(now),
+      own?.amounts ? sets : setsSpoken(now),
       loaded ? loadSpoken(load, unit) : undefined,
       last,
     ]

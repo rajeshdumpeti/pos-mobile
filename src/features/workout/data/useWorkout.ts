@@ -13,6 +13,7 @@ import type {
   NextTargetValues,
   RestNote,
   SavePlanBody,
+  SetupValues,
   WeightUnit,
   WorkoutOverview,
 } from '../types';
@@ -108,6 +109,8 @@ type Operation =
   | { type: 'delete'; version: number }
   | { type: 'days'; changes: readonly DayChange[] }
   | { type: 'rest'; rest: RestNote }
+  /** What was prepared for one day. */
+  | { type: 'setup'; date: string; setup: SetupValues }
   /** The person's own numbers for next time. Without values the coach decides again. */
   | { type: 'target'; key: string; values?: NextTargetValues };
 
@@ -139,6 +142,8 @@ export function usePlanActions() {
           return workoutService.changeDays(token, zone, operation.changes);
         case 'rest':
           return workoutService.saveRestNote(token, zone, operation.rest);
+        case 'setup':
+          return workoutService.saveDaySetup(token, zone, operation.date, operation.setup);
         case 'target':
           return operation.values
             ? workoutService.saveNextTarget(token, zone, operation.key, operation.values)

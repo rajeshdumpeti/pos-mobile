@@ -8,6 +8,7 @@ import type {
   RestNote,
   SavePlanBody,
   SaveWorkoutBody,
+  SetupValues,
   WeightUnit,
 } from '../types';
 import { requireOverview, requirePage, requireWorkout } from './validation';
@@ -105,6 +106,17 @@ export function createWorkoutService(request: Request) {
           method: 'PUT',
           credential,
           body: { timezone, feeling: rest.feeling, note: rest.note },
+          expectedStatuses: [200],
+        }),
+      ),
+    /** What was prepared for one day. An empty one takes it away again. */
+    saveDaySetup: async (credential: string, timezone: string, date: string, setup: SetupValues) =>
+      requireOverview(
+        await request<unknown, SetupValues & { timezone: string }>({
+          path: `${ROOT}/days/${date}/setup`,
+          method: 'PUT',
+          credential,
+          body: { timezone, ...setup },
           expectedStatuses: [200],
         }),
       ),

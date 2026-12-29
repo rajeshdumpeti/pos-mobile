@@ -4,11 +4,13 @@ import {
   BottomSheet,
   Button,
   DayText,
+  GlassCard,
   SunArcMark,
   WorkingMark,
   type ButtonProps,
 } from '@/design-system/daylight';
 import { failureCopy, voiceCopy } from '../copy';
+import type { VoiceOffer } from '../VoiceEntryProvider';
 import type { VoiceSessionController } from '../session/controller';
 import type { VoiceSessionState } from '../session/types';
 import { ListeningView } from './ListeningView';
@@ -33,11 +35,14 @@ export function VoiceSheet({
   visible,
   state,
   controller,
+  offer,
   actions,
 }: {
   visible: boolean;
   state: VoiceSessionState;
   controller: VoiceSessionController;
+  /** Another module understands these words better. */
+  offer?: VoiceOffer;
   actions: VoiceSheetActions;
 }) {
   const cancellable = !['saving', 'unknown_outcome'].includes(state.phase);
@@ -110,6 +115,17 @@ export function VoiceSheet({
           </DayText>
         </View>
       )}
+      {offer ? (
+        <GlassCard radius={20} style={{ padding: 14, gap: 12 }}>
+          <DayText variant="label">{offer.title}</DayText>
+          <Button
+            label={offer.label}
+            variant="secondary"
+            leadingIcon="dumbbell"
+            onPress={offer.accept}
+          />
+        </GlassCard>
+      ) : null}
       {reviewing && <ReviewCard state={state} controller={controller} />}
       {state.phase === 'unknown_outcome' && (
         <View style={{ gap: 16 }}>

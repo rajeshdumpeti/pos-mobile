@@ -4,7 +4,8 @@ import { useWaterPreferences } from '@/features/water/data/preferences';
 import { useWaterDay } from '@/features/water/data/useWater';
 import { GLASS_COUNT } from '@/features/water/types';
 import { useWorkout } from '@/features/workout/data/useWorkout';
-import { clockLabel, minutesOf, useReminderChoice } from '@/features/workout/data/reminderChoice';
+import { useReminderChoice } from '@/features/workout/data/reminderChoice';
+import { clockLabel, minutesOf } from '@/features/workout/logic/clock';
 import { restNoteOn } from '@/features/workout/logic/days';
 import { trainingToday } from '@/features/workout/logic/today';
 import { sessionLine } from '@/features/workout/logic/words';
@@ -54,6 +55,11 @@ export function useParts(account: string) {
     [going, schedule, workout.overview],
   );
 
+  // A time for today counts more than the usual one, and needs no reminder to be known.
+  const chosen = planned && schedule?.setupOn(workout.today)?.start_time;
+  const usual = isRemindersBuildEnabled() && reminder.on ? reminder.time : undefined;
+  const at = chosen ?? usual;
+
   return {
     settled: settled || !loading,
     choices,
@@ -69,13 +75,15 @@ export function useParts(account: string) {
     refreshWater: waterDay.refresh,
     training: {
       finished,
-      planned: planned ? { name: planned.name, line: sessionLine(planned) } : undefined,
+      planned: planned
+        ? {
+            name: planned.name,
+            line: [chosen && clockLabel(chosen), sessionLine(planned)].filter(Boolean).join(', '),
+          }
+        : undefined,
       /** For the coach. */
       today,
-      at:
-        isRemindersBuildEnabled() && reminder.on
-          ? { minutes: minutesOf(reminder.time), label: clockLabel(reminder.time) }
-          : undefined,
+      at: at ? { minutes: minutesOf(at), label: clockLabel(at) } : undefined,
       schedule,
       restNote: (date: string) =>
         (workout.overview && restNoteOn(workout.overview, date)?.note) ?? null,

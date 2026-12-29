@@ -193,6 +193,11 @@ afterEach(() => {
 });
 
 test('a whole workout: numbers filled in, one button, a first weight, finished and saved', async () => {
+  mockService.saveWorkout.mockImplementation(async (_token, id, body) => {
+    const workout = saved(id, body);
+    mockService.overview.mockResolvedValue(overviewFixture({ plan, recent_workouts: [workout] }));
+    return workout;
+  });
   const view = await begin();
   expect(screen.getByText('0 of 3 sets')).toBeTruthy();
   await finishAll();
@@ -216,9 +221,6 @@ test('a whole workout: numbers filled in, one button, a first weight, finished a
   // Sent, so nothing about it stays on the phone.
   expect(await AsyncStorage.getItem(`@pos/workout/v1/${mockAccount}`)).toBeNull();
   mockParams = { id };
-  mockService.overview.mockResolvedValue(
-    overviewFixture({ plan, recent_workouts: [saved(id, body)] }),
-  );
   await view.page(<FinishedScreen />);
   expect(screen.getByText('Upper body is done')).toBeTruthy();
   expect(screen.getByLabelText(/^Bench press. Next time 42.5 kilograms, 10 reps/)).toBeTruthy();

@@ -33,33 +33,31 @@ export async function setTrainingReminders(wanted: Wanted) {
  */
 export function TrainingReminders() {
   const { account } = usePlanning();
-  const { ready, on } = useReminderChoice(account);
-  if (!isRemindersBuildEnabled() || !ready) return null;
-  return on ? <On account={account} /> : <Off />;
+  const { ready } = useReminderChoice(account);
+  return isRemindersBuildEnabled() && ready ? <Waiting account={account} /> : null;
 }
-function Off() {
-  useEffect(() => void setTrainingReminders(null), []);
-  return null;
-}
-function On({ account }: { account: string }) {
-  const { time, names } = useReminderChoice(account);
+function Waiting({ account }: { account: string }) {
+  const { on, time, names } = useReminderChoice(account);
   const { schedule, off } = useWorkout();
   const { training, ready } = useTraining();
   const pathname = usePathname();
   const revision = useReminderRevision();
   const going = Boolean(training);
-  // Only an answer changes them: a failed read leaves them alone.
+  // Only an answer changes them: a failed read leaves them alone. Switched off, none is left but
+  // the one for a time that was chosen for a single day.
   const wanted: Wanted | undefined = off
     ? null
     : schedule && ready
-      ? { schedule, choice: { on: true, time, names }, going }
-      : undefined;
+      ? { schedule, choice: { on, time, names }, going }
+      : on
+        ? undefined
+        : null;
   const latest = useRef(wanted);
   latest.current = wanted;
   useEffect(() => {
     if (latest.current !== undefined) void setTrainingReminders(latest.current);
     // The path covers coming back from the page that asks for notifications.
-  }, [going, names, off, pathname, ready, revision, schedule, time]);
+  }, [going, names, off, on, pathname, ready, revision, schedule, time]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active' && latest.current !== undefined)

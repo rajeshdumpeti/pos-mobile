@@ -129,5 +129,6 @@ export const overviewFixture = (changes: Partial<WorkoutOverview> = {}): Workout
   day_choices: [],
   rest_notes: [],
   next_targets: [],
+  day_setups: [],
   ...changes,
 });
