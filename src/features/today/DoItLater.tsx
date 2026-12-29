@@ -16,6 +16,7 @@ import { useAuthenticationConnectivity } from '@/features/auth/integration/useCo
 import { FailureNotice } from './PlanItemPage';
 import { laterChoices, type LaterChoice } from './laterChoices';
 import { friendlyTime } from './presentation';
+import { timestampInZone } from './time';
 import { usePlanItem } from './usePlanItem';
 import { usePlanMutations } from './usePlanMutations';
 import type { PlanItem } from './types';
@@ -224,9 +225,15 @@ export function MovedToast({ moved, onDone }: { moved: MovedTask | null; onDone:
   const mutations = usePlanMutations(moved?.id);
   const undo = async () => {
     if (!moved) return;
+    const { before } = moved;
+    // The server answers in UTC, but takes a time only with the offset of the task's own timezone.
+    const inZone = (value: string | null) =>
+      value ? timestampInZone(value, before.timezone) : null;
     const restored = await mutations.update({
       expected_version: moved.version,
-      ...moved.before,
+      ...before,
+      scheduled_start_at: inZone(before.scheduled_start_at),
+      scheduled_end_at: inZone(before.scheduled_end_at),
     });
     if (!restored) {
       AccessibilityInfo.announceForAccessibility?.('Couldn’t undo. Open the task to change it.');
