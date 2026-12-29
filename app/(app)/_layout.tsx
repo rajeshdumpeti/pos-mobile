@@ -74,6 +74,11 @@ export default function AppLayout() {
                 <Stack.Screen name="quick-log" options={{ presentation: 'card' }} />
                 <Stack.Screen name="focus" options={{ animation: 'fade' }} />
                 <Stack.Screen
+                  name="review-pictures"
+                  // Swiping belongs to the pictures, not to going back.
+                  options={{ animation: 'fade', gestureEnabled: false }}
+                />
+                <Stack.Screen
                   name="plan-item-new"
                   options={{
                     presentation: 'modal',

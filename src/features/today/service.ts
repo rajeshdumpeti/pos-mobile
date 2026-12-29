@@ -91,13 +91,19 @@ export function createPlanningService(request: Request) {
           expectedStatuses: [200],
         }),
       ),
-    complete: async (credential: string, id: string, expected_version: number) =>
+    /** `completed_at` only corrects the past: about when it was really done. */
+    complete: async (
+      credential: string,
+      id: string,
+      expected_version: number,
+      completed_at?: string,
+    ) =>
       requirePlanItem(
-        await request<unknown, { expected_version: number }>({
+        await request<unknown, { expected_version: number; completed_at?: string }>({
           path: itemPath(id) + '/complete',
           method: 'POST',
           credential,
-          body: { expected_version },
+          body: { expected_version, ...(completed_at ? { completed_at } : {}) },
           expectedStatuses: [200],
         }),
       ),

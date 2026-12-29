@@ -256,7 +256,14 @@ describe('Moved toast and Undo', () => {
     const done = jest.fn();
     toast(done);
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Undo' })));
-    expect(mockUpdate).toHaveBeenCalledWith({ expected_version: 5, ...moved.before });
+    expect(mockUpdate).toHaveBeenCalledWith({
+      expected_version: 5,
+      scheduled_for_date: '2026-12-22',
+      timezone: NY,
+      // With the offset of the task's timezone: the server refuses a time in UTC.
+      scheduled_start_at: '2026-12-22T13:00:00-05:00',
+      scheduled_end_at: '2026-12-22T14:00:00-05:00',
+    });
     expect(done).toHaveBeenCalled();
   });
 });
