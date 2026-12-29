@@ -33,6 +33,19 @@ const mockSession = {
   logout: jest.fn(async () => undefined),
   logoutAll: jest.fn(async () => true),
 };
+const mockGoogle = {
+  choose: jest.fn(),
+  forget: jest.fn(async () => undefined),
+  disconnect: jest.fn(async () => undefined),
+};
+jest.mock('@/features/auth/integration/google/googleAccount', () => ({
+  ...jest.requireActual('@/features/auth/integration/google/googleAccount'),
+  googleAccount: {
+    choose: () => mockGoogle.choose(),
+    forget: () => mockGoogle.forget(),
+    disconnect: () => mockGoogle.disconnect(),
+  },
+}));
 const mockReset = jest.fn(async (_email: string) => undefined);
 jest.mock('@/features/auth/integration', () => ({
   useAuthenticationCapabilities: () => ({
@@ -355,7 +368,7 @@ test('deleting: the server first, then the phone, then goodbye', async () => {
   type('Password', 'the old long password');
   press('Delete forever');
   await screen.findByText('Deleting your data');
-  expect(spies.remove).toHaveBeenCalledWith('token', 'the old long password');
+  expect(spies.remove).toHaveBeenCalledWith('token', { password: 'the old long password' });
   await waitFor(() => expect(mockSession.clear).toHaveBeenCalledTimes(1));
   await waitFor(async () =>
     expect(await AsyncStorage.getAllKeys()).toEqual(['@pos/workout/v1/other']),
@@ -363,4 +376,34 @@ test('deleting: the server first, then the phone, then goodbye', async () => {
   await screen.findByText('Your account is deleted', {}, { timeout: 5_000 });
   press('Done');
   expect(screen.queryByTestId('account-deleted')).toBeNull();
+}, 12_000);
+
+test('somebody who joined with Google has no password row, and Google confirms the deletion', async () => {
+  spies.profile.mockResolvedValue({ ...profile, has_password: false, google_connected: true });
+  const you = show(<YouScreen />);
+  await screen.findByText('Connected. You can sign in with it.');
+  expect(screen.queryByText('Password')).toBeNull();
+  you.unmount();
+
+  mockGoogle.choose.mockResolvedValueOnce({ kind: 'closed' });
+  show(<DeleteConfirmScreen />);
+  await screen.findByRole('button', { name: 'Continue with Google and delete' });
+  expect(screen.queryByLabelText('Password')).toBeNull();
+  press('Continue with Google and delete');
+  await screen.findByText('Google was closed. Nothing was changed.');
+  expect(spies.remove).not.toHaveBeenCalled();
+
+  mockGoogle.choose.mockResolvedValue({ kind: 'chosen', idToken: 'proof', person: {} });
+  spies.remove.mockRejectedValueOnce(
+    new ApiError('http', 'x', { status: 403, code: 'google_account_mismatch' }),
+  );
+  press('Continue with Google and delete');
+  await screen.findByText(/This is another Google account/);
+  expect(mockGoogle.forget).toHaveBeenCalledTimes(1);
+  expect(mockSession.clear).not.toHaveBeenCalled();
+
+  press('Continue with Google and delete');
+  await waitFor(() => expect(mockGoogle.disconnect).toHaveBeenCalledTimes(1));
+  expect(spies.remove).toHaveBeenLastCalledWith('token', { google_id_token: 'proof' });
+  expect(mockSession.clear).toHaveBeenCalledTimes(1);
 }, 12_000);

@@ -45,6 +45,13 @@ export function createAuthenticationService(request: Request) {
         body,
         expectedStatuses: [200, 403],
       }),
+    signInWithGoogle: (body: S['GoogleSignInRequest']) =>
+      request<S['SessionTokenResponse'], S['GoogleSignInRequest']>({
+        path: '/api/v1/auth/google/sessions',
+        method: 'POST',
+        body,
+        expectedStatuses: [200],
+      }),
     refresh: (body: S['RefreshSessionRequest'], idempotencyKey: string) =>
       request<S['SessionTokenResponse'], S['RefreshSessionRequest']>({
         path: '/api/v1/auth/sessions/refresh',

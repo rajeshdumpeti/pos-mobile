@@ -6,6 +6,8 @@ import type {
   AuthTransportFailure,
 } from './authOperation';
 
+export const OFFLINE_WORDS = 'You’re offline. Everything you typed is still here.';
+
 const knownCodes = [
   'invalid_credentials',
   'email_not_verified',
@@ -37,6 +39,12 @@ const knownCodes = [
   'request_validation_failed',
   'request_too_large',
   'unsupported_media_type',
+  'google_sign_in_not_enabled',
+  'google_credential_invalid',
+  'google_sign_up_required',
+  'google_password_required',
+  'google_password_incorrect',
+  'google_account_mismatch',
 ] as const satisfies readonly AuthContractFailureCode[];
 
 const failureEnvelope = z
@@ -67,17 +75,20 @@ const presentations: Record<
 > = {
   invalid_credentials: {
     category: 'invalidCredentials',
-    message: 'Email or password is incorrect.',
+    message: 'Email or password isn’t right. Try again, or reset your password.',
   },
   email_not_verified: {
     category: 'verificationRequired',
-    message: 'Email verification is required.',
+    message: 'One step left: confirm your email first.',
   },
   account_unavailable: {
     category: 'securityDenied',
-    message: 'This account is unavailable.',
+    message: 'This account can’t be used right now.',
   },
-  account_already_exists: { category: 'securityDenied', message: 'This account already exists.' },
+  account_already_exists: {
+    category: 'securityDenied',
+    message: 'You already have an account with this email. Please sign in.',
+  },
   refresh_session_invalid: { category: 'securityDenied', message: 'Please sign in again.' },
   refresh_session_expired: { category: 'securityDenied', message: 'Please sign in again.' },
   refresh_session_replayed: { category: 'securityDenied', message: 'Please sign in again.' },
@@ -87,79 +98,103 @@ const presentations: Record<
   access_token_expired: { category: 'securityDenied', message: 'Please sign in again.' },
   verification_flow_invalid: {
     category: 'verificationUnavailable',
-    message: 'This verification request is unavailable.',
+    message: 'This code can’t be used any more. Sign in to get a new one.',
   },
   verification_flow_expired: {
     category: 'verificationUnavailable',
-    message: 'This verification request has expired.',
+    message: 'This took a little long. Sign in to get a new code.',
   },
   verification_code_invalid: {
     category: 'verificationUnavailable',
-    message: 'The verification code is incorrect.',
+    message: 'That code isn’t right. Check the email and try again.',
   },
   verification_code_expired: {
     category: 'verificationUnavailable',
-    message: 'The verification code has expired.',
+    message: 'This code is older than 10 minutes. Send a new one below.',
   },
   verification_attempts_exceeded: {
     category: 'rateLimited',
-    message: 'Too many verification attempts. Try again later.',
+    message: 'Too many wrong codes. Send a new one below.',
   },
   resend_cooldown_active: {
     category: 'rateLimited',
-    message: 'Please wait before requesting another code.',
+    message: 'A code was just sent. Please wait a moment for the next one.',
   },
   reset_token_invalid: {
     category: 'resetUnavailable',
-    message: 'This password reset link is unavailable.',
+    message: 'This link doesn’t work any more.',
   },
   reset_token_expired: {
     category: 'resetUnavailable',
-    message: 'This password reset link has expired.',
+    message: 'This link has expired.',
   },
   password_rejected: {
     category: 'securityDenied',
-    message: 'The password was not accepted.',
+    message: 'This password is too common. Try a short sentence.',
   },
   legal_acceptance_outdated: {
     category: 'securityDenied',
-    message: 'The registration terms have changed.',
+    message: 'The terms have changed. Please look at them again.',
   },
   legal_consent_required: {
     category: 'securityDenied',
-    message: 'Review and accept the current Terms and Privacy Policy.',
+    message: 'Please accept both documents to go on.',
   },
   legal_consent_not_applicable: {
     category: 'securityDenied',
-    message: 'Registration policy changed. Review the current form and try again.',
+    message: 'Something on this page has changed. Please try again.',
   },
   authentication_configuration_unavailable: {
     category: 'serverUnavailable',
-    message: 'Registration is temporarily unavailable.',
+    message: 'New accounts can’t be made right now. Try again in a moment.',
   },
   dependency_unavailable: {
     category: 'serverUnavailable',
-    message: 'Authentication is temporarily unavailable.',
+    message: 'POS can’t be reached right now. Try again in a moment.',
   },
   internal_server_error: {
     category: 'serverUnavailable',
-    message: 'Authentication is temporarily unavailable.',
+    message: 'POS can’t be reached right now. Try again in a moment.',
   },
   rate_limited: {
     category: 'rateLimited',
-    message: 'Please wait before trying again.',
+    message: 'Too many tries. Please wait a moment.',
   },
   request_validation_failed: {
     category: 'unexpected',
-    message: 'Review the information and try again.',
+    message: 'Something here isn’t right. Please check it and try again.',
   },
   request_too_large: {
     category: 'unexpected',
-    message: 'We could not complete that request.',
+    message: 'That didn’t work. Please try again.',
   },
   unsupported_media_type: {
     category: 'unexpected',
-    message: 'We could not complete that request.',
+    message: 'That didn’t work. Please try again.',
+  },
+  google_sign_in_not_enabled: {
+    category: 'serverUnavailable',
+    message: 'Google can’t be used right now. Please use your email.',
+  },
+  google_credential_invalid: {
+    category: 'unexpected',
+    message: 'This took a little long. Please continue with Google again.',
+  },
+  google_sign_up_required: {
+    category: 'unexpected',
+    message: 'There is no account for this Google account yet.',
+  },
+  google_password_required: {
+    category: 'unexpected',
+    message: 'You already have an account with this email.',
+  },
+  google_password_incorrect: {
+    category: 'invalidCredentials',
+    message: 'That password isn’t right. Try again.',
+  },
+  google_account_mismatch: {
+    category: 'securityDenied',
+    message: 'This is another Google account. Choose the one you use for POS.',
   },
 };
 
@@ -202,7 +237,7 @@ export function mapAuthFailure(input: unknown): AuthOperationFailure {
     return {
       kind: 'operation',
       category: 'unexpected',
-      message: 'We could not complete that step.',
+      message: 'That didn’t work. Please try again.',
     };
   }
   const presentation = presentations[parsed.data.code];
@@ -223,6 +258,6 @@ export function offlineAuthFailure(): AuthTransportFailure {
   return {
     kind: 'transport',
     category: 'offline',
-    message: 'Check your connection and try again.',
+    message: OFFLINE_WORDS,
   };
 }

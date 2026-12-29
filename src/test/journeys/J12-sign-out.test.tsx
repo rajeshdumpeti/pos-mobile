@@ -55,7 +55,7 @@ test('J12: sign out ends an open voice card, forgets the saved server answer and
 
   // Back to the signed-out start, with nothing of the task on screen or stored.
   expect(
-    await screen.findByRole('button', { name: 'Continue with Email' }, { timeout: 8000 }),
+    await screen.findByRole('button', { name: 'Sign in with email' }, { timeout: 8000 }),
   ).toBeTruthy();
   await settle(50);
   expect(screen.queryByText(/Secret surprise party/)).toBeNull();
@@ -82,7 +82,7 @@ test('J12b: signing out from Profile returns to Welcome and a new sign-in starts
   fireEvent.press(await screen.findByRole('button', { name: 'Open Profile' }, { timeout: 8000 }));
   fireEvent.press(await screen.findByRole('button', { name: 'Log Out' }));
   expect(
-    await screen.findByRole('button', { name: 'Continue with Email' }, { timeout: 8000 }),
+    await screen.findByRole('button', { name: 'Sign in with email' }, { timeout: 8000 }),
   ).toBeTruthy();
   expect(secureStoreContents.keys()).toEqual([]);
   expect(screen.queryByRole('button', { name: 'Open Profile' })).toBeNull();

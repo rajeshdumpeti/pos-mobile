@@ -27,12 +27,12 @@ const wrap = () =>
 test.each([
   ['offline', 'You’re offline'],
   ['security', 'Something went wrong'],
-  ['too-many-attempts', 'Too many attempts'],
-] as const)('the %s preview shows its screen with Try Again disabled', (state, title) => {
+  ['too-many-attempts', 'Too many tries'],
+] as const)('the %s preview shows its screen with Try again disabled', (state, title) => {
   mockState = state;
   const view = wrap();
   expect(view.getByRole('header', { name: title })).toBeTruthy();
-  expect(view.getByRole('button', { name: 'Try Again' }).props.accessibilityState.disabled).toBe(
+  expect(view.getByRole('button', { name: 'Try again' }).props.accessibilityState.disabled).toBe(
     true,
   );
 });

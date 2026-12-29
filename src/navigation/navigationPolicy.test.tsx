@@ -37,6 +37,8 @@ test('central policy redirects signed-in entry routes but preserves recovery rou
   expect(shouldRedirectAuthRoute('signedIn', '/welcome')).toBe(true);
   expect(shouldRedirectAuthRoute('signedIn', routes.auth.signIn)).toBe(true);
   expect(shouldRedirectAuthRoute('signedIn', '/create-account')).toBe(true);
+  expect(shouldRedirectAuthRoute('signedIn', '/google-new')).toBe(true);
+  expect(shouldRedirectAuthRoute('signedIn', routes.auth.googleConnect)).toBe(true);
   expect(shouldRedirectAuthRoute('signedIn', '/reset-password')).toBe(false);
   expect(shouldRedirectAuthRoute('signedOut', '/welcome')).toBe(false);
 });
@@ -115,6 +117,8 @@ test('route inventory contains only the authorized root, auth, and protected fil
       '(auth)/_layout.tsx',
       '(auth)/create-account.tsx',
       '(auth)/forgot-password.tsx',
+      '(auth)/google-connect.tsx',
+      '(auth)/google-new.tsx',
       '(auth)/offline.tsx',
       '(auth)/password-updated.tsx',
       '(auth)/reset-link-sent.tsx',

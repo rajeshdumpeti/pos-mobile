@@ -325,6 +325,10 @@ Existing tests: `app-shell/Shell.test.tsx`.
 
 ## Welcome and sign in (`FI-WELC`, `FI-SIGNIN`)
 
+> Redesigned on 2026-12-29. The functions in this section and the next three are all still there;
+> their current words, the two versions of Welcome and Continue with Google are in
+> [google-sign-in.md](../google-sign-in.md).
+
 All auth screens share `AuthScaffold`: a Back (or Close for modals) icon button, optional illustration, title, subtitle, footer actions. Back and Close fall back to Welcome or Sign in.
 
 | ID           | Control or state        | Label / copy                                                                                                                                                                                                                                                                                                             | When                                       | Goes to / effect                                                                                                        | Journey |

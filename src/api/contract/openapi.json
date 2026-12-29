@@ -12612,7 +12612,7 @@
       "post": {
         "tags": ["Profile"],
         "summary": "Delete the account and everything in it",
-        "description": "Final, at once and in one step: account, sessions and every record go. There is no way back. One short email confirms it, and then the address is removed as well.",
+        "description": "Final, at once and in one step: account, sessions and every record go. There is no way back. One short email confirms it, and then the address is removed as well. Confirmed with the password, or with a fresh ID token of the connected Google account (400 google_credential_invalid, 403 google_account_mismatch).",
         "operationId": "delete_account",
         "requestBody": {
           "content": {
@@ -12761,6 +12761,24 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "The operation is not supported for this resource.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -12768,6 +12786,224 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/auth/google/sessions": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Sign in, sign up or connect with Google",
+        "description": "Send the ID token first and alone. A known Google account is signed in. Otherwise the answer says what is missing, and the same ID token is sent again with it. ID tokens older than ten minutes are refused. Google passwords and Google access tokens are never sent to POS.",
+        "operationId": "create_google_session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionTokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "google_credential_invalid: ask Google again. Legal consent errors are those of registration.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "google_password_incorrect or account_unavailable.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "google_sign_up_required: ask, then send create_account. google_password_required: ask for the POS password, then send it. legal_acceptance_outdated: refetch the policy.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The authentication request is too large.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The authentication request must use JSON.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request or legal acceptance could not be validated.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Authentication admission, verification attempts, or resend cooldown was exceeded.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Bounded delay in seconds when throttled.",
+                "schema": {
+                  "type": "integer",
+                  "maximum": 3600.0,
+                  "minimum": 1.0
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected safe internal failure occurred.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required persistence or cryptographic dependency is unavailable.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "google_sign_in_not_enabled on this server.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -19599,18 +19835,43 @@
       "DeleteAccountRequest": {
         "properties": {
           "password": {
-            "type": "string",
-            "maxLength": 1024,
-            "minLength": 1,
-            "format": "password",
             "title": "Password",
+            "writeOnly": true,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024,
+                "minLength": 1,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "google_id_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4096,
+                "minLength": 100,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Google Id Token",
+            "description": "A fresh ID token of the connected Google account.",
             "writeOnly": true
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["password"],
-        "title": "DeleteAccountRequest"
+        "title": "DeleteAccountRequest",
+        "description": "Exactly one of the two."
       },
       "PasswordRefusedResponse": {
         "properties": {
@@ -19672,11 +19933,20 @@
               }
             ],
             "description": "How weights are shown. Null until units were chosen at sign-up."
+          },
+          "has_password": {
+            "type": "boolean",
+            "title": "Has Password",
+            "description": "False for people who joined with Google: they confirm with Google."
+          },
+          "google_connected": {
+            "type": "boolean",
+            "title": "Google Connected"
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["display_name", "email", "weight_unit"],
+        "required": ["display_name", "email", "weight_unit", "has_password", "google_connected"],
         "title": "ProfileResponse"
       },
       "ShownWeight": {
@@ -19684,6 +19954,96 @@
         "enum": ["kg", "lb"],
         "title": "ShownWeight",
         "description": "How weights are shown. Stored weights are grams and never change."
+      },
+      "GoogleSignInRequest": {
+        "properties": {
+          "id_token": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 100,
+            "format": "password",
+            "title": "Id Token",
+            "description": "The ID token the Google SDK returned a moment ago.",
+            "writeOnly": true
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1024,
+                "minLength": 1,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password",
+            "description": "Only after google_password_required: connects the existing account.",
+            "writeOnly": true
+          },
+          "create_account": {
+            "type": "boolean",
+            "title": "Create Account",
+            "description": "Only after google_sign_up_required and a clear yes from the person.",
+            "default": false
+          },
+          "terms_accepted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Accepted",
+            "description": "With create_account, exactly as in RegistrationRequest."
+          },
+          "privacy_accepted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privacy Accepted",
+            "description": "With create_account, exactly as in RegistrationRequest."
+          },
+          "terms_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Version"
+          },
+          "privacy_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Privacy Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["id_token"],
+        "title": "GoogleSignInRequest"
       }
     },
     "securitySchemes": {
@@ -19693,7 +20053,7 @@
       }
     }
   },
-  "x-pos-authentication-contract-version": "1.1.0",
+  "x-pos-authentication-contract-version": "1.2.0",
   "x-pos-today-contract-version": "1.0",
   "x-pos-plan-contract-version": "1.0",
   "x-pos-inbox-contract-version": "1.0",

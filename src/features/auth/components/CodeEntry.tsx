@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { TextInput as NativeTextInput, View, StyleSheet, useWindowDimensions } from 'react-native';
-import { DayText } from '@/design-system/daylight';
+import { DayText, Icon } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 
 export function CodeEntry({
@@ -24,7 +24,7 @@ export function CodeEntry({
   return (
     <View style={{ gap: 12 }}>
       <DayText variant="buttonCompact" color="textSecondary">
-        Verification code
+        Code
       </DayText>
       <View>
         <View
@@ -43,16 +43,17 @@ export function CodeEntry({
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderRadius: daylight.radii.field,
-                borderWidth: 2,
-                borderColor:
-                  focused && index === Math.min(code.length, 5)
+                borderWidth: error || (focused && index === Math.min(code.length, 5)) ? 2 : 1,
+                borderColor: error
+                  ? daylight.colors.danger
+                  : focused && index === Math.min(code.length, 5)
                     ? daylight.colors.accent
                     : daylight.colors.fieldBorder,
                 backgroundColor: daylight.colors.surface,
               }}
             >
               <DayText variant="title" color={code[index] ? 'textPrimary' : 'textTertiary'}>
-                {code[index] ?? '·'}
+                {code[index] ?? ''}
               </DayText>
             </View>
           ))}
@@ -91,9 +92,17 @@ export function CodeEntry({
         />
       </View>
       {error ? (
-        <DayText accessibilityRole="alert" variant="caption" color="danger">
-          Error: {error}
-        </DayText>
+        <View
+          accessible
+          accessibilityRole="alert"
+          accessibilityLabel={error}
+          style={{ flexDirection: 'row', gap: 6 }}
+        >
+          <Icon name="alert" size={16} strokeWidth={2} color="danger" />
+          <DayText variant="buttonCompact" color="danger" style={{ flexShrink: 1 }}>
+            {error}
+          </DayText>
+        </View>
       ) : null}
     </View>
   );

@@ -7,7 +7,7 @@ import { authMutationKeys, authMutationPolicy, clearSensitiveMutation } from './
 import { mapApiErrorToAuthFailure } from './mapApiFailure';
 import { retryDeadline } from './authResilience';
 
-export function useVerificationController({ onVerified }: { onVerified: () => void }) {
+export function useVerificationController({ onFinished }: { onFinished: () => void }) {
   const { registration } = useAuthenticationCapabilities();
   const presentation = useSyncExternalStore(
     registration.subscribe,
@@ -38,6 +38,7 @@ export function useVerificationController({ onVerified }: { onVerified: () => vo
       if (active.current.verify || !presentation) return false;
       active.current.verify = true;
       setFailure(undefined);
+      setNotice(undefined);
       try {
         const result = await verify.mutateAsync(code);
         if (
@@ -48,18 +49,19 @@ export function useVerificationController({ onVerified }: { onVerified: () => vo
           throw new Error('Verification response is invalid.');
         }
         registration.completeVerification();
-        onVerified();
+        onFinished();
         return true;
       } catch (error) {
         const safe = mapApiErrorToAuthFailure(error);
+        if (safe.kind === 'operation' && safe.code === 'account_already_exists') {
+          registration.finishAsRegistered();
+          onFinished();
+          return false;
+        }
         setFailure(safe);
         if (
           safe.kind === 'operation' &&
-          [
-            'verification_flow_invalid',
-            'verification_flow_expired',
-            'account_already_exists',
-          ].includes(safe.code ?? '')
+          ['verification_flow_invalid', 'verification_flow_expired'].includes(safe.code ?? '')
         ) {
           registration.clear();
         }
@@ -69,7 +71,7 @@ export function useVerificationController({ onVerified }: { onVerified: () => vo
         active.current.verify = false;
       }
     },
-    [onVerified, presentation, registration, verify],
+    [onFinished, presentation, registration, verify],
   );
   const resendCode = useCallback(async () => {
     if (active.current.resend || !presentation) return false;
@@ -79,7 +81,7 @@ export function useVerificationController({ onVerified }: { onVerified: () => vo
     setRetryDeadlineMs(undefined);
     try {
       await resend.mutateAsync();
-      setNotice('A new verification code was requested.');
+      setNotice('New code sent. The old one no longer works.');
       return true;
     } catch (error) {
       const safe = mapApiErrorToAuthFailure(error);
@@ -108,9 +110,10 @@ export function useVerificationController({ onVerified }: { onVerified: () => vo
       active.current.change = true;
       setFailure(undefined);
       setNotice(undefined);
+      setRetryDeadlineMs(undefined);
       try {
         await change.mutateAsync(email);
-        setNotice('Verification email updated.');
+        setNotice('Code sent to the new email.');
         return true;
       } catch (error) {
         const safe = mapApiErrorToAuthFailure(error);
@@ -150,7 +153,9 @@ export function useVerificationController({ onVerified }: { onVerified: () => vo
 export function useAuthoritativeDeadline(value?: string | number) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
+    if (value === undefined) return;
     const refresh = () => setNow(Date.now());
+    refresh();
     const interval = setInterval(refresh, 1000);
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') refresh();
@@ -159,7 +164,7 @@ export function useAuthoritativeDeadline(value?: string | number) {
       clearInterval(interval);
       subscription.remove();
     };
-  }, []);
+  }, [value]);
   const deadline = typeof value === 'number' ? value : value ? Date.parse(value) : Number.NaN;
   const remainingSeconds = Number.isFinite(deadline)
     ? Math.max(0, Math.ceil((deadline - now) / 1000))

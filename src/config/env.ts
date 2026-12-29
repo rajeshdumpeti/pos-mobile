@@ -84,3 +84,18 @@ export function supportEmail(): string | undefined {
   const value = process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim();
   return value && /^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(value) ? value : undefined;
 }
+
+const GOOGLE_CLIENT_ID = /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/;
+export type GoogleClientIds = { ios: string; server: string };
+
+/**
+ * Build-time switch for "Continue with Google". It needs the exact string "true" and both client
+ * IDs; anything else keeps the button away. The server has its own switch,
+ * `GOOGLE_SIGN_IN_ENABLED`.
+ */
+export function googleClientIds(): GoogleClientIds | undefined {
+  if (process.env.EXPO_PUBLIC_GOOGLE_SIGN_IN_ENABLED !== 'true') return undefined;
+  const ios = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() ?? '';
+  const server = process.env.EXPO_PUBLIC_GOOGLE_SERVER_CLIENT_ID?.trim() ?? '';
+  return GOOGLE_CLIENT_ID.test(ios) && GOOGLE_CLIENT_ID.test(server) ? { ios, server } : undefined;
+}

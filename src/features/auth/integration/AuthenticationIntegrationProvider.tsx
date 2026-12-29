@@ -8,6 +8,7 @@ import {
 } from './credentials';
 import { inspectSessionBootstrap, type SessionBootstrapResult } from './sessionBootstrap';
 import { installMarkerStore } from '@/services/installMarker';
+import { signedInBefore, type SignedInBefore } from '@/services/signedInBefore';
 import { createInstallGuard } from './installGuard';
 import { createRegistrationWorkflow, type RegistrationWorkflow } from './registrationWorkflow';
 import { createSessionWorkflow, type SessionWorkflow } from './sessionWorkflow';
@@ -15,6 +16,8 @@ import {
   createPasswordRecoveryWorkflow,
   type PasswordRecoveryWorkflow,
 } from './passwordRecoveryWorkflow';
+import { googleAccount } from './google/googleAccount';
+import { createGoogleWorkflow, type GoogleWorkflow } from './google/googleWorkflow';
 import { createConnectivityObserver, type ConnectivityObserver } from './connectivity';
 export type AuthenticationCapabilities = {
   inspectBootstrap(): Promise<SessionBootstrapResult>;
@@ -23,6 +26,9 @@ export type AuthenticationCapabilities = {
   session: SessionWorkflow;
   passwordRecovery: PasswordRecoveryWorkflow;
   connectivity: ConnectivityObserver;
+  google: GoogleWorkflow;
+  /** Has anybody signed in on this phone before? Yes or no, nothing else. */
+  signedInBefore: Pick<SignedInBefore, 'get' | 'subscribe'>;
   getAccessCredential?(): string | undefined;
 };
 function createDependencies(): AuthenticationCapabilities {
@@ -41,6 +47,10 @@ function createDependencies(): AuthenticationCapabilities {
     renew: (rejected) => session.renewAfterUnauthorized(rejected),
     rejected: () => session.clear(),
   });
+  void signedInBefore.load();
+  session.subscribe(() => {
+    if (session.getState().status === 'signedIn') void signedInBefore.remember();
+  });
   return {
     inspectBootstrap: () => inspectSessionBootstrap(vault),
     clearCredentials: () => vault.clear(),
@@ -48,6 +58,8 @@ function createDependencies(): AuthenticationCapabilities {
     session,
     passwordRecovery: createPasswordRecoveryWorkflow(service),
     connectivity: createConnectivityObserver(),
+    google: createGoogleWorkflow(googleAccount, session),
+    signedInBefore,
     getAccessCredential: () => vault.getAccessCredential(),
   };
 }

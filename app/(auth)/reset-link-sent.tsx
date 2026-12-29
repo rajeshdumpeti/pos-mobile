@@ -1,5 +1,5 @@
-import { ResetSentScreen } from '@/features/auth/screens/StateScreens';
+import { ConnectedResetSentScreen } from '@/features/auth/screens/StateScreens';
 
 export default function Route() {
-  return <ResetSentScreen />;
+  return <ConnectedResetSentScreen />;
 }

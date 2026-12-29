@@ -1,29 +1,37 @@
 import { z } from 'zod';
+import {
+  MISMATCH,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
+  charactersOf,
+  passwordTooShort,
+} from '../domain/words';
 
+const LONG_EMAIL = 'This email is too long.';
 const emailSchema = z
   .string()
-  .min(3, 'Enter your email address.')
-  .max(320, 'Email must be 320 characters or fewer.')
-  .email('Enter a valid email address.');
+  .min(1, 'Enter your email.')
+  .max(320, LONG_EMAIL)
+  .email('This email looks incomplete. Example: name@mail.com');
 
-const registrationPasswordSchema = z
-  .string()
-  .min(15, 'Password must be at least 15 characters.')
-  .max(1024, 'Password must be 1024 characters or fewer.');
+const newPasswordSchema = z.string().superRefine((value, context) => {
+  const count = charactersOf(value);
+  if (count < PASSWORD_MIN) context.addIssue({ code: 'custom', message: passwordTooShort(count) });
+  else if (count > PASSWORD_MAX)
+    context.addIssue({ code: 'custom', message: 'This password is too long.' });
+});
+const againSchema = z.string().min(1, 'Type the password again.');
 
 export const createAccountSchema = z
   .object({
-    displayName: z
-      .string()
-      .min(1, 'Enter your full name.')
-      .max(160, 'Full name must be 160 characters or fewer.'),
+    displayName: z.string().trim().min(1, 'Enter your name.').max(160, 'This name is too long.'),
     email: emailSchema,
-    password: registrationPasswordSchema,
-    confirmPassword: z.string(),
+    password: newPasswordSchema,
+    confirmPassword: againSchema,
   })
   .refine((values) => values.password === values.confirmPassword, {
     path: ['confirmPassword'],
-    message: 'Passwords must match.',
+    message: MISMATCH,
   });
 
 export const signInSchema = z.object({
@@ -31,28 +39,31 @@ export const signInSchema = z.object({
   password: z
     .string()
     .min(1, 'Enter your password.')
-    .max(1024, 'Password must be 1024 characters or fewer.'),
+    .max(PASSWORD_MAX, 'This password is too long.'),
 });
 
 export const verifyEmailSchema = z.object({
-  code: z.string().regex(/^\d{6}$/, 'Enter the six-digit verification code.'),
+  code: z.string().regex(/^\d{6}$/, 'Enter all 6 digits.'),
 });
+
+export const passwordOnlySchema = signInSchema.pick({ password: true });
 
 export const forgotPasswordSchema = z.object({ email: emailSchema });
 
 export const resetPasswordSchema = z
   .object({
-    password: registrationPasswordSchema,
-    confirmPassword: z.string(),
+    password: newPasswordSchema,
+    confirmPassword: againSchema,
   })
   .refine((values) => values.password === values.confirmPassword, {
     path: ['confirmPassword'],
-    message: 'Passwords must match.',
+    message: MISMATCH,
   });
 
 export type CreateAccountFormValues = z.infer<typeof createAccountSchema>;
 export type SignInFormValues = z.infer<typeof signInSchema>;
 export type VerifyEmailFormValues = z.infer<typeof verifyEmailSchema>;
+export type PasswordOnlyFormValues = z.infer<typeof passwordOnlySchema>;
 export type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
 

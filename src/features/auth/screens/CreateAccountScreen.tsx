@@ -1,40 +1,47 @@
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Banner } from '@/design-system/daylight';
+import { Appear } from '@/features/workout/components/Appear';
 import { routes } from '@/navigation/routes';
-import { AuthScaffold } from '../components/AuthScaffold';
 import { AuthAction } from '../components/AuthAction';
-import { LegalBoundary } from '../components/LegalBoundary';
+import { AuthCard } from '../components/AuthCard';
+import { AuthProblem } from '../components/AuthProblem';
+import { AuthScaffold } from '../components/AuthScaffold';
+import { LegalBoundary, useConsent } from '../components/LegalBoundary';
+import { NewPasswordFields } from '../components/NewPasswordFields';
+import { useShake } from '../components/Shake';
+import {
+  isCommonPassword,
+  useAuthSubmissionIntent,
+  type AuthFailure,
+  type AuthSubmissionHandler,
+} from '../domain';
 import {
   ControlledEmailField,
-  ControlledPasswordField,
   ControlledTextField,
   createAccountSchema,
   type CreateAccountFormValues,
+  type CreateAccountIntent,
 } from '../forms';
-import { useAuthSubmissionIntent, type AuthSubmissionHandler } from '../domain';
-import type { CreateAccountIntent } from '../forms/schemas';
-import type { RegistrationPolicy } from '../integration';
-import { useRegistrationController } from '../integration';
+import { useRegistrationController, useRetryPause, type RegistrationPolicy } from '../integration';
 
 export function CreateAccountScreen({
   onSubmitIntent,
   policy,
-  policyLoading = false,
   policyFailure,
   onRetryPolicy,
   submitting = false,
-  failureMessage,
+  failure,
+  wait,
 }: {
   onSubmitIntent?: AuthSubmissionHandler<CreateAccountIntent>;
   policy?: RegistrationPolicy;
-  policyLoading?: boolean;
   policyFailure?: boolean;
   onRetryPolicy?: () => void;
   submitting?: boolean;
-  failureMessage?: string;
+  failure?: AuthFailure;
+  wait?: number;
 }) {
   const router = useRouter();
   const form = useForm<CreateAccountFormValues>({
@@ -42,10 +49,14 @@ export function CreateAccountScreen({
     mode: 'onTouched',
     defaultValues: { displayName: '', email: '', password: '', confirmPassword: '' },
   });
-  const [termsAccepted, setTermsAccepted] = useState(false);
-  const [privacyAccepted, setPrivacyAccepted] = useState(false);
-  const [linkFailure, setLinkFailure] = useState(false);
+  const consent = useConsent(policy);
   const submit = useAuthSubmissionIntent(onSubmitIntent);
+  const common = isCommonPassword(failure) ? failure : undefined;
+  const { count, shake } = useShake(common);
+  const forget = () => {
+    form.resetField('password');
+    form.resetField('confirmPassword');
+  };
   useEffect(
     () => () => {
       form.resetField('password');
@@ -53,94 +64,74 @@ export function CreateAccountScreen({
     },
     [form],
   );
-  const onValid = async (values: CreateAccountFormValues) => {
-    const succeeded = await submit({
-      displayName: values.displayName,
-      email: values.email,
-      password: values.password,
-    });
-    if (succeeded) {
-      form.resetField('password');
-      form.resetField('confirmPassword');
-    }
-  };
-  const consentReady =
-    policy?.mode === 'deferred' ||
-    (policy?.mode === 'required' && termsAccepted && privacyAccepted);
-  const busy = submitting || form.formState.isSubmitting;
+  const send = () =>
+    void form.handleSubmit(
+      async ({ displayName, email, password }) => {
+        if (!consent.check()) return;
+        if (await submit({ displayName, email, password })) forget();
+      },
+      () => {
+        shake();
+        consent.check();
+      },
+    )();
   return (
     <AuthScaffold
-      title="Create Account"
+      sun={0.25}
+      title="Create account"
       subtitle="Start building a life with more intention."
       footer={
-        <>
-          <AuthAction
-            label="Create Account"
-            loading={busy}
-            disabled={!form.formState.isValid || !policy || !consentReady || busy}
-            onPress={() => void form.handleSubmit(onValid)()}
-          />
-          <AuthAction
-            label="Sign In"
-            variant="text"
-            disabled={busy}
-            onPress={() => router.replace(routes.auth.signIn)}
-          />
-        </>
+        <AuthAction
+          label="Already have an account? Sign in"
+          variant="text"
+          disabled={submitting}
+          onPress={() => router.replace(routes.auth.signIn)}
+        />
       }
     >
-      <ControlledTextField
-        control={form.control}
-        name="displayName"
-        label="Full name"
-        autoComplete="name"
-        textContentType="name"
-        autoCapitalize="words"
-      />
-      <ControlledEmailField control={form.control} name="email" />
-      <ControlledPasswordField
-        control={form.control}
-        name="password"
-        label="Password"
-        autoComplete="new-password"
-        textContentType="newPassword"
-      />
-      <ControlledPasswordField
-        control={form.control}
-        name="confirmPassword"
-        label="Confirm password"
-        autoComplete="new-password"
-        textContentType="newPassword"
-      />
-      {policyLoading ? (
-        <Banner variant="notice" alert message="Loading registration policy…" />
-      ) : null}
-      {policyFailure ? (
-        <>
-          <Banner variant="error" alert message="Registration policy is temporarily unavailable." />
-          <AuthAction
-            label="Retry Registration Policy"
-            variant="secondary"
-            onPress={onRetryPolicy}
-          />
-        </>
-      ) : null}
-      {policy?.mode === 'required' ? (
-        <LegalBoundary
-          termsUrl={policy.termsUrl}
-          privacyUrl={policy.privacyUrl}
-          termsAccepted={termsAccepted}
-          privacyAccepted={privacyAccepted}
-          onTermsAccepted={setTermsAccepted}
-          onPrivacyAccepted={setPrivacyAccepted}
-          onLinkFailure={() => setLinkFailure(true)}
-          disabled={busy}
+      <AuthProblem failure={common ? undefined : failure} wait={wait} onRetry={send} />
+      <AuthCard shake={count}>
+        <ControlledTextField
+          control={form.control}
+          name="displayName"
+          label="Full name"
+          autoComplete="name"
+          textContentType="name"
+          autoCapitalize="words"
+          autoCorrect={false}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => form.setFocus('email')}
         />
-      ) : null}
-      {linkFailure ? (
-        <Banner variant="error" alert message="This document could not be opened. Try again." />
-      ) : null}
-      {failureMessage ? <Banner variant="error" alert message={failureMessage} /> : null}
+        <ControlledEmailField
+          control={form.control}
+          name="email"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => form.setFocus('password')}
+        />
+        <NewPasswordFields
+          control={form.control}
+          refusal={common}
+          onNext={() => form.setFocus('confirmPassword')}
+        />
+      </AuthCard>
+      <LegalBoundary
+        policy={policy}
+        failed={policyFailure}
+        onRetry={onRetryPolicy}
+        consent={consent.fields}
+        disabled={submitting}
+      />
+      <Appear order={3}>
+        <AuthAction
+          label="Create account"
+          loading={submitting}
+          loadingLabel="Creating your account"
+          disabled={!policy || Boolean(wait)}
+          onPress={send}
+        />
+      </Appear>
     </AuthScaffold>
   );
 }
@@ -156,16 +147,12 @@ export function ConnectedCreateAccountScreen() {
     <CreateAccountScreen
       key={policyRevision}
       policy={controller.policyQuery.data}
-      policyLoading={controller.policyQuery.isLoading}
       policyFailure={controller.policyQuery.isError}
       onRetryPolicy={() => void controller.policyQuery.refetch()}
       onSubmitIntent={controller.submit}
       submitting={controller.isSubmitting}
-      failureMessage={
-        controller.failure && 'message' in controller.failure
-          ? controller.failure.message
-          : undefined
-      }
+      failure={controller.failure}
+      wait={useRetryPause(controller.failure)}
     />
   );
 }

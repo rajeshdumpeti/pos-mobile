@@ -5,7 +5,12 @@ export type Profile = {
   email: string;
   /** Null until units were chosen. */
   weight_unit: WeightUnit | null;
+  /** False for somebody who joined with Google. An older server does not say it. */
+  has_password?: boolean;
+  google_connected?: boolean;
 };
+/** How somebody proves it is really them before the account is deleted. */
+export type DeletionProof = { password: string } | { google_id_token: string };
 export type ProfileChange = Partial<Pick<Profile, 'display_name'>> & { weight_unit?: WeightUnit };
 
 /** What an account holds, in numbers only. */

@@ -1072,9 +1072,29 @@ export interface paths {
     put?: never;
     /**
      * Delete the account and everything in it
-     * @description Final, at once and in one step: account, sessions and every record go. There is no way back. One short email confirms it, and then the address is removed as well.
+     * @description Final, at once and in one step: account, sessions and every record go. There is no way back. One short email confirms it, and then the address is removed as well. Confirmed with the password, or with a fresh ID token of the connected Google account (400 google_credential_invalid, 403 google_account_mismatch).
      */
     post: operations['delete_account'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/auth/google/sessions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sign in, sign up or connect with Google
+     * @description Send the ID token first and alone. A known Google account is signed in. Otherwise the answer says what is missing, and the same ID token is sent again with it. ID tokens older than ten minutes are refused. Google passwords and Google access tokens are never sent to POS.
+     */
+    post: operations['create_google_session'];
     delete?: never;
     options?: never;
     head?: never;
@@ -3847,13 +3867,18 @@ export interface components {
       display_name?: string | null;
       weight_unit?: components['schemas']['ShownWeight'] | null;
     };
-    /** DeleteAccountRequest */
+    /**
+     * DeleteAccountRequest
+     * @description Exactly one of the two.
+     */
     DeleteAccountRequest: {
+      /** Password */
+      password?: string | null;
       /**
-       * Password
-       * Format: password
+       * Google Id Token
+       * @description A fresh ID token of the connected Google account.
        */
-      password: string;
+      google_id_token?: string | null;
     };
     /** PasswordRefusedResponse */
     PasswordRefusedResponse: {
@@ -3879,6 +3904,13 @@ export interface components {
       email: string;
       /** @description How weights are shown. Null until units were chosen at sign-up. */
       weight_unit: components['schemas']['ShownWeight'] | null;
+      /**
+       * Has Password
+       * @description False for people who joined with Google: they confirm with Google.
+       */
+      has_password: boolean;
+      /** Google Connected */
+      google_connected: boolean;
     };
     /**
      * ShownWeight
@@ -3886,6 +3918,40 @@ export interface components {
      * @enum {string}
      */
     ShownWeight: 'kg' | 'lb';
+    /** GoogleSignInRequest */
+    GoogleSignInRequest: {
+      /**
+       * Id Token
+       * Format: password
+       * @description The ID token the Google SDK returned a moment ago.
+       */
+      id_token: string;
+      /**
+       * Password
+       * @description Only after google_password_required: connects the existing account.
+       */
+      password?: string | null;
+      /**
+       * Create Account
+       * @description Only after google_sign_up_required and a clear yes from the person.
+       * @default false
+       */
+      create_account: boolean;
+      /**
+       * Terms Accepted
+       * @description With create_account, exactly as in RegistrationRequest.
+       */
+      terms_accepted?: boolean | null;
+      /**
+       * Privacy Accepted
+       * @description With create_account, exactly as in RegistrationRequest.
+       */
+      privacy_accepted?: boolean | null;
+      /** Terms Version */
+      terms_version?: string | null;
+      /** Privacy Version */
+      privacy_version?: string | null;
+    };
   };
   responses: never;
   parameters: never;
@@ -11008,6 +11074,17 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The operation is not supported for this resource. */
+      400: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
       /** @description Authentication is required or invalid. */
       401: {
         headers: {
@@ -11085,6 +11162,142 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  create_google_session: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GoogleSignInRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SessionTokenResponse'];
+        };
+      };
+      /** @description google_credential_invalid: ask Google again. Legal consent errors are those of registration. */
+      400: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthenticationErrorResponse'];
+        };
+      };
+      /** @description google_password_incorrect or account_unavailable. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthenticationErrorResponse'];
+        };
+      };
+      /** @description google_sign_in_not_enabled on this server. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthenticationErrorResponse'];
+        };
+      };
+      /** @description google_sign_up_required: ask, then send create_account. google_password_required: ask for the POS password, then send it. legal_acceptance_outdated: refetch the policy. */
+      409: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthenticationErrorResponse'];
+        };
+      };
+      /** @description The authentication request is too large. */
+      413: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthenticationErrorResponse'];
+        };
+      };
+      /** @description The authentication request must use JSON. */
+      415: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthenticationErrorResponse'];
+        };
+      };
+      /** @description The request or legal acceptance could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthenticationErrorResponse'];
+        };
+      };
+      /** @description Authentication admission, verification attempts, or resend cooldown was exceeded. */
+      429: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          /** @description Bounded delay in seconds when throttled. */
+          'Retry-After'?: number;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthenticationErrorResponse'];
+        };
+      };
+      /** @description An unexpected safe internal failure occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthenticationErrorResponse'];
+        };
+      };
+      /** @description A required persistence or cryptographic dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthenticationErrorResponse'];
         };
       };
     };

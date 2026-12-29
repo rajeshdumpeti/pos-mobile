@@ -10,6 +10,7 @@ export const credits: readonly { name: string; license: string }[] = [
   { name: '@react-native-async-storage/async-storage', license: 'MIT' },
   { name: '@react-native-community/datetimepicker', license: 'MIT' },
   { name: '@react-native-community/netinfo', license: 'MIT' },
+  { name: '@react-native-google-signin/google-signin', license: 'MIT' },
   { name: '@tanstack/react-query', license: 'MIT' },
   { name: 'expo', license: 'MIT' },
   { name: 'expo-blur', license: 'MIT' },

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { AuthFailure } from '../domain';
 import type { SignInFormValues } from '../forms';
+import { arrival } from './arrival';
 import { useAuthenticationCapabilities } from './AuthenticationIntegrationProvider';
 import { authMutationKeys, authMutationPolicy, clearSensitiveMutation } from './authQueryPolicy';
 import { mapApiErrorToAuthFailure } from './mapApiFailure';
@@ -30,6 +31,7 @@ export function useSignInController({
       if (mounted.current) setFailure(undefined);
       try {
         const result = await mutation.mutateAsync(values);
+        if (result.kind === 'authenticated') arrival.start({ fresh: false });
         if (!mounted.current) return false;
         if (result.kind === 'verificationRequired') onVerificationRequired();
         else onAuthenticated();

@@ -24,6 +24,10 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'placeholderTextColo
   inputRef?: Ref<TextInput>;
   /** A quiet line under the field when there is no error, for example "cm · Optional". */
   hint?: string;
+  /** Something good to say instead of the hint, for example "Long enough". */
+  success?: string;
+  /** Between the field and the line under it, for example a bar. */
+  below?: ReactNode;
   /** A control inside the field at the right, for example the show/hide password switch. */
   trailingAccessory?: ReactNode;
   /** Said and shown before the error, for example "Error: ". Default none. */
@@ -59,6 +63,8 @@ export function TextField({
   autoGrow,
   labelAccessory,
   hint,
+  success,
+  below,
   ...inputProps
 }: TextFieldProps) {
   const { daylight } = useTheme();
@@ -72,7 +78,9 @@ export function TextField({
       ? formField
         ? colors.accentStrong
         : colors.accent
-      : colors.fieldBorder;
+      : success
+        ? colors.success
+        : colors.fieldBorder;
   const thick = invalid || focused;
 
   // Auto-grow is sized by React Native, never by a measurement. Every number here is a constant
@@ -161,7 +169,16 @@ export function TextField({
           </View>
         ) : null}
       </View>
-      {!error && hint ? (
+      {below}
+      {!error && success ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Icon name="check" size={16} strokeWidth={2.4} color="success" />
+          <DayText variant="buttonCompact" color="success" style={{ flexShrink: 1 }}>
+            {success}
+          </DayText>
+        </View>
+      ) : null}
+      {!error && !success && hint ? (
         <DayText variant="caption" color="textTertiary">
           {hint}
         </DayText>
