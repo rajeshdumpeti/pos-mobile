@@ -85,6 +85,7 @@ export const exercises: readonly Exercise[] = [
     { key: 'exercise_bike', name: 'Exercise bike', measure: 'minutes', needs: 'gym' },
     free('brisk_walk', 'Brisk walk', 'minutes'),
     free('easy_run', 'Easy run', 'minutes'),
+    free('walk_steps', 'Walk', 'steps'),
   ),
 ];
 const byKey = new Map(exercises.map((exercise) => [exercise.key, exercise]));
@@ -102,6 +103,7 @@ export const areaNames: Record<Area, string> = {
 };
 
 export const OWN_PREFIX = 'own_';
+export const isOwn = ({ key }: Pick<Exercise, 'key'>) => key.startsWith(OWN_PREFIX);
 /** A person's own exercise. It lives only in their plan and history. */
 export function ownExercise(name: string, id: string, measure: Measure = 'load_reps'): Exercise {
   return {

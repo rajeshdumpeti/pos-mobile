@@ -9,7 +9,7 @@ export const profileRoutes = {
   app: '/(app)/settings/app',
   privacy: '/(app)/settings/privacy',
   help: '/(app)/settings/help',
-  credits: '/(app)/settings/credits',
+  licenses: '/(app)/settings/licenses',
   remove: '/(app)/settings/delete',
   removeConfirm: '/(app)/settings/delete-confirm',
 } as const satisfies Record<string, Href>;

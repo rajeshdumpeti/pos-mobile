@@ -88,8 +88,9 @@ export function TrainingSheet({
               return (
                 <Row
                   key={item.key}
-                  icon={ready ? 'check' : item.area === 'cardio' ? 'heart' : 'dumbbell'}
-                  tone={ready ? 'success' : item.skipped ? 'quiet' : 'accent'}
+                  icon={ready ? 'check' : undefined}
+                  tone="success"
+                  areas={ready ? undefined : [item.area]}
                   title={item.name}
                   line={
                     item.skipped

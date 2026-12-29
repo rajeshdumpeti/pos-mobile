@@ -1,21 +1,17 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import {
-  Banner,
-  DayScreen,
-  DayText,
-  GlassCard,
-  Icon,
-  daylightHaptics,
-} from '@/design-system/daylight';
-import { useTheme } from '@/design-system/theme';
+import { Banner, DayScreen, DayText, GlassCard, daylightHaptics } from '@/design-system/daylight';
+import { sendArrival } from '@/features/today/board/arrival';
+import { SunChart } from '@/features/today/board/components/SunChart';
+import { routes } from '@/navigation';
 import { useTraining } from '../TrainingContext';
 import { Appear } from '../components/Appear';
 import { NoteSheet } from '../components/NoteSheet';
 import { Action, BottomBar, Row, RowCard, SectionTitle } from '../components/parts';
 import { useWorkout } from '../data/useWorkout';
 import { nextStep } from '../logic/coach';
+import { praiseWorkout } from '../logic/praise';
 import { doneCount, isDone, plannedAs, workoutMinutes } from '../logic/records';
 import { asWorkout } from '../logic/training';
 import { defaultWeightUnit } from '../logic/units';
@@ -40,7 +36,6 @@ export function FinishedScreen() {
 }
 
 function Finished({ workout, overview }: { workout: Workout; overview?: WorkoutOverview }) {
-  const { colors } = useTheme().daylight;
   const router = useRouter();
   const { unsent, sending, send, correct } = useTraining();
   const [writing, setWriting] = useState(false);
@@ -52,26 +47,43 @@ function Finished({ workout, overview }: { workout: Workout; overview?: WorkoutO
   const entries = workout.entries.filter((entry) => entry.sets.some(isDone));
   const home = () =>
     router.canDismiss() ? router.dismissTo(workoutRoutes.home) : router.replace(workoutRoutes.home);
+  /** Today, where the light of this workout flies into the sun. */
+  const myDay = () => {
+    sendArrival();
+    if (router.canDismiss()) router.dismissTo(routes.app.index);
+    else router.replace(routes.app.index);
+  };
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
         <DayScreen tabBar={false} testID="workout-finished">
           <Appear style={{ alignItems: 'center', gap: 10, paddingTop: 18, paddingBottom: 6 }}>
             <View
-              style={{
-                width: 62,
-                height: 62,
-                borderRadius: 31,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: colors.success,
-              }}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{ width: 178, height: 178, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Icon name="check" size={32} strokeWidth={3} color="onSuccess" />
+              <View style={{ position: 'absolute' }}>
+                <SunChart
+                  size={178}
+                  parts={[{ kind: 'training', name: workout.name, line: '', total: all, done }]}
+                />
+              </View>
+              <DayText
+                variant="metric"
+                maxFontSizeMultiplier={1.2}
+                style={{ fontSize: 36, lineHeight: 40 }}
+              >
+                {String(done)}
+              </DayText>
+              <DayText variant="caption" color="textSecondary" maxFontSizeMultiplier={1.1}>
+                {done === 1 ? 'set' : 'sets'}
+              </DayText>
             </View>
             <DayText variant="title" accessibilityRole="header" style={{ textAlign: 'center' }}>
               {`${workout.name} is done`}
             </DayText>
+            <DayText style={{ textAlign: 'center' }}>{praiseWorkout(workout, facts)}</DayText>
             <DayText color="textSecondary" style={{ textAlign: 'center' }}>
               {`${done === all ? countOf(done, 'set') : `${done} of ${countOf(all, 'set')}`}, ${workoutMinutes(workout)} min`}
             </DayText>
@@ -120,7 +132,8 @@ function Finished({ workout, overview }: { workout: Workout; overview?: WorkoutO
         </DayScreen>
       </View>
       <BottomBar>
-        <Action kind="primary" label="Done" onPress={home} />
+        <Action kind="primary" label="See my day" onPress={myDay} />
+        <Action label="Back to Workout" onPress={home} />
       </BottomBar>
       <NoteSheet
         open={writing}

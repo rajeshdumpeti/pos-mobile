@@ -2,18 +2,21 @@ import { createContext, useContext } from 'react';
 import type { SetupValues } from '../types';
 
 export type TellCoach = {
-  /** Today can still be prepared, or a workout is going on. */
+  /** Something can be told: a day to prepare, a workout that is going on, or one to start. */
   can: boolean;
   /** Opens the coach's sheet and listens, or asks to type where the phone can't listen. */
   open: () => void;
-  /** Saves today by hand, with Undo. Answers whether it is saved. */
-  prepare: (setup: SetupValues, said: string) => Promise<boolean>;
+  /** Another day than today can be prepared, up to a week ahead. Needs a plan. */
+  canPrepare: boolean;
+  /** Saves one day by hand, with Undo. Answers whether it is saved. */
+  prepare: (date: string, setup: SetupValues, said: string) => Promise<boolean>;
   busy: boolean;
   /** Saving by hand went wrong. */
   problem?: string;
 };
 export const noCoach: TellCoach = {
   can: false,
+  canPrepare: false,
   open: () => undefined,
   prepare: async () => false,
   busy: false,

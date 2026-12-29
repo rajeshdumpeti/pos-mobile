@@ -156,7 +156,7 @@ function Plan({ draft }: { draft: PlanDraft }) {
               {draft.sessions.map((session, index) => (
                 <Row
                   key={session.key}
-                  icon="dumbbell"
+                  areas={session.exercises.map((item) => item.area)}
                   title={session.name.trim() || 'No name yet'}
                   line={sizeLine(session.exercises)}
                   last={index === draft.sessions.length - 1}

@@ -5,6 +5,7 @@ import { loadStep } from '../logic/exercises';
 import type { SetValues } from '../logic/training';
 import {
   AMOUNT_LIMITS,
+  AMOUNT_STEPS,
   MAX_DISTANCE_METERS,
   MAX_LOAD_GRAMS,
   distanceUnit,
@@ -22,6 +23,7 @@ const amountWords: Record<Measure, string> = {
   reps: 'reps',
   seconds: 'seconds',
   minutes: 'minutes',
+  steps: 'steps',
 };
 
 /** Weight, reps, time or distance. Nothing changes before Save, and a typo is never guessed. */
@@ -114,7 +116,7 @@ export function NumbersForm({
         label={amountWords[measure]}
         text={amount}
         onChange={edit(setAmount)}
-        step={measure === 'seconds' ? 5 : 1}
+        step={measure === 'minutes' ? 1 : AMOUNT_STEPS[measure]}
         min={1}
         max={AMOUNT_LIMITS[measure]}
       />

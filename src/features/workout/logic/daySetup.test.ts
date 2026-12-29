@@ -14,6 +14,7 @@ import { nextStep } from './coach';
 import { putExercises, takeOut, valuesOf } from './daySetup';
 import { trainingReminders } from './dayReminder';
 import { dayOptions } from './days';
+import { paceOf, withPace } from './pace';
 import { buildSchedule } from './schedule';
 import { begin, finish, setDone } from './training';
 import { plannedRow, todayCoach } from './words';
@@ -180,4 +181,113 @@ test('an older server or a phone copy without day setups changes nothing', () =>
   const overview = overviewFixture();
   delete overview.day_setups;
   expect(names(buildSchedule(overview, TODAY, ZONE))).toEqual(['Bench press']);
+});
+
+/* ---------- something extra ---------- */
+
+const REST = '2027-01-19';
+const walk: SetupExercise = {
+  exercise_key: 'walk_steps',
+  exercise_name: 'Walk',
+  measure: 'steps',
+  area: 'cardio',
+  change: 'added',
+  set_count: 1,
+  target_amount: 6000,
+  load_grams: null,
+  set_amounts: null,
+};
+const extras = (schedule: ReturnType<typeof scheduleOf>, date: string) =>
+  schedule.extrasOn(date).map((item) => item.exercise_name);
+
+test('something extra on a rest day stays extra: no workout of the plan, no turn, no missed day', () => {
+  const plain = scheduleOf({});
+  const day = setup({ local_date: REST, exercises: [walk] });
+  const schedule = scheduleOf({ day_setups: [day] });
+  expect(extras(schedule, REST)).toEqual(['Walk']);
+  expect(schedule.sessionOn(REST)).toBeUndefined();
+  expect(schedule.stateOf(REST)).toBe('rest');
+  expect(names(schedule, '2027-01-20')).toEqual(names(plain, '2027-01-20'));
+  // Not done, and the day is over: nobody asks about it.
+  expect(scheduleOf({ day_setups: [day] }, '2027-01-20').stateOf(REST)).toBe('rest');
+  // On the day itself the coach names it.
+  const today = scheduleOf({ day_setups: [day] }, REST);
+  expect(todayCoach(overviewFixture(), today).headline).toBe('Walk today');
+  expect(
+    plannedRow(
+      today.extrasOn(REST)[0]!,
+      nextStep(today.extrasOn(REST)[0]!, overviewFixture(), REST, 'kg'),
+      'kg',
+    ).value,
+  ).toBe('6,000 steps');
+});
+
+test('a chosen workout on a rest day brings the plan, with the extra in it', () => {
+  const schedule = scheduleOf({
+    day_setups: [setup({ local_date: REST, plan_session_id: LEGS, exercises: [walk] })],
+  });
+  expect(names(schedule, REST)).toContain('Walk');
+  expect(extras(schedule, REST)).toEqual([]);
+});
+
+test('after today’s workout something extra can be added, and it goes once it is done', () => {
+  const trained = workoutFixture(TODAY, { plan_session_id: uuid(11), takes_plan_turn: true });
+  const day_setups = [setup({ exercises: [walk] })];
+  expect(extras(scheduleOf({ recent_workouts: [trained], day_setups }), TODAY)).toEqual(['Walk']);
+  const walked = workoutFixture(TODAY, {
+    id: uuid(77),
+    plan_session_id: null,
+    takes_plan_turn: false,
+    entries: [
+      entryFixture([6400], null, {
+        exercise_key: 'walk_steps',
+        measure: 'steps',
+        target_amount: 6000,
+      }),
+    ],
+  });
+  expect(extras(scheduleOf({ recent_workouts: [walked, trained], day_setups }), TODAY)).toEqual([]);
+});
+
+test('an extra gets a reminder only when it has a time of its own', () => {
+  const at = Date.parse(`${TODAY}T15:00:00Z`);
+  const off = { on: false, time: '18:00', names: true };
+  const remind = (start_time: string | null) =>
+    trainingReminders(
+      scheduleOf({ day_setups: [setup({ local_date: REST, start_time, exercises: [walk] })] }),
+      off,
+      at,
+    ).map((one) => [one.entityId, one.title]);
+  expect(remind(null)).toEqual([]);
+  expect(remind('07:00')).toEqual([[REST, 'Walk today']]);
+});
+
+test('a little more, or the same as last time, with one tap', () => {
+  const overview = overviewFixture({
+    recent_workouts: [
+      workoutFixture('2027-01-15', {
+        entries: [entryFixture([12, 12, 12])],
+        plan_session_id: null,
+        takes_plan_turn: false,
+      }),
+    ],
+  });
+  const session = buildSchedule(overview, TODAY, ZONE).sessionOn(TODAY)!;
+  expect(paceOf(session, overview, TODAY, 'kg')).toBe('more');
+  const same = withPace(valuesOf(undefined), 'same', session, overview, TODAY, 'kg');
+  const calm = buildSchedule({ ...overview, day_setups: [setup(same)] }, TODAY, ZONE).sessionOn(
+    TODAY,
+  )!;
+  expect(paceOf(calm, overview, TODAY, 'kg')).toBe('same');
+  expect(nextStep(calm.exercises[0]!, overview, TODAY, 'kg')).toMatchObject({
+    amount: 12,
+    loadGrams: 40_000,
+    why: 'Same as last time.',
+  });
+  expect(withPace(same, 'more', calm, overview, TODAY, 'kg').exercises).toEqual([]);
+  // The very first time there is nothing to choose.
+  const first = overviewFixture();
+  expect(
+    paceOf(buildSchedule(first, TODAY, ZONE).sessionOn(TODAY)!, first, TODAY, 'kg'),
+  ).toBeUndefined();
 });

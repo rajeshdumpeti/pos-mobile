@@ -3,6 +3,7 @@ import { wallTimeCandidates } from '@/features/today/presentation';
 import { addDays } from './dates';
 import { aboutMinutes } from './draft';
 import type { Schedule } from './schedule';
+import { extrasName } from './words';
 
 /** The person turned it on and chose the time. */
 export const TRAINING_REMINDER_TYPE: ReminderType = {
@@ -44,10 +45,19 @@ export function trainingReminders(
   const open = Array.from({ length: DAYS_AHEAD }, (_, index) => addDays(today, index)).flatMap(
     (date) => {
       const session = schedule.sessionOn(date);
-      return session ? [{ date, session }] : [];
+      if (session) return [{ date, session, extra: false }];
+      // Something extra on a rest day, only when it got a time of its own.
+      const extras = schedule.extrasOn(date);
+      return extras.length &&
+        schedule.setupOn(date)?.start_time &&
+        !schedule.workoutsOn(date).length
+        ? [{ date, session: { name: extrasName(extras), exercises: extras }, extra: true }]
+        : [];
     },
   );
-  return open.flatMap(({ date, session }, index) => {
+  const next = open.find((one) => !one.extra);
+  return open.flatMap((one) => {
+    const { date, session } = one;
     const time = schedule.setupOn(date)?.start_time ?? (choice.on ? choice.time : undefined);
     const instant = time && wallTimeCandidates(date, time, zone)[0];
     if (!instant || Date.parse(instant) <= now || (going && date === today)) return [];
@@ -60,7 +70,7 @@ export function trainingReminders(
     );
     const words = !choice.names
       ? { title: 'POS reminder', body: 'Open the app to see it.' }
-      : index === 0
+      : one === next || one.extra
         ? {
             title: `${session.name} today`,
             body: `About ${minutes} min. Your numbers are ready.`,

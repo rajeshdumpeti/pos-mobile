@@ -3,6 +3,7 @@ import type { DaylightIconName } from '@/design-system/daylight';
 import type { ExerciseDraft, PlanDraft, SessionDraft } from './draft';
 import { newKey } from './draft';
 import { findExercise, startLoad, type Exercise, type Place } from './exercises';
+import { FIRST_AMOUNTS, isOneGo } from './units';
 
 export type Answers = { goal: Goal; days: 2 | 3 | 4 | 5; place: Place; experience: Experience };
 
@@ -159,8 +160,8 @@ export function exerciseDraft(
     name: exercise.name,
     area: exercise.area,
     measure,
-    sets: options.sets ?? (measure === 'minutes' ? 1 : 3),
-    target: options.target ?? (measure === 'minutes' ? 15 : measure === 'seconds' ? 30 : 10),
+    sets: options.sets ?? (isOneGo(measure) ? 1 : 3),
+    target: options.target ?? FIRST_AMOUNTS[measure],
     loadGrams: startLoad(key, options.experience ?? null, options.unit),
     isGuess: true,
   };

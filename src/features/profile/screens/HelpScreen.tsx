@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Linking, Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Banner } from '@/design-system/daylight';
+import { Banner, DayPressable, DayText } from '@/design-system/daylight';
 import { APP_NAME } from '@/config/appName';
 import { supportEmail } from '@/config/env';
 import { Row, RowCard } from '@/features/workout/components/parts';
@@ -16,7 +16,7 @@ const topics = [
   { title: 'I have an idea', icon: 'sun', tone: 'success' },
 ] as const;
 
-/** Writing to us, who helped build this, and the version. */
+/** Writing to us, and the version. */
 export function HelpScreen() {
   const router = useRouter();
   const address = supportEmail();
@@ -62,14 +62,25 @@ export function HelpScreen() {
         </>
       ) : null}
       <RowCard>
-        <Row
-          icon="heart"
-          title="Credits"
-          line="Tools other people built that we use"
-          onPress={() => router.navigate(profileRoutes.credits)}
-        />
         <Row icon="phone" tone="quiet" title="Version" value={`${APP_NAME} ${version}`} last />
       </RowCard>
+      {/* Quiet on purpose. The free tools in POS ask that their license stays with the app. */}
+      <DayPressable
+        accessibilityRole="link"
+        accessibilityLabel="Licenses"
+        onPress={() => router.navigate(profileRoutes.licenses)}
+        style={({ pressed }) => ({
+          alignSelf: 'center',
+          minHeight: 44,
+          paddingHorizontal: 16,
+          justifyContent: 'center',
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        <DayText variant="caption" color="textSecondary">
+          Licenses
+        </DayText>
+      </DayPressable>
     </Page>
   );
 }

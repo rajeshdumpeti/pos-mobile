@@ -11,11 +11,13 @@ import type {
 } from '../types';
 import { minutesOf, timeOf } from './clock';
 import { nextStep } from './coach';
+import { addDays, capital, dayName, daysBetween } from './dates';
 import { MOST_TODAY, putExercises, valuesOf, withSetup } from './daySetup';
 import { MAX_SETS } from './draft';
 import { ownExercise, type Exercise } from './exercises';
 import { understand, type DayPart, type Numbers, type SaidExercise } from './say';
-import type { Schedule } from './schedule';
+import { paceOf, withPace } from './pace';
+import { isFromPlan, type Schedule } from './schedule';
 import {
   MOST_EXERCISES,
   MOST_SETS,
@@ -40,9 +42,14 @@ export type TalkRow = {
 };
 export type Talk = {
   heard: string;
+  /** The day it is about, when one was said. */
+  day?: string;
   time?: string;
+  /** "At 6" on another day: the two times it can be. */
+  times?: string[];
   part?: DayPart;
   sessionId?: string;
+  same?: boolean;
   rows: TalkRow[];
   cannot?: 'otherDay' | 'shorter';
 };
@@ -54,6 +61,8 @@ export type TalkFacts = {
   schedule?: Schedule;
   /** The workout that is going on. Then exercises go straight into it. */
   training: Training | null;
+  /** Without a plan there is no day to prepare: adding starts `training`, which is still empty. */
+  starts?: boolean;
   unit: WeightUnit;
   experience: Experience | null;
   mine: readonly Exercise[];
@@ -63,14 +72,43 @@ export type TalkFacts = {
   newId: () => string;
 };
 
-const setupToday = (facts: TalkFacts): DaySetup | undefined => facts.schedule?.setupOn(facts.today);
+/** As far as the server lets a day be prepared. */
+export const DAYS_AHEAD = 7;
+/**
+ * The day without a word about it: today, and once today's workout is done the next training day.
+ * So there is always something to prepare.
+ */
+export function usualDay(schedule: Schedule | undefined, today: string): string {
+  if (!schedule?.workoutsOn(today).some(isFromPlan)) return today;
+  const next = schedule.nextTrainingDay(today);
+  return next && daysBetween(today, next) <= DAYS_AHEAD ? next : addDays(today, 1);
+}
+export const dayOf = (talk: Talk, facts: TalkFacts) =>
+  talk.day ?? usualDay(facts.schedule, facts.today);
+/** Minutes that have passed on the day it is about. Another day has not begun yet. */
+export const nowOn = (talk: Talk, facts: TalkFacts) =>
+  dayOf(talk, facts) === facts.today ? facts.now : -1;
+/** "today", "tomorrow" or "Wednesday". */
+export const dayWord = (talk: Talk, facts: TalkFacts) => dayName(dayOf(talk, facts), facts.today);
 
-/** Today's session as it will be: the one that was just said, or the one that is there. */
+const setupThen = (talk: Talk, facts: TalkFacts): DaySetup | undefined =>
+  facts.schedule?.setupOn(dayOf(talk, facts));
+/** "Gym at 6" on a rest day: the workout whose turn it is comes with it. A walk brings nothing. */
+const bringsTurn = (talk: Talk, facts: TalkFacts) =>
+  talk.rows.length === 0 &&
+  Boolean(talk.time || talk.times || talk.part) &&
+  valuesOf(setupThen(talk, facts)).exercises.every((item) => item.change !== 'added') &&
+  !facts.schedule?.workoutsOn(dayOf(talk, facts)).some(isFromPlan);
+
+/** The day's session as it will be: the one that was just said, or the one that is there. */
 export function sessionFor(talk: Talk, facts: TalkFacts): DaySession | undefined {
   const { plan, schedule } = facts;
   const chosen = plan?.sessions.find((session) => session.id === talk.sessionId);
-  if (chosen) return withSetup(chosen, setupToday(facts));
-  return schedule?.sessionOn(facts.today) ?? schedule?.turn;
+  if (chosen) return withSetup(chosen, setupThen(talk, facts));
+  return (
+    schedule?.sessionOn(dayOf(talk, facts)) ??
+    (bringsTurn(talk, facts) ? schedule?.turn : undefined)
+  );
 }
 const keysHere = (talk: Talk, facts: TalkFacts) =>
   facts.training
@@ -85,6 +123,7 @@ export function hear(talk: Talk, words: string, facts: TalkFacts): Talk {
     mine,
     here: keysHere(talk, facts),
     now,
+    isToday: dayOf(talk, facts) === facts.today,
   });
   const fresh = said.exercises.map((one): TalkRow => ({
     id: newId(),
@@ -104,12 +143,22 @@ export function hear(talk: Talk, words: string, facts: TalkFacts): Talk {
         fresh.findLastIndex((other) => other.exercise?.key === row.exercise?.key) === index,
     ),
   ];
-  const spoken = !training && (said.time || said.part);
+  const spoken = !training && (said.time || said.times || said.part);
+  const { today, schedule } = facts;
+  const day = said.day === 'tomorrow' ? addDays(today, 1) : said.day === 'today' ? today : talk.day;
+  // Today's workout is done. Only an exercise can still be added to today, not another workout.
+  const isOver =
+    day === today &&
+    schedule?.workoutsOn(today).some(isFromPlan) &&
+    (said.sessionId || talk.rows.length + said.exercises.length === 0);
   return {
     heard: [talk.heard, words.trim()].filter(Boolean).join('. '),
+    day: training || isOver ? undefined : day,
     time: spoken ? said.time : talk.time,
+    times: spoken ? said.times : talk.times,
     part: spoken ? said.part : talk.part,
     sessionId: said.sessionId ?? talk.sessionId,
+    same: training ? undefined : said.same || talk.same,
     rows,
     cannot: training ? undefined : said.cannot,
   };
@@ -124,7 +173,13 @@ const hours: Record<DayPart, number[]> = {
   evening: [17, 18, 19, 20, 21],
 };
 export type TimeQuestion = { title: string; line?: string; times: string[] };
-export function timeQuestion(talk: Talk, now: number, usual?: string): TimeQuestion | undefined {
+export function timeQuestion(
+  talk: Talk,
+  /** Minutes that have passed on that day. */
+  now: number,
+  usual?: string,
+): TimeQuestion | undefined {
+  if (talk.times) return { title: 'In the morning or in the evening?', times: talk.times };
   const ahead = (times: string[]) =>
     [...new Set(times)].filter((time) => minutesOf(time) > now).slice(0, 3);
   if (talk.time && minutesOf(talk.time) <= now) {
@@ -140,7 +195,7 @@ export function timeQuestion(talk: Talk, now: number, usual?: string): TimeQuest
   const { part } = talk;
   const isUsual = usual && hours[part].includes(Number(usual.slice(0, 2)));
   return {
-    title: `What time this ${part}?`,
+    title: now < 0 ? `What time in the ${part}?` : `What time this ${part}?`,
     times: ahead([...(isUsual ? [usual] : []), ...hours[part].map((hour) => timeOf(hour * 60))]),
   };
 }
@@ -148,6 +203,7 @@ export function timeQuestion(talk: Talk, now: number, usual?: string): TimeQuest
 export const answerTime = (talk: Talk, time: string | undefined): Talk => ({
   ...talk,
   time,
+  times: undefined,
   part: undefined,
 });
 
@@ -178,7 +234,8 @@ const measureOf = ({ counted }: Numbers): Measure => counted ?? 'load_reps';
 
 export const isAnswered = (talk: Talk, now: number) =>
   talk.rows.every((row) => row.exercise) && !timeQuestion(talk, now);
-export const isTalkEmpty = (talk: Talk) => !talk.time && !talk.sessionId && talk.rows.length === 0;
+export const isTalkEmpty = (talk: Talk) =>
+  !talk.time && !talk.times && !talk.sessionId && !talk.same && talk.rows.length === 0;
 
 /* ---------- numbers ---------- */
 
@@ -255,16 +312,28 @@ const plain = ({ what: _what, noWeight: _no, saidLoad: _said, ...item }: Planned
 const allPlanned = (talk: Talk, facts: TalkFacts) =>
   talk.rows.flatMap((row) => plannedFor(row, talk, facts) ?? []);
 
-/** Today with everything that was said. The plan stays as it is. */
+/** "Same as last time" has a meaning only when something would go up. */
+export function canStaySame(talk: Talk, facts: TalkFacts): boolean {
+  const session = talk.same && !facts.training ? sessionFor(talk, facts) : undefined;
+  return Boolean(session && paceOf(session, facts.overview, facts.today, facts.unit) === 'more');
+}
+
+/** The day with everything that was said. The plan stays as it is. */
 export function talkSetup(talk: Talk, facts: TalkFacts): SetupValues {
-  const before = valuesOf(setupToday(facts));
+  const before = valuesOf(setupThen(talk, facts));
   const items = allPlanned(talk, facts).filter((item) => item.what !== 'same');
+  const session = sessionFor(talk, facts);
+  // On a rest day the workout is named, so a walk that is added later never takes its place.
+  const turn = facts.schedule?.sessionOn(dayOf(talk, facts)) ? null : (session?.id ?? null);
+  const setup = {
+    ...before,
+    plan_session_id: talk.sessionId ?? before.plan_session_id ?? turn,
+    start_time: talk.time ?? before.start_time,
+  };
   return putExercises(
-    {
-      ...before,
-      plan_session_id: talk.sessionId ?? before.plan_session_id,
-      start_time: talk.time ?? before.start_time,
-    },
+    session && canStaySame(talk, facts)
+      ? withPace(setup, 'same', session, facts.overview, facts.today, facts.unit)
+      : setup,
     items.map(plain),
   );
 }
@@ -333,7 +402,7 @@ export function talkProblem(talk: Talk, facts: TalkFacts): string | undefined {
     ? training.exercises.length
     : Math.max(
         sessionFor(talk, facts)?.exercises.length ?? 0,
-        valuesOf(setupToday(facts)).exercises.length,
+        valuesOf(setupThen(talk, facts)).exercises.length,
       );
   return here + added > most ? `${most} exercises is the most for one workout.` : undefined;
 }
@@ -341,13 +410,19 @@ export function talkProblem(talk: Talk, facts: TalkFacts): string | undefined {
 /** What is said afterwards, next to Undo. */
 export function talkDone(talk: Talk, facts: TalkFacts): string {
   const items = allPlanned(talk, facts).filter((item) => item.what !== 'same');
-  if (items.length === 1 && !talk.time && !talk.sessionId)
-    return `${items[0]!.exercise_name} ${items[0]!.what === 'new' ? 'added' : 'changed'}`;
-  return facts.training ? `${items.length} exercises ready` : 'Today is ready';
+  const day = dayWord(talk, facts);
+  const when = facts.training || day === 'today' ? '' : ` for ${day}`;
+  if (items.length === 1 && !talk.time && !talk.sessionId && !talk.same)
+    return `${items[0]!.exercise_name} ${items[0]!.what === 'new' ? 'added' : 'changed'}${when}`;
+  if (facts.training) return `${items.length} exercises ready`;
+  if (talk.same && items.length === 0 && !talk.time && !talk.sessionId)
+    return `Same as last time${when}`;
+  return `${capital(day)} is ready`;
 }
 /** While training, a sentence without an exercise has nothing to change. */
 export const changesNothing = (talk: Talk, facts: TalkFacts) =>
   !talk.time &&
   !talk.sessionId &&
+  !canStaySame(talk, facts) &&
   allPlanned(talk, facts).every((item) => item.what === 'same') &&
   talk.rows.every((row) => row.exercise);

@@ -14,7 +14,7 @@ const keyOf = (account: string) => `@pos/workout/v1/${account}`;
 const whole = z.number().int().min(0);
 const key = z.string().regex(/^[a-z][a-z0-9_]{0,63}$/);
 const name = z.string().min(1).max(60);
-const measure = z.enum(['load_reps', 'reps', 'seconds', 'minutes']);
+const measure = z.enum(['load_reps', 'reps', 'seconds', 'minutes', 'steps']);
 const area = z.enum(['chest', 'back', 'shoulders', 'legs', 'arms', 'core', 'cardio', 'other']);
 const set = z.object({
   amount: whole,

@@ -1,5 +1,5 @@
 import { Redirect, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { AccessibilityInfo, View, useWindowDimensions } from 'react-native';
 import {
   Banner,
@@ -12,13 +12,16 @@ import {
   RoundButton,
   daylightHaptics,
   useConfirm,
+  useFlyingLight,
 } from '@/design-system/daylight';
+import { useTheme } from '@/design-system/theme';
 import { useAuthenticationConnectivity } from '@/features/auth/integration/useConnectivity';
 import { useRinging } from '@/features/notification-permission/useRinging';
 import { routes, useSafeNavigation } from '@/navigation';
 import { useTraining } from '../TrainingContext';
 import { useTellCoach } from '../tell/TellCoachContext';
 import { Appear } from '../components/Appear';
+import { BodyPicture } from '../components/BodyPicture';
 import { RestBar } from '../components/RestBar';
 import { SetTable, WIDEST_TABLE_TEXT } from '../components/SetTable';
 import {
@@ -28,6 +31,7 @@ import {
   type SheetView,
 } from '../components/TrainingSheet';
 import { TrainingToast } from '../components/TrainingToast';
+import { Touch } from '../components/Touch';
 import { Action, BottomBar, PageHeader } from '../components/parts';
 import { useAfterSheet } from '../components/useAfterSheet';
 import { useCoachFacts } from '../data/useStart';
@@ -48,8 +52,12 @@ import {
   swap,
   type Training,
 } from '../logic/training';
+import { praiseSet } from '../logic/praise';
 import { setLabel, setSpoken, setsLine } from '../logic/words';
 import { workoutRoutes } from '../routes';
+
+/** How long kind words stay before the coach's line comes back. */
+const KIND_MS = 4_000;
 
 /** At the gym: one exercise at a time, and one big button that is always the next step. */
 export function TrainingScreen() {
@@ -75,7 +83,14 @@ function Gym({ training }: { training: Training }) {
   const [view, setView] = useState<SheetView>({ kind: 'all' });
   const afterSheet = useAfterSheet();
   const { ask, dialog } = useConfirm();
+  const { root, light, fly } = useFlyingLight();
+  const bar = useRef<View>(null);
+  const button = useRef<View>(null);
+  /** Sets whose light is still in the air: the bar waits for them. */
+  const [inTheAir, setInTheAir] = useState(0);
+  const [kind, setKind] = useState<{ key: string; text: string }>();
 
+  const { colors } = useTheme().daylight;
   const { unit } = training;
   const exercise = training.exercises[training.at];
   const current = exercise ? openSet(exercise) : -1;
@@ -104,13 +119,28 @@ function Gym({ training }: { training: Training }) {
     if (open) leave(go);
     else go();
   };
-  const tick = (index: number, isDone: boolean) => {
+  /** A set is done: a light flies to the bar, and the coach says something short. */
+  const cheer = (next: Training, from?: RefObject<View | null>) => {
+    const text = praiseSet(next);
+    const now = next.exercises[next.at];
+    if (text && now) {
+      setKind({ key: now.key, text });
+      AccessibilityInfo.announceForAccessibility(text);
+    }
+    if (!from) return;
+    setInTheAir((count) => count + 1);
+    fly(from, bar, () => setInTheAir((count) => Math.max(0, count - 1)));
+  };
+  const tick = (index: number, isDone: boolean, from?: RefObject<View | null>) => {
     const set = exercise?.sets[index];
     if (!set) return;
     // The very first weight: only the person can know it.
     if (isDone && exercise.measure === 'load_reps' && set.loadGrams === null)
       return show({ kind: 'numbers', index });
-    if (isDone) daylightHaptics.lightImpact();
+    if (isDone) {
+      daylightHaptics.lightImpact();
+      cheer(setDone(training, index, true, Date.now()), from);
+    } else setKind(undefined);
     change((now, at) => setDone(now, index, isDone, at));
   };
 
@@ -120,7 +150,10 @@ function Gym({ training }: { training: Training }) {
     numbers: (index, values) => {
       const fresh = !exercise?.sets[index]?.done;
       close();
-      if (fresh) daylightHaptics.lightImpact();
+      if (fresh) {
+        daylightHaptics.lightImpact();
+        cheer(setDone(changeSet(training, index, values), index, true, Date.now()));
+      }
       change((now, at) => {
         const changed = changeSet(now, index, values);
         return fresh ? setDone(changed, index, true, at) : changed;
@@ -178,7 +211,7 @@ function Gym({ training }: { training: Training }) {
       ? {
           label: `Done: ${setLabel(exercise.measure, set, unit)}`,
           spoken: `Set ${current + 1} done, ${setSpoken(exercise.measure, set, unit)}`,
-          onPress: () => tick(current, true),
+          onPress: () => tick(current, true, button),
         }
       : next >= 0
         ? {
@@ -192,6 +225,11 @@ function Gym({ training }: { training: Training }) {
     <Action icon="mic" label="Tell your coach" onPress={coach.open} />
   ) : null;
   const key = exercise?.key;
+  useEffect(() => {
+    if (!kind) return;
+    const timer = setTimeout(() => setKind(undefined), KIND_MS);
+    return () => clearTimeout(timer);
+  }, [kind]);
   const spokenFor = useRef(key);
   useEffect(() => {
     if (spokenFor.current === key || !exercise) return;
@@ -199,8 +237,9 @@ function Gym({ training }: { training: Training }) {
     AccessibilityInfo.announceForAccessibility(exercise.name);
   }, [exercise, key]);
 
+  const landed = done - Math.min(done, inTheAir);
   return (
-    <View style={{ flex: 1 }}>
+    <View ref={root} collapsable={false} style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
         <DayScreen tabBar={false} testID="workout-training" overlay={<TrainingToast bottom={12} />}>
           <PageHeader
@@ -234,28 +273,42 @@ function Gym({ training }: { training: Training }) {
           ) : null}
           {exercise ? (
             <>
-              <ProgressBar
-                value={all ? done / all : 0}
-                accessibilityLabel="Workout"
-                valueText={`${done} of ${all} sets`}
-                height={8}
-              />
+              <View ref={bar} collapsable={false}>
+                <ProgressBar
+                  value={all ? landed / all : 0}
+                  accessibilityLabel="Workout"
+                  valueText={`${done} of ${all} sets`}
+                  height={8}
+                />
+              </View>
               <Appear key={exercise.key} style={{ gap: 14 }}>
-                <View style={{ gap: 2, paddingHorizontal: 4 }}>
-                  <DayText variant="title" accessibilityRole="header" style={{ fontSize: 25 }}>
-                    {exercise.name}
-                  </DayText>
-                  <DayText color="textSecondary">
-                    {`Exercise ${training.at + 1} of ${training.exercises.length}${
-                      exercise.replaces ? `, instead of ${exercise.replaces.name}` : ''
-                    }`}
-                  </DayText>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 14,
+                    paddingHorizontal: 4,
+                  }}
+                >
+                  <BodyPicture areas={[exercise.area]} size={64} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <DayText variant="title" accessibilityRole="header" style={{ fontSize: 25 }}>
+                      {exercise.name}
+                    </DayText>
+                    <DayText color="textSecondary">
+                      {`Exercise ${training.at + 1} of ${training.exercises.length}${
+                        exercise.replaces ? `, instead of ${exercise.replaces.name}` : ''
+                      }`}
+                    </DayText>
+                  </View>
                 </View>
                 <CoachLine
                   text={
                     exercise.skipped
                       ? 'Skipped for today. Mark a set as done to bring it back.'
-                      : exercise.why
+                      : kind && kind.key === exercise.key
+                        ? kind.text
+                        : exercise.why
                   }
                   line={
                     exercise.last.length && fontScale > WIDEST_TABLE_TEXT
@@ -300,7 +353,6 @@ function Gym({ training }: { training: Training }) {
                   </View>
                 </View>
                 <Action label="Swap this exercise" onPress={() => show({ kind: 'swap' })} />
-                {tell}
               </Appear>
             </>
           ) : (
@@ -336,7 +388,34 @@ function Gym({ training }: { training: Training }) {
               onEnd={() => change(endRest)}
             />
           ) : null}
-          <Action kind="primary" label={main.label} spoken={main.spoken} onPress={main.onPress} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            {coach.can ? (
+              <Touch
+                accessibilityRole="button"
+                accessibilityLabel="Tell your coach"
+                onPress={coach.open}
+                radius={27}
+                glow="light"
+                style={{
+                  width: 54,
+                  height: 54,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: colors.textPrimary,
+                }}
+              >
+                <Icon name="mic" size={22} color="background" />
+              </Touch>
+            ) : null}
+            <View ref={button} collapsable={false} style={{ flex: 1 }}>
+              <Action
+                kind="primary"
+                label={main.label}
+                spoken={main.spoken}
+                onPress={main.onPress}
+              />
+            </View>
+          </View>
         </BottomBar>
       ) : null}
       {dialog}
@@ -355,6 +434,7 @@ function Gym({ training }: { training: Training }) {
           on={on}
         />
       </BottomSheet>
+      {light}
     </View>
   );
 }

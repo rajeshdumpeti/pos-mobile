@@ -50,7 +50,8 @@ test.each<[string, ...string[]]>([
   ['go at 5', '17:00'],
   ['legs at 9', 'legs', '09:00'],
   ['after the office at 6:30 push', 'push', '18:30'],
-  ['tomorrow morning at 6 pull day', 'pull', '06:00', 'otherDay'],
+  ['tomorrow morning at 6 pull day', 'pull', '06:00'],
+  ['not today', 'otherDay'],
   ['gym at 25'],
   ['Only 20 minutes today', 'shorter'],
   // Which workout
@@ -77,6 +78,9 @@ test.each<[string, ...string[]]>([
   ['squat one hundred and twenty five pounds five sets of five', 'squat 5x5 125lb'],
   ['plank 60 seconds 3 sets', 'plank 3x60s'],
   ['run 20 minutes', 'easy_run ?x20m'],
+  ['walk 6,000 steps', 'walk_steps ?x6000s'],
+  ['I want to do five thousand steps', 'walk_steps ?x5000s'],
+  ['10 step ups'],
   ['10 push ups', 'push_up ?x10'],
   ['one arm dumbbell row 14 kg 3 sets of 10', 'dumbbell_row 3x10 14kg'],
   ['leg curl and leg press', 'leg_curl', 'leg_press'],
@@ -100,6 +104,19 @@ test('"at 6" is this evening once the morning is over', () => {
   expect(hear('gym at 6', 5 * 60).time).toBe('06:00');
   expect(hear('gym at 6', 7 * 60).time).toBe('18:00');
   expect(hear('gym at 6 in the morning', 9 * 60).time).toBe('06:00');
+});
+
+test('tomorrow is another day: all its hours are left, and "at 6" is a question', () => {
+  expect(hear('gym tomorrow at 7 am', 20 * 60)).toMatchObject({ day: 'tomorrow', time: '07:00' });
+  expect(hear('gym tomorrow at 6')).toMatchObject({ day: 'tomorrow', times: ['06:00', '18:00'] });
+  expect(hear('gym tomorrow at 6').time).toBeUndefined();
+  expect(hear('legs today')).toMatchObject({ day: 'today', sessionId: 'legs' });
+});
+
+test('same as last time, in a few ways', () => {
+  for (const words of ['Same as last week', 'the same as last time', 'same weights as last Monday'])
+    expect(hear(words)).toMatchObject({ same: true, exercises: [] });
+  expect(hear('squat 50 kg 3 sets of 10').same).toBeUndefined();
 });
 
 test('nothing useful is nothing, and a chore never sounds like training', () => {

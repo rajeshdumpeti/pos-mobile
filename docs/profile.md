@@ -34,7 +34,8 @@ out. The "POS Profile" prototype was approved by the founder on 2026-12-28.
 - **The lock screen picture** shows an example, never real content. `logic.test.ts` compares its words
   with the reminders themselves.
 - **Weight** changes only how records are shown.
-- **Credits** list every direct dependency; a test fails when one is missing.
+- **Licenses** list every direct dependency; a test fails when one is missing. Only a small link at the
+  bottom of Help and about (founder, 2026-12-29): no thank-you page, but the licenses stay with the app.
 - The app's name comes from `src/config/appName.ts`, never typed into a page.
 
 ## Known limits

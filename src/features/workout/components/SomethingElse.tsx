@@ -32,7 +32,7 @@ export function SomethingElse({ plan }: { plan: WorkoutPlan }) {
           {plan.sessions.map((session) => (
             <Row
               key={session.id}
-              icon="dumbbell"
+              areas={session.exercises.map((item) => item.area)}
               title={session.name}
               line={sessionLine(session)}
               onPress={() => pick(session)}
