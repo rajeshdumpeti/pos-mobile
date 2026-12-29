@@ -181,7 +181,18 @@ This cleanup runs whether or not the flag is on.
 With `isRemindersBuildEnabled()` false: no prompt, no sync, no scheduling, no tap handling, no
 foreground handler, and any waiting `pos.v1:` reminders are cancelled once at sign-in.
 
+## What the person chose (Profile)
+
+`src/features/reminders/settings.ts` keeps the main switch, "Hide names", Tasks, Good morning and its
+time, and Focus timer, per account and on this phone only. Water and Training keep their own choice in
+their feature. The engine asks it before every plan (`createReminderSettingsReader`): a kind that is
+off takes back what is waiting, and hidden names use `privateBody`. An effect that plans reminders
+must depend on `useReminderRevision()`, so a change in Profile plans them again. Without
+`EXPO_PUBLIC_PROFILE_ENABLED` every kind keeps its default, because nobody could change it back.
+Turning everything off calls `cancelAll` at once.
+
+A new kind: give it a switch in `src/features/profile/logic/kinds.ts` and `data/useKinds.ts`.
+
 ## Not yet
 
-Settings page, changing the 8:00 time, quiet hours (the policy exists but is not connected),
-coach reminders, Done/Snooze buttons, badges, server push, analytics, backend changes.
+Quiet hours (the policy exists but is not connected), coach reminders, Done/Snooze buttons, badges, server push, analytics, backend changes.

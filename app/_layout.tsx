@@ -8,6 +8,7 @@ import { useTheme } from '@/design-system/theme';
 import { AppProviders } from '@/providers/AppProviders';
 import { PasswordResetLinkIngress } from '@/features/auth/integration';
 import { SessionRemindersGuard } from '@/features/reminders/SessionRemindersGuard';
+import { AccountDeletedOverlay } from '@/features/profile/components/AccountDeletedOverlay';
 import { WorkoutCopyGuard } from '@/features/workout/WorkoutCopyGuard';
 
 // Keep the native splash up until the fonts are ready; the launch overlay then takes over from
@@ -43,6 +44,7 @@ function ThemedRootNavigator() {
           <Stack.Screen name="+not-found" />
         </Stack>
       </ThemeProvider>
+      <AccountDeletedOverlay />
       {launching ? <LaunchOverlay ready={fontsReady} onDone={() => setLaunching(false)} /> : null}
     </GlassFieldProvider>
   );

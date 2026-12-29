@@ -1,0 +1,15 @@
+import type { Href } from 'expo-router';
+
+/** Kept with the feature, so removing Profile removes its routes too. */
+export const profileRoutes = {
+  home: '/(app)/settings',
+  you: '/(app)/settings/you',
+  password: '/(app)/settings/password',
+  notifications: '/(app)/settings/notifications',
+  app: '/(app)/settings/app',
+  privacy: '/(app)/settings/privacy',
+  help: '/(app)/settings/help',
+  credits: '/(app)/settings/credits',
+  remove: '/(app)/settings/delete',
+  removeConfirm: '/(app)/settings/delete-confirm',
+} as const satisfies Record<string, Href>;

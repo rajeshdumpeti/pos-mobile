@@ -1,8 +1,4 @@
-import {
-  createDefaultSettingsReader,
-  createReminderEngine,
-  type ReminderEngine,
-} from '@/lib/reminders';
+import { createReminderEngine, type ReminderEngine } from '@/lib/reminders';
 import { ITEM_REMINDER_TYPE } from '@/features/plan/reminders';
 import { MORNING_REMINDER_TYPE } from '@/features/today/reminders';
 import { FOCUS_REMINDER_TYPE } from '@/features/focus/logic/reminders';
@@ -12,6 +8,7 @@ import { WATER_REMINDER_TYPE } from '@/features/water/logic/reminders';
 import { CHECK_IN_REMINDER_TYPE, HABIT_REMINDER_TYPE } from '@/features/programs/logic/reminders';
 import { notificationPermissionAdapter } from '@/features/notification-permission/platform';
 import { localReminderAdapter } from '@/services/reminders';
+import { createReminderSettingsReader } from './settings';
 
 /** Authorization values that allow a reminder to be shown. */
 export const ALLOWED_AUTHORIZATION = new Set(['authorized', 'provisional', 'ephemeral']);
@@ -47,7 +44,7 @@ export function getAppReminderEngine(): ReminderEngine {
     now: () => Date.now(),
     adapters: { local: localReminderAdapter },
     checkPermission: isNotificationAllowed,
-    settings: createDefaultSettingsReader(),
+    settings: createReminderSettingsReader(() => account),
   });
   return engine;
 }

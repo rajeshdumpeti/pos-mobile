@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { usePathname } from 'expo-router';
 import { isRemindersBuildEnabled, isWaterBuildEnabled } from '@/config/env';
 import { getAppReminderEngine } from '@/features/reminders/appEngine';
+import { useReminderRevision } from '@/features/reminders/settings';
 import { usePlanning } from '@/features/today/PlanningProvider';
 import { resolveTimeZone } from '@/features/today/time';
 import { useWater, useWaterFreshness } from './data/useWater';
@@ -50,6 +51,7 @@ function WaterOn() {
   const { water, off } = useWater();
   const { ready, hidden, reminders } = useWaterPreferences(account);
   const pathname = usePathname();
+  const revision = useReminderRevision();
   // Only a confirmed answer may change reminders. A failed read leaves them alone.
   const wanted = !ready ? undefined : off || hidden || reminders !== 'on' ? null : water;
   const latest = useRef(wanted);
@@ -58,7 +60,7 @@ function WaterOn() {
     if (!isRemindersBuildEnabled() || wanted === undefined) return;
     void setReminders(wanted);
     // The path covers coming back from the notification permission screen.
-  }, [pathname, wanted]);
+  }, [pathname, revision, wanted]);
   useEffect(() => {
     if (!isRemindersBuildEnabled()) return;
     const subscription = AppState.addEventListener('change', (state) => {

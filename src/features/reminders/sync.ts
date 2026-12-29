@@ -34,6 +34,8 @@ export type SyncDeps = {
     get: (itemId: string) => AlertRecord | undefined;
     setMany: (records: AlertRecord[]) => Promise<void>;
   };
+  /** When the morning reminder comes. Missing: its default. */
+  morningAt?: () => Promise<{ hour: number; minute: number }>;
   /** IDs of reminders waiting on the phone, or null if they could not be read. */
   listWaitingIds: () => Promise<Set<string> | null>;
 };
@@ -72,7 +74,8 @@ export function createReminderSync(deps: SyncDeps): ReminderSync {
   async function once(): Promise<SyncOutcome> {
     // The morning reminder does not depend on the plan reads, so it is refreshed first.
     // Putting it back also undoes the developer screen's "morning reminder in 2 minutes".
-    if (deps.current()) await deps.engine.upsert(morningReminderRequest());
+    const morning = await deps.morningAt?.();
+    if (deps.current()) await deps.engine.upsert(morningReminderRequest(morning));
     const zone = deps.zone();
     if (!zone) return 'no_zone';
     let items: ReminderItem[] | undefined;

@@ -21,6 +21,7 @@ test('authenticated route unmount does not clear the newly established session',
     subscribeRenewed: jest.fn(() => () => undefined),
     logout: jest.fn(),
     logoutAll: jest.fn(),
+    rename: jest.fn(),
     clear: jest.fn(async () => undefined),
   };
   const queryClient = createQueryClient();

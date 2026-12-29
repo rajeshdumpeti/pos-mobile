@@ -131,6 +131,7 @@ function wrap(children: React.ReactNode, preference: 'light' | 'dark' = 'light')
                 subscribeRenewed: jest.fn(() => () => undefined),
                 logout: jest.fn(),
                 logoutAll: jest.fn(),
+                rename: jest.fn(),
                 clear: jest.fn(),
               },
               passwordRecovery,

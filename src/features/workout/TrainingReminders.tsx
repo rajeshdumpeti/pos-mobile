@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { usePathname } from 'expo-router';
 import { isRemindersBuildEnabled } from '@/config/env';
 import { getAppReminderEngine } from '@/features/reminders/appEngine';
+import { useReminderRevision } from '@/features/reminders/settings';
 import { usePlanning } from '@/features/today/PlanningProvider';
 import { useReminderChoice } from './data/reminderChoice';
 import { useWorkout } from './data/useWorkout';
@@ -45,6 +46,7 @@ function On({ account }: { account: string }) {
   const { schedule, off } = useWorkout();
   const { training, ready } = useTraining();
   const pathname = usePathname();
+  const revision = useReminderRevision();
   const going = Boolean(training);
   // Only an answer changes them: a failed read leaves them alone.
   const wanted: Wanted | undefined = off
@@ -57,7 +59,7 @@ function On({ account }: { account: string }) {
   useEffect(() => {
     if (latest.current !== undefined) void setTrainingReminders(latest.current);
     // The path covers coming back from the page that asks for notifications.
-  }, [going, names, off, pathname, ready, schedule, time]);
+  }, [going, names, off, pathname, ready, revision, schedule, time]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active' && latest.current !== undefined)

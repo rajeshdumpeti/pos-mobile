@@ -3,6 +3,8 @@ import { badgeText } from '@/features/notifications/state';
 import type { ReactNode } from 'react';
 import { ScreenHeader } from '@/design-system/daylight';
 import { useSession } from '@/features/auth/session';
+import { isProfileBuildEnabled } from '@/config/env';
+import { profileRoutes } from '@/features/profile/routes';
 import { routes } from '@/navigation';
 import { useShellDestination } from './useShellDestination';
 export function displayInitials(name?: string) {
@@ -113,7 +115,7 @@ function Header({
       onBellPress={() => open(routes.app.notifications)}
       profileLabel="Open Profile"
       initial={displayInitials(name)}
-      onProfilePress={() => open(routes.app.profile)}
+      onProfilePress={() => open(isProfileBuildEnabled() ? profileRoutes.home : routes.app.profile)}
     />
   );
 }

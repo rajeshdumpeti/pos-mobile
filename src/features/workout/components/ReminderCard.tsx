@@ -5,6 +5,7 @@ import { Banner, GlassCard, SwitchRow } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { isRemindersBuildEnabled } from '@/config/env';
 import { notificationPermissionAdapter } from '@/features/notification-permission/platform';
+import { PAUSED_WORDS, useRemindersPaused } from '@/features/reminders/settings';
 import { NativePicker } from '@/features/today/NativePicker';
 import { usePlanning } from '@/features/today/PlanningProvider';
 import { pickerDate, wallClock, wallTimeCandidates } from '@/features/today/presentation';
@@ -22,6 +23,7 @@ export function ReminderCard() {
   const { daylight } = useTheme();
   const { account } = usePlanning();
   const { ready, on, time, names, change } = useReminderChoice(account);
+  const paused = useRemindersPaused(account);
   const [picking, setPicking] = useState(false);
   const [blocked, setBlocked] = useState(false);
   if (!isRemindersBuildEnabled() || !ready) return null;
@@ -44,7 +46,7 @@ export function ReminderCard() {
       <GlassCard radius={24} style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
         <SwitchRow
           label="Remind me on training days"
-          caption="One message, never more"
+          caption={paused ? PAUSED_WORDS : 'One message, never more'}
           info="You get one message on each training day. If you already trained, moved or skipped it, no message comes. If you miss a day, I ask you once in the app and don’t send more."
           value={on}
           onChange={(next) => void turn(next)}

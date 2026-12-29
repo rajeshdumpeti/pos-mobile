@@ -5,6 +5,7 @@ import { Banner, GlassCard, SwitchRow } from '@/design-system/daylight';
 import { isRemindersBuildEnabled, isWaterBuildEnabled } from '@/config/env';
 import { notificationPermissionAdapter } from '@/features/notification-permission/platform';
 import { usePlanning } from '@/features/today/PlanningProvider';
+import { PAUSED_WORDS, useRemindersPaused } from '@/features/reminders/settings';
 import { routes } from '@/navigation';
 import { useWater } from '../data/useWater';
 import { useWaterPreferences } from '../data/preferences';
@@ -53,13 +54,14 @@ export function RemindersBlocked() {
 }
 
 export function WaterReminderSwitch({ beforeAsking }: { beforeAsking?: BeforeAsking }) {
+  const paused = useRemindersPaused(usePlanning().account);
   const { reminders, blocked, choose } = useWaterReminderChoice(beforeAsking);
   if (!isRemindersBuildEnabled()) return null;
   return (
     <>
       <SwitchRow
         label="Water reminders"
-        caption="Only when you’re behind"
+        caption={paused ? PAUSED_WORDS : 'Only when you’re behind'}
         info="At 11 AM, 2 PM and 5 PM the app looks at your glasses. You get a notification only if you have had less water than planned by then."
         value={reminders === 'on'}
         onChange={(on) => void choose(on)}
