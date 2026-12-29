@@ -9,7 +9,7 @@ import type {
 } from '../types';
 import { clockLabel } from './clock';
 import type { NextStep } from './coach';
-import { nextStep } from './coach';
+import { SAME_AS_LAST, nextStep } from './coach';
 import { dayName, listWords, weekdayName } from './dates';
 import { isSore } from './days';
 import { aboutMinutes, type ExerciseDraft } from './draft';
@@ -19,7 +19,9 @@ import {
   amountLabel,
   amountSpoken,
   amountWord,
+  amountText,
   distanceLabel,
+  isOneGo,
   loadLabel,
   shownLoad,
 } from './units';
@@ -40,7 +42,7 @@ export const sessionLine = (session: DaySession) => sizeLine(session.exercises.m
 
 /** "3 × 12 reps", and for one block of time only "15 min". */
 export const setsLabel = ({ measure, sets, target }: Sized) =>
-  measure === 'minutes' && sets === 1
+  isOneGo(measure) && sets === 1
     ? amountLabel(measure, target)
     : `${sets} × ${amountLabel(measure, target)}`;
 /** The same, and "12, 10, 8 reps" when the sets differ. */
@@ -72,6 +74,10 @@ export function daysCoach(weekdays: readonly number[]): { headline: string; reas
           : 'Rest between your days, so your muscles can recover.',
   };
 }
+
+/** "Walk", or for more than one "Extra". It becomes the name of the workout. */
+export const extrasName = (extras: readonly PlanExercise[]) =>
+  extras.length === 1 ? extras[0]!.exercise_name : 'Extra';
 
 const nextLine = (schedule: Schedule) => {
   const day = schedule.nextTrainingDay(schedule.today);
@@ -131,6 +137,15 @@ export function todayCoach(
       headline: `${done.name} is done`,
       reason: next ?? 'Rest well.',
     };
+  const extras = schedule.extrasOn(today);
+  if (extras.length)
+    return {
+      label: 'Rest day',
+      headline: `${extrasName(extras)} today`,
+      reason: ['You added this yourself. Your plan stays as it is.', next]
+        .filter(Boolean)
+        .join(' '),
+    };
   return {
     label: 'Rest day',
     headline: 'Rest today',
@@ -158,10 +173,16 @@ export function plannedRow(exercise: DayExercise, step: NextStep, unit: WeightUn
   const sets = amountsLabel(exercise.measure, now.sets, now.target, own?.amounts);
   const load = step.loadGrams;
   const loaded = exercise.measure === 'load_reps' && load !== null && load > 0;
+  // "Last: 80 kg × 12" next to the same numbers says it already.
+  const ownWords = own?.added
+    ? 'Added by you'
+    : own && step.why !== SAME_AS_LAST
+      ? 'Changed for today'
+      : undefined;
   const last = [
-    own && (own.added ? 'Added by you' : 'Changed for today'),
+    ownWords,
     step.last
-      ? `${own ? 'last' : 'Last'}: ${setsLine(step.last.entry.sets, exercise.measure, unit)}`
+      ? `${ownWords ? 'last' : 'Last'}: ${setsLine(step.last.entry.sets, exercise.measure, unit)}`
       : own
         ? undefined
         : 'First time',
@@ -172,11 +193,19 @@ export function plannedRow(exercise: DayExercise, step: NextStep, unit: WeightUn
     title: exercise.exercise_name,
     line: last,
     value: loaded ? loadLabel(load, unit) : sets,
-    valueLine: loaded ? sets : undefined,
+    valueLine: loaded
+      ? sets
+      : step.goesUp
+        ? exercise.measure === 'seconds'
+          ? '5 sec more'
+          : '1 rep more'
+        : undefined,
+    valueUp: step.goesUp,
     spoken: [
       exercise.exercise_name,
       own?.amounts ? sets : setsSpoken(now),
       loaded ? loadSpoken(load, unit) : undefined,
+      step.goesUp ? 'a little more' : undefined,
       last,
     ]
       .filter(Boolean)
@@ -250,7 +279,7 @@ export function setsLine(
         ),
       )
       .join(', ');
-  const amounts = done.map((set) => set.amount).join(', ');
+  const amounts = done.map((set) => amountText(measure, set.amount!)).join(', ');
   return measure === 'load_reps' && load
     ? `${loadLabel(load, unit)} × ${amounts}`
     : `${amounts} ${amountWord(measure, done.length === 1 ? done[0]!.amount! : 2)}`;

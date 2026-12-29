@@ -138,7 +138,9 @@ describe('Workout home', () => {
         screen.getByLabelText('Bench press, 3 sets of 12 reps, 40 kilograms, First time'),
       ).toBeTruthy();
       fireEvent.press(screen.getByRole('tab', { name: 'Tomorrow' }));
-      expect(screen.getByText('Nothing planned.')).toBeTruthy();
+      expect(
+        screen.getByText('Rest is part of the plan. You can still add something.'),
+      ).toBeTruthy();
     },
   );
 

@@ -47,6 +47,13 @@ export function dayName(date: string, today: string): string {
   return away > 1 && away < 7 ? weekdayName(isoWeekday(date)) : shortDate(date);
 }
 
+/** "today", "tomorrow", "on Wednesday". */
+export function onDay(date: string, today: string): string {
+  const word = dayName(date, today);
+  return word === 'today' || word === 'tomorrow' ? word : `on ${word}`;
+}
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** "Monday, Wednesday and Friday". */
 export function listWords(words: readonly string[]): string {
   if (words.length < 2) return words[0] ?? '';

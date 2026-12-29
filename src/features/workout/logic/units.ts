@@ -43,12 +43,16 @@ const unitWords: Record<Measure, [string, string]> = {
   reps: ['rep', 'reps'],
   seconds: ['sec', 'sec'],
   minutes: ['min', 'min'],
+  steps: ['step', 'steps'],
 };
 export const amountWord = (measure: Measure, amount = 2) =>
   unitWords[measure][amount === 1 ? 0 : 1];
-/** "12 reps", "30 sec", "15 min". */
+/** Only steps get big enough to need "6,000". */
+export const amountText = (measure: Measure, amount: number) =>
+  measure === 'steps' ? amount.toLocaleString('en-US') : String(amount);
+/** "12 reps", "30 sec", "15 min", "6,000 steps". */
 export const amountLabel = (measure: Measure, amount: number) =>
-  `${amount} ${amountWord(measure, amount)}`;
+  `${amountText(measure, amount)} ${amountWord(measure, amount)}`;
 /** What a screen reader says: "seconds" and "minutes" in full. */
 export function amountSpoken(measure: Measure, amount: number): string {
   if (measure === 'seconds') return `${amount} ${amount === 1 ? 'second' : 'seconds'}`;
@@ -62,4 +66,23 @@ export const AMOUNT_LIMITS: Record<Measure, number> = {
   reps: 1000,
   seconds: 3600,
   minutes: 1440,
+  steps: 30_000,
+};
+/** Done in one go: a ride, a run or a walk. The others are done in sets with a rest between them. */
+export const isOneGo = (measure: Measure) => measure === 'minutes' || measure === 'steps';
+/** How much one tap on + changes. */
+export const AMOUNT_STEPS: Record<Measure, number> = {
+  load_reps: 1,
+  reps: 1,
+  seconds: 5,
+  minutes: 5,
+  steps: 500,
+};
+/** A size to begin with, for an exercise nobody sized yet. */
+export const FIRST_AMOUNTS: Record<Measure, number> = {
+  load_reps: 10,
+  reps: 10,
+  seconds: 30,
+  minutes: 15,
+  steps: 5000,
 };

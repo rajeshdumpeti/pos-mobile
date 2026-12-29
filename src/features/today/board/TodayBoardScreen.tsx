@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { RefreshControl, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Banner,
@@ -12,10 +12,11 @@ import {
   SkeletonGroup,
   StateCard,
   Toast,
+  FLIGHT_MS,
   daylightHaptics,
   floatingChromeLayout,
-  useReducedMotion,
   useConfirm,
+  useFlyingLight,
   type DaylightIconName,
 } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
@@ -30,6 +31,7 @@ import { focusRoutes } from '@/features/focus/routes';
 import { TodayProgramCard } from '@/features/programs/components/ProgramCards';
 import { useVoiceEntryAction } from '@/features/voice/VoiceEntryButton';
 import { WaterGlasses } from '@/features/water/components/WaterCard';
+import { kindWord } from './logic/kindWords';
 import { compliment } from '@/features/water/logic/words';
 import { GLASS_COUNT, GLASS_NUMBERS } from '@/features/water/types';
 import { Action } from '@/features/workout/components/parts';
@@ -52,9 +54,9 @@ import { minutesInZone } from '../time';
 import type { PlanItem } from '../types';
 import { usePlanAction } from '../usePlanAction';
 import { useReturnFocus } from '../useReturnFocus';
-import { FLIGHT_MS, type SunKind } from './art';
+import { takeArrival } from './arrival';
+import type { SunKind } from './art';
 import { CoachStage } from './components/CoachStage';
-import { FlyingLight, type Flight } from './components/FlyingLight';
 import { MoreRow, MyDayCard, PartRow, TaskRow } from './components/MyDay';
 import {
   DaySheet,
@@ -94,6 +96,8 @@ const SHORT_LIST = 7;
 /** iOS cannot open a page while a sheet is still leaving. */
 const SHEET_LEAVES_MS = 450;
 const NOTE_MS = 6_000;
+/** The page is open and quiet before the light of a workout leaves. */
+const ARRIVAL_MS = 700;
 
 /**
  * The new Today: one coach, the day as a sun, and one list. Everything on it is real: a part that
@@ -102,7 +106,6 @@ const NOTE_MS = 6_000;
 export function TodayBoardScreen() {
   const { colors } = useTheme().daylight;
   const insets = useSafeAreaInsets();
-  const reduced = useReducedMotion();
   const router = useRouter();
   const planning = usePlanning();
   const { board: confirmed, timezone, offline, now, error, oldDay, refresh } = useBoard();
@@ -122,13 +125,12 @@ export function TodayBoardScreen() {
   const [asleep, setAsleep] = useState<Readonly<Record<string, number>>>({});
   const [sheet, setSheet] = useState<Sheet>();
   const [note, setNote] = useState<Note>();
-  const [flight, setFlight] = useState<Flight>();
   const [arriveIn, setArriveIn] = useState(0);
   const [pulling, setPulling] = useState(false);
   /** The day whose workout gets another place. It stays while the sheet leaves. */
   const [otherDay, setOtherDay] = useState<{ date: string; open: boolean }>();
   const counter = useRef(0);
-  const root = useRef<View>(null);
+  const light = useFlyingLight();
   const stage = useRef<View>(null);
   const chart = useRef<View>(null);
   const markOrigin = useReturnFocus(stage);
@@ -157,27 +159,29 @@ export function TodayBoardScreen() {
     else warn(result.message);
   };
   /** The light flies from the finished thing to the sun, when both are on screen. */
-  const fly = (from?: RefObject<View | null>) => {
-    const flies = Boolean(
-      !reduced && mode === 'today' && from?.current && chart.current && root.current,
-    );
-    setArriveIn(flies ? FLIGHT_MS - 120 : 0);
-    if (!flies) return;
-    root.current!.measureInWindow((x0, y0, _w, height) =>
-      from?.current?.measureInWindow((x1, y1, w1, h1) =>
-        chart.current?.measureInWindow((x2, y2, w2, h2) => {
-          const to = { x: x2 - x0 + w2 / 2, y: y2 - y0 + h2 / 2 };
-          if (![x1, y1, to.x, to.y].every(Number.isFinite) || to.y < 0 || to.y > height) return;
-          counter.current += 1;
-          setFlight({
-            id: counter.current,
-            from: { x: x1 - x0 + w1 / 2, y: y1 - y0 + h1 / 2 },
-            to,
-          });
-        }),
-      ),
-    );
-  };
+  const fly = (from?: RefObject<View | null>) =>
+    setArriveIn(mode === 'today' && light.fly(from, chart) ? FLIGHT_MS - 120 : 0);
+
+  /** Coming from a finished workout: its light flies into the sun, once. */
+  const workoutSpot = useRef<View>(null);
+  const [isArriving, setIsArriving] = useState(false);
+  const latestFly = useRef(fly);
+  latestFly.current = fly;
+  useFocusEffect(
+    useCallback(() => {
+      if (!takeArrival()) return;
+      setIsArriving(true);
+      const timer = setTimeout(() => {
+        latestFly.current(workoutSpot);
+        setIsArriving(false);
+        say('Workout done. I remember every number.');
+      }, ARRIVAL_MS);
+      return () => {
+        clearTimeout(timer);
+        setIsArriving(false);
+      };
+    }, [say]),
+  );
 
   /* ---------- what a tap does ---------- */
   const reopen = async (item: PlanItem, priority: boolean) => {
@@ -189,7 +193,10 @@ export function TodayBoardScreen() {
     const result = await actions.complete(item);
     report(result, (saved) => {
       daylightHaptics.success();
-      say(`${item.title} is done`, saved ? () => void reopen(saved, item.is_priority) : undefined);
+      say(
+        `${item.title} is done. ${kindWord()}`,
+        saved ? () => void reopen(saved, item.is_priority) : undefined,
+      );
     });
   };
   const move = async (item: PlanItem, choice: LaterChoice) => {
@@ -278,10 +285,8 @@ export function TodayBoardScreen() {
     if (!water || !glass || water.toggle(glass) !== 'pour') return;
     daylightHaptics.lightImpact();
     const count = water.count + 1;
-    if (count === GLASS_COUNT) fly(from);
-    say(count === GLASS_COUNT ? compliment(count) : `${count} of ${GLASS_COUNT} glasses`, () =>
-      latestWater.current?.toggle(glass),
-    );
+    fly(from);
+    say(compliment(count), () => latestWater.current?.toggle(glass));
   };
   const latestWater = useRef(parts.water);
   latestWater.current = parts.water;
@@ -368,9 +373,10 @@ export function TodayBoardScreen() {
   };
   const { water, training } = parts;
   const waterDone = Boolean(water && water.count >= GLASS_COUNT);
-  const done = (board?.completed_count ?? 0) + (waterDone ? 1 : 0) + (training.finished ? 1 : 0);
+  const trainedToday = training.finished && !isArriving ? 1 : 0;
+  const done = (board?.completed_count ?? 0) + (waterDone ? 1 : 0) + trainedToday;
   const total = (board?.item_count ?? 0) + (water ? 1 : 0) + (training.finished ? 1 : 0);
-  const days = board ? parts.days(board) : [];
+  const days = board ? parts.days(board, isArriving) : [];
   const words = board
     ? coach({
         now,
@@ -468,15 +474,13 @@ export function TodayBoardScreen() {
         progress={waterDone || !water.count ? undefined : water.count / GLASS_COUNT}
         onPress={() => setSheet({ kind: 'water' })}
         action={
-          waterDone
-            ? undefined
-            : { icon: 'plus', spoken: 'Add a glass of water', onPress: () => drink() }
+          waterDone ? undefined : { icon: 'plus', spoken: 'Add a glass of water', onPress: drink }
         }
       />
     ),
   };
   const session = training.finished
-    ? { name: training.finished.name, line: 'Done' }
+    ? { name: training.finished.name, line: 'Done', areas: undefined }
     : training.planned;
   // A workout that is going on comes first, whatever the plan says.
   const goingRow = going && {
@@ -503,6 +507,8 @@ export function TodayBoardScreen() {
       <PartRow
         key="training"
         icon="dumbbell"
+        leadRef={workoutSpot}
+        areas={session.areas}
         title={session.name}
         line={session.line}
         done={Boolean(training.finished)}
@@ -584,14 +590,12 @@ export function TodayBoardScreen() {
       }
       overlay={
         <View
-          ref={root}
+          ref={light.root}
           collapsable={false}
           pointerEvents="box-none"
           style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
         >
-          {flight ? (
-            <FlyingLight key={flight.id} flight={flight} onLanded={() => setFlight(undefined)} />
-          ) : null}
+          {light.light}
           {note && !sheet ? (
             <Toast
               key={note.id}

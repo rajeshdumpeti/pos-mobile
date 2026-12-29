@@ -322,7 +322,7 @@ test('today by hand: another time, another workout, and taking one out asks firs
   await press('Choose a time for today');
   await press('7:00 PM');
   expect(mockService.saveDaySetup.mock.calls[0]![3]).toMatchObject({ start_time: '19:00' });
-  await press(/^Upper body today. Choose another workout/);
+  await press(/^Upper body, today. Choose another workout/);
   await press(/^Legs/);
   expect(mockService.saveDaySetup.mock.calls[1]![3]).toMatchObject({
     start_time: '19:00',
@@ -351,22 +351,86 @@ test('taking an exercise out for today asks first', async () => {
   expect(screen.queryByLabelText(/^Squat/)).toBeNull();
 });
 
-test('nothing to tell: an older server, no plan, or today’s workout is done', async () => {
+test('an older server can’t prepare a day, so only the gym is left', async () => {
   const older = overviewFixture();
   delete older.day_setups;
-  for (const answer of [
-    older,
-    overviewFixture({ plan: null }),
-    overviewFixture({ recent_workouts: [workoutFixture('2027-01-18')] }),
-  ]) {
-    count += 1;
-    mockAccount = `coach-${count}`;
-    mockService.overview.mockResolvedValue(answer);
-    const view = await open();
-    expect(screen.queryByRole('button', { name: 'Tell your coach' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Choose a time for today' })).toBeNull();
-    view.unmount();
-  }
+  mockService.overview.mockResolvedValue(older);
+  await open();
+  expect(screen.queryByRole('button', { name: 'Tell your coach' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Choose a time for today' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Add something' })).toBeNull();
+});
+
+test('always there: today’s workout is done, so it prepares the next one', async () => {
+  const recent_workouts = [workoutFixture('2027-01-18')];
+  mockService.overview.mockResolvedValue(overviewFixture({ recent_workouts }));
+  keeps({ recent_workouts });
+  await open();
+  await press('Tell your coach');
+  await say('Biceps curl 8 kg 3 sets of 10');
+  expect(screen.getByText('Only for Wednesday. Your plan stays the same.')).toBeTruthy();
+  await press('Add');
+  expect(mockService.saveDaySetup.mock.calls[0]![2]).toBe('2027-01-20');
+  expect(screen.getByText('Biceps curl added for Wednesday')).toBeTruthy();
+});
+
+test('always there: without a plan what is said starts a workout', async () => {
+  mockService.overview.mockResolvedValue(overviewFixture({ plan: null }));
+  await open();
+  await press('Tell your coach');
+  await say('Push ups 3 sets of 10');
+  await press('Start workout');
+  await wait(500);
+  expect(training.training?.exercises.map((one) => [one.name, one.sets.length])).toEqual([
+    ['Push-up', 3],
+  ]);
+  expect(training.training?.sessionId).toBeNull();
+  expect(mockService.saveDaySetup).not.toHaveBeenCalled();
+});
+
+test('add something on a rest day: a walk in steps, then it can be changed and taken out', async () => {
+  keeps();
+  await open();
+  fireEvent.press(screen.getByRole('tab', { name: 'Tomorrow' }));
+  await press('Add something');
+  await press('Walk');
+  expect(screen.getByRole('radio', { name: 'Minutes' })).toBeTruthy();
+  await press('More steps');
+  await press('Add');
+  expect(mockService.saveDaySetup.mock.calls[0]!.slice(2)).toEqual([
+    '2027-01-19',
+    expect.objectContaining({
+      plan_session_id: null,
+      exercises: [
+        expect.objectContaining({
+          exercise_key: 'walk_steps',
+          measure: 'steps',
+          target_amount: 5500,
+        }),
+      ],
+    }),
+  ]);
+  expect(screen.getByText('Walk added')).toBeTruthy();
+  await press(/^Walk, 1 set of 5,500 steps/);
+  await press('Take it out');
+  await wait(500);
+  await press('Take it out');
+  expect(mockService.saveDaySetup.mock.calls.at(-1)![3].exercises).toEqual([]);
+});
+
+test('add something of his own, counted his way', async () => {
+  keeps();
+  await open();
+  await press('Add something');
+  fireEvent.changeText(screen.getByLabelText('For example cricket with friends'), 'Cricket');
+  await press('Add Cricket as your own');
+  fireEvent.press(screen.getByRole('radio', { name: 'Reps' }));
+  fireEvent.press(screen.getByRole('radio', { name: 'Minutes' }));
+  await flush();
+  await press('Add');
+  expect(mockService.saveDaySetup.mock.calls[0]![3].exercises).toEqual([
+    expect.objectContaining({ exercise_name: 'Cricket', measure: 'minutes', area: 'other' }),
+  ]);
 });
 
 test('the task mic gets an offer for an exercise only, and the words come along', async () => {

@@ -23,7 +23,7 @@ timer, swap, skip, pause, finish, the next step with its reason, and without a s
 and "not today", own numbers for next time, one exercise over time, history, corrections, deleting,
 how a rest day felt. The coach on Today, one reminder on training days, and the weekly report.
 
-Tell your coach (its own branch, `feat/workout-voice`): see below.
+Tell your coach, and the finishing touches: see below.
 
 Not built: marking a set as done by voice, and buttons on the reminder itself, such as "In 1
 hour" (the reminder engine has none).
@@ -48,11 +48,35 @@ exercises with weight, reps and sets. Approved by the founder on 2026-12-29.
 - The person's changes by hand are the same thing: the time, the workout and each exercise on the
   Workout page.
 
-Not yet: another day than today, "only 20 minutes", and keeping an added exercise in the plan.
+- It is always in the same place: at the bottom of the Workout page and beside the big button at the
+  gym. Once today's workout is done it prepares the next training day, or tomorrow. "Tomorrow" can
+  also be said. "At 6" on another day is a question: morning or evening. Without a plan, what is said
+  starts a workout.
+- "Same as last time" keeps every number for that day.
+
+Not yet: "only 20 minutes", and keeping an added exercise in the plan.
 
 Files: `logic/say.ts` (what a sentence means), `logic/talk.ts` (questions, numbers, what is added),
 `logic/daySetup.ts`, `tell/` (the sheet and its provider), and in Voice `listening/listener.ts` (the
 microphone for a module with words of its own) and `setOffer`.
+
+## Finishing touches (`feat/workout-finish`, approved 2026-12-29)
+
+- **1 rep more each time** (5 seconds for a plank). At the top of the plan's reps: a little more
+  weight and 2 reps fewer. It goes on from what was really done. `logic/pace.ts` is the switch
+  "A little more / Same as last time". It is kept as numbers for one day.
+- **Add something**, on today and the next 7 days, also on a rest day: pick or write a name, count by
+  weight and reps, reps, minutes, steps or seconds. Without a chosen workout, an exercise on a rest
+  day is an extra (`extrasOn`): it never brings the plan's workout, takes no turn and is never missed.
+- **Steps** are typed by the person. Reading them from the phone needs Apple Health and a new build.
+  Needs the server migration `0017_workout_steps`.
+- **Body pictures** (`BodyPicture.tsx`, `logic/body.ts`): our own drawing, no package. They show the
+  part of the body, never how to do an exercise. A workout lights every part it trains.
+- **The light** (`useFlyingLight` in the design system) leaves a finished task, glass, set or workout
+  and lands where it is counted. Off with reduced motion. Kind words are in `logic/praise.ts` and
+  `today/board/logic/kindWords.ts`: small for small things, big only for a finished workout.
+- "See my day" on the finish page opens Today, where the workout flies into the sun once
+  (`today/board/arrival.ts`).
 
 ## Structure: `src/features/workout/`
 

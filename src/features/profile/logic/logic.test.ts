@@ -5,7 +5,7 @@ import { focusReminders } from '@/features/focus/logic/reminders';
 import { itemReminderRequest } from '@/features/plan/reminders';
 import { morningReminderRequest } from '@/features/today/reminders';
 import { waterReminders } from '@/features/water/logic/reminders';
-import { credits } from '../data/credits';
+import { licenses } from '../data/licenses';
 import { forgetAccountOnPhone } from '../data/forgetPhone';
 import { kinds, kindsLine } from './kinds';
 import { mailLink } from './mail';
@@ -162,12 +162,12 @@ test('the phone forgets this account, and nothing of another one', async () => {
   ).resolves.toBeUndefined();
 });
 
-test('credits name every tool, with the license it has today', () => {
+test('licenses name every tool, with the license it has today', () => {
   const root = path.resolve(__dirname, '../../../..');
   const read = (file: string) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
   const wanted = Object.keys(read('package.json').dependencies).map((name) => ({
     name,
     license: read(`node_modules/${name}/package.json`).license.replace(' AND ', ', '),
   }));
-  expect(credits).toEqual(wanted);
+  expect(licenses).toEqual(wanted);
 });

@@ -8,7 +8,7 @@ import { useReminderChoice } from '@/features/workout/data/reminderChoice';
 import { clockLabel, minutesOf } from '@/features/workout/logic/clock';
 import { restNoteOn } from '@/features/workout/logic/days';
 import { trainingToday } from '@/features/workout/logic/today';
-import { sessionLine } from '@/features/workout/logic/words';
+import { extrasName, sessionLine } from '@/features/workout/logic/words';
 import { useTraining } from '@/features/workout/TrainingContext';
 import type { TodayBoard } from '../../types';
 import { tasksPart, trainingPart, waterPart, type SunDay } from '../logic/sun';
@@ -34,6 +34,9 @@ export function useParts(account: string) {
   const schedule = trainingOn ? workout.schedule : undefined;
   const finished = schedule?.workoutsOn(workout.today).at(0);
   const planned = schedule?.sessionOn(workout.today);
+
+  /** Added to a rest day by the person. */
+  const extras = schedule?.extrasOn(workout.today) ?? [];
 
   const loading =
     !choices.ready ||
@@ -79,8 +82,15 @@ export function useParts(account: string) {
         ? {
             name: planned.name,
             line: [chosen && clockLabel(chosen), sessionLine(planned)].filter(Boolean).join(', '),
+            areas: planned.exercises.map((item) => item.area),
           }
-        : undefined,
+        : extras.length
+          ? {
+              name: extrasName(extras),
+              line: 'Added by you',
+              areas: extras.map((item) => item.area),
+            }
+          : undefined,
       /** For the coach. */
       today,
       at: at ? { minutes: minutesOf(at), label: clockLabel(at) } : undefined,
@@ -100,8 +110,11 @@ export function useParts(account: string) {
           : undefined,
       refresh: workout.refresh,
     },
-    /** The last 7 days for the sun. Only parts that are on and shown. */
-    days: (board: TodayBoard): SunDay[] =>
+    /**
+     * The last 7 days for the sun. Only parts that are on and shown. `isArriving`: today's workout
+     * is still on its way there.
+     */
+    days: (board: TodayBoard, isArriving = false): SunDay[] =>
       board.days.map((day) => {
         const today = day.local_date === board.local_date;
         const glasses = today
@@ -114,7 +127,9 @@ export function useParts(account: string) {
             tasksPart(day.item_count, day.completed_count),
             ...(glasses === undefined ? [] : [waterPart(glasses, GLASS_COUNT)]),
             // Finished workouts only: a planned one is not a zero.
-            ...(trained ? [trainingPart(trained.name, trained.entries.length)] : []),
+            ...(trained && !(today && isArriving)
+              ? [trainingPart(trained.name, trained.entries.length)]
+              : []),
           ],
         };
       }),

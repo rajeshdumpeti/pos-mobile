@@ -14,5 +14,3 @@ export const calmStage = {
   glow: '#5FC28A',
 } as const;
 export const STAGE_GLOW = 0.2;
-/** How long the light needs from a finished task to the sun. */
-export const FLIGHT_MS = 850;

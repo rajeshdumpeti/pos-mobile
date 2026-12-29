@@ -17707,7 +17707,7 @@
       },
       "Measure": {
         "type": "string",
-        "enum": ["load_reps", "reps", "seconds", "minutes"],
+        "enum": ["load_reps", "reps", "seconds", "minutes", "steps"],
         "title": "Measure",
         "description": "What one set is counted in. A load only exists with ``load_reps``."
       },
@@ -17772,7 +17772,7 @@
           },
           "target_amount": {
             "type": "integer",
-            "maximum": 3600.0,
+            "maximum": 30000.0,
             "minimum": 1.0,
             "title": "Target Amount"
           },
@@ -18532,7 +18532,7 @@
           },
           "target_amount": {
             "type": "integer",
-            "maximum": 3600.0,
+            "maximum": 30000.0,
             "minimum": 1.0,
             "title": "Target Amount"
           },
@@ -18812,7 +18812,7 @@
           },
           "target_amount": {
             "type": "integer",
-            "maximum": 3600.0,
+            "maximum": 30000.0,
             "minimum": 1.0,
             "title": "Target Amount"
           },
@@ -18831,7 +18831,7 @@
           },
           "goal_amount": {
             "type": "integer",
-            "maximum": 3600.0,
+            "maximum": 30000.0,
             "minimum": 1.0,
             "title": "Goal Amount",
             "description": "The amount the plan works up to before the load goes up"
@@ -19136,7 +19136,7 @@
           },
           "target_amount": {
             "type": "integer",
-            "maximum": 3600.0,
+            "maximum": 30000.0,
             "minimum": 1.0,
             "title": "Target Amount"
           },
@@ -19159,7 +19159,7 @@
               {
                 "items": {
                   "type": "integer",
-                  "maximum": 3600.0,
+                  "maximum": 30000.0,
                   "minimum": 1.0
                 },
                 "type": "array",
@@ -19360,7 +19360,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "maximum": 3600.0,
+                "maximum": 30000.0,
                 "minimum": 1.0
               },
               {

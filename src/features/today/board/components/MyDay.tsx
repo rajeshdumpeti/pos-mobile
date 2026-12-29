@@ -1,11 +1,13 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, type ReactNode, type Ref, type RefObject } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { DayPressable, DayText, GlassCard, Icon, useReducedMotion } from '@/design-system/daylight';
 import { withFade, withMove } from '@/design-system/daylight/motion/animation';
 import { useTheme } from '@/design-system/theme';
 import { Tile, type Tone } from '@/features/workout/components/parts';
+import { BodyPicture } from '@/features/workout/components/BodyPicture';
 import { Touch } from '@/features/workout/components/Touch';
+import type { Area } from '@/features/workout/types';
 import type { DaylightIconName } from '@/design-system/daylight';
 import { timeRange } from '../../presentation';
 import type { PlanItem } from '../../types';
@@ -274,6 +276,8 @@ export function PartRow({
   done = false,
   progress,
   onPress,
+  areas,
+  leadRef,
   action,
 }: {
   icon: DaylightIconName;
@@ -285,8 +289,19 @@ export function PartRow({
   /** 0 to 1, in the colour Water has in the sun. The line says the same in words. */
   progress?: number;
   onPress?: () => void;
-  action?: { label?: string; spoken: string; icon?: DaylightIconName; onPress: () => void };
+  /** The parts of the body a workout trains, in place of the icon. */
+  areas?: readonly Area[];
+  /** The picture in front, so a light can leave from it. */
+  leadRef?: Ref<View>;
+  action?: {
+    label?: string;
+    spoken: string;
+    icon?: DaylightIconName;
+    /** Gets the button, so a light can leave from it. */
+    onPress: (from: RefObject<View | null>) => void;
+  };
 }) {
+  const button = useRef<View>(null);
   const { daylight } = useTheme();
   return (
     <RowFrame
@@ -297,8 +312,12 @@ export function PartRow({
       line={line}
       onPress={onPress}
       lead={
-        <View style={{ width: 44, alignItems: 'center' }}>
-          <Tile icon={done ? 'check' : icon} tone={done ? 'success' : tone} />
+        <View ref={leadRef} collapsable={false} style={{ width: 44, alignItems: 'center' }}>
+          {areas && !done ? (
+            <BodyPicture areas={areas} size={40} />
+          ) : (
+            <Tile icon={done ? 'check' : icon} tone={done ? 'success' : tone} />
+          )}
         </View>
       }
       below={
@@ -326,12 +345,14 @@ export function PartRow({
       }
       trailing={
         action ? (
-          <Pill
-            label={action.label}
-            spoken={action.spoken}
-            icon={action.icon}
-            onPress={action.onPress}
-          />
+          <View ref={button} collapsable={false}>
+            <Pill
+              label={action.label}
+              spoken={action.spoken}
+              icon={action.icon}
+              onPress={() => action.onPress(button)}
+            />
+          </View>
         ) : null
       }
     />

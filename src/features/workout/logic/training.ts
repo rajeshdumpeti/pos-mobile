@@ -15,6 +15,7 @@ import type {
 } from '../types';
 import { nextStep } from './coach';
 import { exercises as knownExercises, startLoad, type Exercise } from './exercises';
+import { FIRST_AMOUNTS, isOneGo } from './units';
 
 /**
  * A workout while it is happening. Plain facts and pure functions: every tap makes a new value that
@@ -135,8 +136,8 @@ export function asPlanned(
     exercise_name: exercise.name,
     measure,
     area: exercise.area,
-    set_count: size.sets ?? (measure === 'minutes' ? 1 : 3),
-    target_amount: size.target ?? (measure === 'minutes' ? 15 : measure === 'seconds' ? 30 : 10),
+    set_count: size.sets ?? (isOneGo(measure) ? 1 : 3),
+    target_amount: size.target ?? FIRST_AMOUNTS[measure],
     start_load_grams: startLoad(key, experience, unit),
   };
 }
@@ -148,13 +149,15 @@ export type Start = Context & {
   restSeconds: number;
   takesTurn: boolean;
 };
+/** A workout to start: a session of the plan, or without an ID something of the person's own. */
+export type ToStart = Pick<DaySession, 'name' | 'exercises'> & { id?: string };
 /** Starts a workout of the plan, or an empty one to fill at the gym. */
-export function begin(session: DaySession | undefined, start: Start): Training {
+export function begin(session: ToStart | undefined, start: Start): Training {
   return {
     id: start.id,
     name: session?.name ?? 'Workout',
     sessionId: session?.id ?? null,
-    takesTurn: Boolean(session) && start.takesTurn,
+    takesTurn: Boolean(session?.id) && start.takesTurn,
     unit: start.unit,
     startedAt: start.now,
     localDate: localDate(new Date(start.now), start.zone),
@@ -226,8 +229,7 @@ export function setDone(training: Training, index: number, done: boolean, now: n
   if (!done) return { ...next, restUntil: null };
   const exercise = next.exercises[at]!;
   // No rest after a run or a ride, and none when everything is done.
-  const rests =
-    training.restSeconds > 0 && exercise.measure !== 'minutes' && nextOpen(next, at) >= 0;
+  const rests = training.restSeconds > 0 && !isOneGo(exercise.measure) && nextOpen(next, at) >= 0;
   return {
     ...next,
     lastSetAt: now,

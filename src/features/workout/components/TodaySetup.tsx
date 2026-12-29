@@ -11,17 +11,27 @@ import { NativePicker } from '@/features/today/NativePicker';
 import { pickerDate, wallClock, wallTimeCandidates } from '@/features/today/presentation';
 import { resolveTimeZone } from '@/features/today/time';
 import { clockLabel, minutesOf, timeOf } from '../logic/clock';
+import { capital, dayName, onDay } from '../logic/dates';
 import { valuesOf } from '../logic/daySetup';
 import type { Schedule } from '../logic/schedule';
 import { sessionLine } from '../logic/words';
 import { useTellCoach } from '../tell/TellCoachContext';
-import type { DaySession } from '../types';
-import { Row, RowCard, Tile, type Tone } from './parts';
+import type { Area, DaySession } from '../types';
+import { BodyPicture } from './BodyPicture';
+import { Row, RowCard, Tile } from './parts';
 import { Touch } from './Touch';
 import { useAfterSheet } from './useAfterSheet';
 
-/** When, and which workout. The same two things the coach understands, changed by hand. */
-export function TodaySetup({ schedule, session }: { schedule: Schedule; session: DaySession }) {
+/** When, and which workout on one day. The same two things the coach understands, by hand. */
+export function TodaySetup({
+  date,
+  schedule,
+  session,
+}: {
+  date: string;
+  schedule: Schedule;
+  session: DaySession;
+}) {
   const { prepare, busy } = useTellCoach();
   const [open, setOpen] = useState<'time' | 'session'>('time');
   const [visible, setVisible] = useState(false);
@@ -29,7 +39,9 @@ export function TodaySetup({ schedule, session }: { schedule: Schedule; session:
   const afterSheet = useAfterSheet();
   const { today, plan } = schedule;
   const zone = resolveTimeZone() ?? 'UTC';
-  const setup = valuesOf(schedule.setupOn(today));
+  const setup = valuesOf(schedule.setupOn(date));
+  const word = dayName(date, today);
+  const on = onDay(date, today);
   const time = setup.start_time;
   const show = (what: typeof open) => {
     setOpen(what);
@@ -38,30 +50,32 @@ export function TodaySetup({ schedule, session }: { schedule: Schedule; session:
   const choose = (start_time: string | null) => {
     setVisible(false);
     if (start_time !== time)
-      void prepare({ ...setup, start_time }, start_time ? clockLabel(start_time) : 'No time');
+      void prepare(date, { ...setup, start_time }, start_time ? clockLabel(start_time) : 'No time');
   };
-  const now = minutesOf(wallClock(new Date(), zone));
+  // Another day has all its hours left.
+  const now = date === today ? minutesOf(wallClock(new Date(), zone)) : -1;
   const evening = [17, 18, 19].map((hour) => hour * 60).filter((at) => at > now);
-  const start = time && wallTimeCandidates(today, time, zone)[0];
+  const start = time && wallTimeCandidates(date, time, zone)[0];
   return (
     <>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Choice
           icon="clock"
           title={time ? clockLabel(time) : 'When?'}
-          line={time ? 'Today' : 'No time yet'}
+          line={time ? capital(word) : 'No time yet'}
           spoken={
-            time ? `Today at ${clockLabel(time)}. Change the time` : 'Choose a time for today'
+            time
+              ? `${capital(word)} at ${clockLabel(time)}. Change the time`
+              : `Choose a time for ${word}`
           }
           disabled={busy}
           onPress={() => show('time')}
         />
         <Choice
-          icon="dumbbell"
-          tone="dusk"
+          areas={session.exercises.map((item) => item.area)}
           title={session.name}
           line="Change it"
-          spoken={`${session.name} today. Choose another workout`}
+          spoken={`${session.name}, ${word}. Choose another workout`}
           disabled={busy || (plan?.sessions.length ?? 0) < 2}
           onPress={() => show('session')}
         />
@@ -70,11 +84,11 @@ export function TodaySetup({ schedule, session }: { schedule: Schedule; session:
         visible={visible}
         glass
         dismissOnBackdrop
-        accessibilityLabel={open === 'time' ? 'When today' : 'Which workout today'}
+        accessibilityLabel={open === 'time' ? `When, ${word}` : `Which workout, ${word}`}
         onRequestClose={() => setVisible(false)}
       >
         <DayText variant="cardTitle" accessibilityRole="header">
-          {open === 'time' ? 'When today?' : 'Which workout today?'}
+          {open === 'time' ? `When ${on}?` : `Which workout ${on}?`}
         </DayText>
         {open === 'time' ? (
           <RowCard>
@@ -103,6 +117,7 @@ export function TodaySetup({ schedule, session }: { schedule: Schedule; session:
             {(plan?.sessions ?? []).map((one, index, all) => (
               <Row
                 key={one.id}
+                areas={one.exercises.map((item) => item.area)}
                 title={one.name}
                 line={sessionLine(one)}
                 last={index === all.length - 1}
@@ -110,7 +125,7 @@ export function TodaySetup({ schedule, session }: { schedule: Schedule; session:
                 onPress={() => {
                   setVisible(false);
                   if (one.id !== session.id)
-                    void prepare({ ...setup, plan_session_id: one.id }, `${one.name} today`);
+                    void prepare(date, { ...setup, plan_session_id: one.id }, `${one.name} ${on}`);
                 }}
               />
             ))}
@@ -121,8 +136,8 @@ export function TodaySetup({ schedule, session }: { schedule: Schedule; session:
         <NativePicker
           mode="time"
           zone={zone}
-          label="When today"
-          value={start ? new Date(start) : pickerDate(today, zone)}
+          label={`When ${on}`}
+          value={start ? new Date(start) : pickerDate(date, zone)}
           onConfirm={(chosen) => choose(wallClock(chosen, zone))}
           onConfirmWall={(wall) => choose(wall.clock)}
           onClose={() => setPicking(false)}
@@ -134,15 +149,15 @@ export function TodaySetup({ schedule, session }: { schedule: Schedule; session:
 
 function Choice({
   icon,
-  tone,
+  areas,
   title,
   line,
   spoken,
   disabled,
   onPress,
 }: {
-  icon: DaylightIconName;
-  tone?: Tone;
+  icon?: DaylightIconName;
+  areas?: readonly Area[];
   title: string;
   line: string;
   spoken: string;
@@ -166,7 +181,7 @@ function Choice({
             gap: 10,
           }}
         >
-          <Tile icon={icon} tone={tone} />
+          {areas ? <BodyPicture areas={areas} size={38} /> : icon ? <Tile icon={icon} /> : null}
           <View style={{ flex: 1 }}>
             <DayText variant="label">{title}</DayText>
             <DayText variant="support" color="textSecondary">

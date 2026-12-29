@@ -120,14 +120,15 @@ export function planProblem(draft: PlanDraft): string | undefined {
   return undefined;
 }
 
+/** One minute of walking is about 100 steps, one set with its rest about two and a half. */
+const minutesOf = ({ measure, target }: { measure: Measure; target: number }) =>
+  measure === 'minutes' ? target : measure === 'steps' ? target / 100 : 2.6;
+
 /** About how long it takes, rounded to 5 minutes. Always shown as "about". */
 export function aboutMinutes(
   exercises: readonly { measure: Measure; sets: number; target: number }[],
 ): number {
-  const total = exercises.reduce(
-    (sum, item) => sum + item.sets * (item.measure === 'minutes' ? item.target : 2.6),
-    0,
-  );
+  const total = exercises.reduce((sum, item) => sum + item.sets * minutesOf(item), 0);
   return Math.max(5, Math.round(total / 5) * 5);
 }
 

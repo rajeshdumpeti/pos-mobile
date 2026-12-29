@@ -86,8 +86,7 @@ function Session({ draft, session }: { draft: PlanDraft; session: SessionDraft }
               return (
                 <Row
                   key={exercise.key}
-                  icon={exercise.area === 'cardio' ? 'heart' : 'dumbbell'}
-                  tone={exercise.area === 'cardio' ? 'success' : 'accent'}
+                  areas={[exercise.area]}
                   title={exercise.name}
                   line={`${setsLabel(exercise)}${load ? `, start with ${loadLabel(load, draft.unit).replace(' ', '\u00a0')}` : ''}`}
                   spoken={`${exercise.name}, ${setsSpoken(exercise)}${load ? `, start with ${loadSpoken(load, draft.unit)}` : ''}`}

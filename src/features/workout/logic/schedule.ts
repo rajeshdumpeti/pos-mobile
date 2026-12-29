@@ -1,6 +1,7 @@
 import { localDate } from '@/features/today/time';
 import type {
   DayChoice,
+  DayExercise,
   DaySession,
   DaySetup,
   PlanSession,
@@ -9,7 +10,7 @@ import type {
   WorkoutPlan,
 } from '../types';
 import { addDays, isoWeekday, weekStart } from './dates';
-import { withSetup } from './daySetup';
+import { asExtras, hasExtras, withSetup } from './daySetup';
 
 /**
  * Whose turn it is, worked out from facts only: finished workouts, skipped days and the plan's
@@ -40,6 +41,11 @@ export type Schedule = {
   stateOf: (date: string) => DayState;
   /** The planned session of today or a later day. Nothing when it is a rest day or already done. */
   sessionOn: (date: string) => DaySession | undefined;
+  /**
+   * What the person added to a day without an open workout of the plan: a rest day, or after today's
+   * workout. It never takes the plan's turn. What was done that day is not here any more.
+   */
+  extrasOn: (date: string) => DayExercise[];
   /** The session whose turn it is, whatever the day. */
   turn: PlanSession | undefined;
   /** The next training day after `date` that still has a session. */
@@ -73,18 +79,23 @@ export function buildSchedule(facts: Facts, today: string, zone: string): Schedu
   /** Decided on a later day than the day itself: an answer to "Friday didn't happen". */
   const isAnswer = (choice: DayChoice) =>
     localDate(new Date(choice.decided_at), zone) > choice.local_date;
-  const isTrainingDay = (date: string) => {
-    // Someone who prepares a rest day wants to train on it.
-    if (setupOn(date)) return true;
+  /** A training day of the plan, also when nothing was prepared for it. */
+  const isPlanDay = (date: string) => {
     const choice = choices.get(date);
     if (choice?.choice === 'added') return Boolean(plan);
     if (choice && !isAnswer(choice)) return false;
     return Boolean(weekdaysOn(date)?.includes(isoWeekday(date)));
   };
+  /** A walk on a rest day stays a rest day. Choosing a workout or only a time brings the plan. */
+  const bringsPlan = (date: string) => {
+    const setup = setupOn(date);
+    return Boolean(setup && (setup.plan_session_id || !hasExtras(setup)));
+  };
+  const isTrainingDay = (date: string) => bringsPlan(date) || isPlanDay(date);
 
   const stateOf = (date: string): DayState => {
     if (workoutsOn(date).length > 0) return 'done';
-    if (choices.get(date)?.choice === 'skipped' && !setupOn(date)) return 'skipped';
+    if (choices.get(date)?.choice === 'skipped' && !bringsPlan(date)) return 'skipped';
     if (isTrainingDay(date)) return date < today ? 'missed' : 'planned';
     return weekdaysOn(date) ? 'rest' : 'before';
   };
@@ -106,10 +117,23 @@ export function buildSchedule(facts: Facts, today: string, zone: string): Schedu
     const session = plan.sessions[chosen(date) ?? turns(before)];
     return session && withSetup(session, setupOn(date));
   };
+  const extrasOn = (date: string) => {
+    const setup = setupOn(date);
+    if (!setup || date < today || isOpen(date)) return [];
+    const done = new Set(
+      workoutsOn(date).flatMap((workout) =>
+        workout.entries
+          .filter((entry) => entry.sets.some((set) => set.amount !== null))
+          .map((entry) => entry.exercise_key),
+      ),
+    );
+    return asExtras(setup).filter((exercise) => !done.has(exercise.exercise_key));
+  };
   return {
     today,
     zone,
     plan,
+    extrasOn,
     workoutsOn,
     choiceOn: (date) => choices.get(date),
     setupOn,

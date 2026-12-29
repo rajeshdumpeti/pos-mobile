@@ -19,6 +19,7 @@ const ways: { measure: Measure; label: string; line: string }[] = [
   { measure: 'reps', label: 'Only reps', line: 'Like a push-up' },
   { measure: 'seconds', label: 'Seconds', line: 'Like a plank' },
   { measure: 'minutes', label: 'Minutes', line: 'Like a bike ride' },
+  { measure: 'steps', label: 'Steps', line: 'Like a walk' },
 ];
 
 /** Only has to differ from this person's other exercises. */
@@ -100,6 +101,7 @@ export function ExercisePicker({
                     key={exercise.key}
                     role="checkbox"
                     selected={on}
+                    areas={[exercise.area]}
                     title={exercise.name}
                     line={old && on ? 'Already in this workout' : areaNames[exercise.area]}
                     disabled={(old && on) || (full && !on)}

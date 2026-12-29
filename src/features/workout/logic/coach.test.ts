@@ -29,12 +29,27 @@ it('adds weight and asks for fewer reps when every set was done', () => {
   });
 });
 
-it('goes back to the full reps with the same weight before it adds more', () => {
-  const entry = entryFixture([10, 11, 10], 42_500, { target_amount: 10 });
-  expect(step([did('2027-01-15', entry)])).toMatchObject({
+it('asks for 1 rep more each time with the same weight, and only at the top for more weight', () => {
+  const next = (sets: number[], target: number) =>
+    step([did('2027-01-15', entryFixture(sets, 42_500, { target_amount: target }))]);
+  expect(next([10, 11, 10], 10)).toMatchObject({
     loadGrams: 42_500,
-    amount: 12,
+    amount: 11,
     goesUp: true,
+    why: 'Same weight, 1 rep more than last time.',
+    before: { amount: 10, loadGrams: 42_500 },
+  });
+  expect(next([11, 11, 11], 11)).toMatchObject({ loadGrams: 42_500, amount: 12 });
+  expect(next([12, 12, 12], 12)).toMatchObject({ loadGrams: 45_000, amount: 10 });
+  // More than asked: it goes on from what was really done.
+  expect(next([12, 12, 13], 10)).toMatchObject({ loadGrams: 45_000, amount: 10 });
+});
+
+it('keeps a walk as it was', () => {
+  const walk = { exercise_key: 'walk_steps', measure: 'steps' as const, target_amount: 6000 };
+  expect(step([did('2027-01-15', entryFixture([6400], null, walk))], walk)).toMatchObject({
+    amount: 6000,
+    goesUp: false,
   });
 });
 
@@ -77,7 +92,7 @@ it('grows reps and seconds slowly, up to a limit', () => {
   const plank = { exercise_key: 'plank', measure: 'seconds' as const, target_amount: 30 };
   const held = (amount: number) =>
     entryFixture([amount, amount, amount], null, { ...plank, target_amount: amount });
-  expect(step([did('2027-01-15', held(30))], plank).amount).toBe(40);
+  expect(step([did('2027-01-15', held(30))], plank).amount).toBe(35);
   expect(step([did('2027-01-15', held(120))], plank)).toMatchObject({ amount: 120, goesUp: false });
   const push = { exercise_key: 'push_up', measure: 'reps' as const };
   const pushed = entryFixture([24, 24, 24], null, { ...push, target_amount: 24 });

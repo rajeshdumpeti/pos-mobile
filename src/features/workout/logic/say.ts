@@ -18,7 +18,7 @@ export type Numbers = {
   /** The unit is missing when nobody said one. */
   load?: { value: number; unit?: WeightUnit };
   /** Said as time, not as reps. */
-  counted?: 'seconds' | 'minutes';
+  counted?: 'seconds' | 'minutes' | 'steps';
 };
 export type SaidExercise = Numbers & {
   /** One is sure. More, or a name POS does not know, is a question. */
@@ -29,8 +29,14 @@ export type SaidExercise = Numbers & {
 export type Said = {
   /** "18:30" */
   time?: string;
+  /** "At 6" on another day than today: morning or evening, nobody can know. */
+  times?: string[];
   /** "This evening" without a time. */
   part?: DayPart;
+  /** Only when a day was said. */
+  day?: 'today' | 'tomorrow';
+  /** "Same as last time": no exercise goes up. */
+  same?: boolean;
   sessionId?: string;
   exercises: SaidExercise[];
   /** Heard, but voice can't do it yet. */
@@ -93,25 +99,32 @@ const loadUnit = '(kgs?|kilos?|kilograms?|lbs?|pounds?)';
 
 /** Small letters, digits instead of number words, and a comma wherever a thought ends. */
 function plain(text: string): string {
-  return ` ${text.toLowerCase()} `
-    .replace(/[’']/g, '')
-    .replace(/\bdumb ?bells?\b|\bdumbells?\b/g, 'dumbbell')
-    .replace(/-/g, ' ')
-    .replace(/[.!?](?!\d)|[,;]/g, ' , ')
-    .replace(/×/g, ' x ')
-    .replace(/(\d)(kg|lb|x|am|pm|min|sec)/g, '$1 $2')
-    .replace(/\bx(\d)/g, 'x $1')
-    .replace(/\b(a|p) ?m\b/g, '$1m')
-    .replace(new RegExp(`\\b(${tens.join('|')}) (${digit})\\b`, 'g'), (_, ten, one) =>
-      String((tens.indexOf(ten) + 2) * 10 + ones.indexOf(one)),
-    )
-    .replace(new RegExp(`\\b(${tens.join('|')})\\b`, 'g'), (ten) =>
-      String((tens.indexOf(ten) + 2) * 10),
-    )
-    .replace(new RegExp(`\\b(${ones.join('|')})\\b`, 'g'), (one) => String(ones.indexOf(one)))
-    .replace(/\b(?:a|1) hundred(?: and)? (\d{1,2})\b/g, (_, rest) => String(100 + Number(rest)))
-    .replace(/\b(?:a|1) hundred\b/g, '100')
-    .replace(/ +/g, ' ');
+  return (
+    ` ${text.toLowerCase()} `
+      .replace(/[’']/g, '')
+      .replace(/\bdumb ?bells?\b|\bdumbells?\b/g, 'dumbbell')
+      .replace(/-/g, ' ')
+      // "5,000" is one number, not two thoughts.
+      .replace(/(\d),(\d{3})(?!\d)/g, '$1$2')
+      .replace(/[.!?](?!\d)|[,;]/g, ' , ')
+      .replace(/×/g, ' x ')
+      .replace(/(\d)(kg|lb|x|am|pm|min|sec)/g, '$1 $2')
+      .replace(/\bx(\d)/g, 'x $1')
+      .replace(/\b(a|p) ?m\b/g, '$1m')
+      .replace(new RegExp(`\\b(${tens.join('|')}) (${digit})\\b`, 'g'), (_, ten, one) =>
+        String((tens.indexOf(ten) + 2) * 10 + ones.indexOf(one)),
+      )
+      .replace(new RegExp(`\\b(${tens.join('|')})\\b`, 'g'), (ten) =>
+        String((tens.indexOf(ten) + 2) * 10),
+      )
+      .replace(new RegExp(`\\b(${ones.join('|')})\\b`, 'g'), (one) => String(ones.indexOf(one)))
+      .replace(/\b(?:a|1) hundred(?: and)? (\d{1,2})\b/g, (_, rest) => String(100 + Number(rest)))
+      .replace(/\b(?:a|1) hundred\b/g, '100')
+      .replace(/\b(\d{1,2}) thousand(?: (\d{3}))?\b/g, (_, many, rest) =>
+        String(Number(many) * 1000 + Number(rest ?? 0)),
+      )
+      .replace(/ +/g, ' ')
+  );
 }
 const blank = (text: string) => ' '.repeat(text.length);
 const cover = (text: string) => '#'.repeat(text.length);
@@ -124,9 +137,9 @@ function numbersIn(clause: string): Numbers {
       found.load ??= { value: Number(value), unit: unit.startsWith('k') ? 'kg' : 'lb' };
       return ' ';
     })
-    .replace(/(\d+) ?(sec|min)(?:ond|ute)?s?\b/, (_, value, unit) => {
+    .replace(/(\d+) ?(sec|min|step)(?:ond|ute)?s?\b(?! ?ups?\b)/, (_, value, unit) => {
       found.amount = Number(value);
-      found.counted = unit === 'sec' ? 'seconds' : 'minutes';
+      found.counted = unit === 'sec' ? 'seconds' : unit === 'min' ? 'minutes' : 'steps';
       return ' ';
     })
     .replace(/(\d+) ?(?:sets? (?:of|with|x)|x|by|of) (\d+)/, (_, sets, amount) => {
@@ -177,7 +190,7 @@ const hasNumbers = (numbers: Numbers) => Boolean(numbers.sets || numbers.amount 
 
 /** Around an exercise these change nothing. Any other word may belong to another exercise. */
 const small =
-  'a|add|adding|again|also|and|another|at|be|by|can|did|do|doing|each|extra|final|finally|first|for|go|going|gym|have|heavy|i|id|ill|im|in|is|it|just|lets?|light|like|maybe|me|min\\w*|more|my|need|next|not|now|of|on|or|plus|please|put|reps?|repetitions?|sec\\w*|session|sets?|should|some|start|the|then|there|this|times|to|today|training|try|want|we|will|with|workout|would|x|you|kgs?|kilos?|kilograms?|lbs?|pounds?|day';
+  'a|add|adding|again|also|and|another|at|be|by|can|did|do|doing|each|extra|final|finally|first|for|go|going|gym|have|heavy|i|id|ill|im|in|is|it|just|lets?|light|like|maybe|me|min\\w*|more|my|need|next|not|now|of|on|or|plus|please|put|reps?|repetitions?|sec\\w*|session|sets?|should|some|start|steps|the|then|there|this|times|to|today|training|try|want|we|will|with|workout|would|x|you|kgs?|kilos?|kilograms?|lbs?|pounds?|day';
 const isSmall = new RegExp(`^(?:${small})$`);
 const joint = /,|\b(?:and then|then|and|also|plus|next)\b/g;
 
@@ -185,6 +198,7 @@ const joint = /,|\b(?:and then|then|and|also|plus|next)\b/g;
 
 function findTime(text: string, part: DayPart | undefined, now: number) {
   let minutes: number | undefined;
+  let either: number | undefined;
   const notANumber = `(?! ?(?:\\d|\\.\\d|${loadUnit.slice(1, -1)}|reps?|sets?|times|x\\b|by\\b|of\\b|min|sec))`;
   const rest = text
     .replace(/\b(\d{1,2})(?::(\d\d))? ?(am|pm)\b/, (said, hour, minute, half) => {
@@ -203,13 +217,14 @@ function findTime(text: string, part: DayPart | undefined, now: number) {
         // "At 6": in the evening, unless it was called morning or 6 AM is still to come.
         if (at > 0 && at < 12) {
           const early = part === 'morning' || (!part && at >= 5 && at * 60 > now);
+          if (!part && now < 0 && at >= 5) either = at * 60 + Number(minute ?? 0);
           if (!early) at += 12;
         }
         minutes = at * 60 + Number(minute ?? 0);
         return ' , ';
       },
     );
-  return { rest, minutes };
+  return { rest, minutes, either };
 }
 
 /* ---------- which workout ---------- */
@@ -231,10 +246,19 @@ export type Hearing = {
   here: readonly string[];
   /** Minutes since midnight. */
   now: number;
+  /** Without a day in the words: is it about today? */
+  isToday?: boolean;
 };
 
-export function understand(words: string, { sessions, mine, here, now }: Hearing): Said {
-  let text = plain(words);
+export function understand(
+  words: string,
+  { sessions, mine, here, now: clock, isToday = true }: Hearing,
+): Said {
+  // "6,000 steps" can only be a walk.
+  let text = plain(words).replace(
+    /^(?!.*\b(?:walk|run|jog)).*? (?=\d+ ?steps?\b(?! ?ups?\b))/,
+    '$&walk ',
+  );
   const said: Said = { exercises: [] };
 
   const part: DayPart | undefined =
@@ -245,10 +269,24 @@ export function understand(words: string, { sessions, mine, here, now }: Hearing
         : /\bmorning\b/.test(text)
           ? 'morning'
           : undefined;
-  if (/\bnot today\b|\bskip today\b|\btomorrow\b/.test(text)) said.cannot = 'otherDay';
+  if (/\bnot today\b|\bskip today\b/.test(text)) said.cannot = 'otherDay';
+  else if (/\btomorrow\b/.test(text)) said.day = 'tomorrow';
+  else if (/\b(?:today|tonight|this (?:morning|afternoon|evening))\b/.test(text))
+    said.day = 'today';
+  const isAboutToday = said.day ? said.day === 'today' : isToday;
+  // On another day no hour has passed yet.
+  const now = isAboutToday ? clock : -1;
+  text = text.replace(
+    /\b(?:the )?same(?: numbers?| weights?)?(?: as)?(?: the)? last (?:time|week|workout|[a-z]+day)\b/,
+    () => {
+      said.same = true;
+      return ' , ';
+    },
+  );
   const when = findTime(text, part, now);
   text = when.rest;
-  if (when.minutes !== undefined) said.time = timeOf(when.minutes);
+  if (when.either) said.times = [when.either, when.either + 12 * 60].map(timeOf);
+  else if (when.minutes !== undefined) said.time = timeOf(when.minutes);
   else if (part) said.part = part;
   text = text
     .replace(/\b(?:not today|skip today|tomorrow)\b/g, ' , ')
@@ -389,13 +427,25 @@ export function understand(words: string, { sessions, mine, here, now }: Hearing
       ...(one.name && { name: one.name }),
     } satisfies SaidExercise,
   }));
-  said.exercises = [...items, ...strangers].sort((a, b) => a.at - b.at).map(({ item }) => item);
+  said.exercises = [...items, ...strangers]
+    .sort((a, b) => a.at - b.at)
+    .map(({ item }) =>
+      // A walk counted in steps is its own exercise.
+      item.counted === 'steps' && item.choices[0]?.key === 'brisk_walk'
+        ? { ...item, choices: [byKey.get('walk_steps')!] }
+        : item,
+    );
   return said;
 }
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export const heardNothing = (said: Said) =>
-  !said.time && !said.part && !said.sessionId && said.exercises.length === 0;
+  !said.time &&
+  !said.times &&
+  !said.part &&
+  !said.sessionId &&
+  !said.same &&
+  said.exercises.length === 0;
 
 /** The task mic heard something like "Bench press 40 kg, 3 sets of 10". A chore never sounds so. */
 export const soundsLikeTraining = (said: Said) =>
