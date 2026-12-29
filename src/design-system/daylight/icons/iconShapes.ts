@@ -74,6 +74,10 @@ export const iconShapes = {
   heart: [
     p('M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z'),
   ],
+  /** Profile: app settings, this phone, and deleting. */
+  sliders: [p('M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4')],
+  phone: [r(7, 3, 10, 18, 2.5), p('M11 18h2')],
+  trash: [p('M4.5 7h15M9 7V4h6v3M6.5 7l1 13.5h9l1-13.5M10 11v5.5M14 11v5.5')],
 } as const satisfies Record<string, readonly IconShape[]>;
 
 export type DaylightIconName = keyof typeof iconShapes;

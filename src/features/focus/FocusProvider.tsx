@@ -14,6 +14,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api';
 import { isFocusBuildEnabled, isRemindersBuildEnabled } from '@/config/env';
 import { getAppReminderEngine } from '@/features/reminders/appEngine';
+import { useReminderRevision } from '@/features/reminders/settings';
 import { usePlanning } from '@/features/today/PlanningProvider';
 import { localDate, resolveTimeZone } from '@/features/today/time';
 import { activeFocus } from './data/activeFocus';
@@ -197,9 +198,10 @@ function FocusOn({ children }: { children: ReactNode }) {
   }, [change, focus]);
 
   /* ---------- the phone rings also when POS is closed ---------- */
+  const revision = useReminderRevision();
   useEffect(() => {
     if (ready && isRemindersBuildEnabled()) void setReminders(focus, watching);
-  }, [focus, ready, watching]);
+  }, [focus, ready, revision, watching]);
 
   /* ---------- finished minutes go to the server ---------- */
   const busy = useRef<Promise<boolean>>(undefined);

@@ -13,6 +13,7 @@ export class ApiError extends Error {
       retryAt?: string;
       actions?: ReadonlyArray<string>;
       fields?: ReadonlyArray<{ field: string; message: string }>;
+      triesLeft?: number;
     } = {},
   ) {
     super(message);

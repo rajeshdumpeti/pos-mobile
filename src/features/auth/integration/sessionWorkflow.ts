@@ -325,6 +325,11 @@ export function createSessionWorkflow(
       }
     },
     clear,
+    /** The person changed their name: the greeting and the avatar follow at once. */
+    rename: (displayName: string) => {
+      if (state.status === 'signedIn')
+        publish({ status: 'signedIn', account: { ...state.account, displayName } });
+    },
   };
 }
 

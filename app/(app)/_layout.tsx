@@ -71,6 +71,10 @@ export default function AppLayout() {
                     contentStyle: { backgroundColor: 'transparent' },
                   }}
                 />
+                <Stack.Screen
+                  name="settings"
+                  options={{ animation: reduced ? 'fade' : 'slide_from_bottom' }}
+                />
                 <Stack.Screen name="quick-log" options={{ presentation: 'card' }} />
                 <Stack.Screen name="focus" options={{ animation: 'fade' }} />
                 <Stack.Screen

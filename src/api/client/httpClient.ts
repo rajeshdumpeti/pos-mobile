@@ -27,7 +27,7 @@ export type HttpRequest<TBody = never> = {
 type FetchLike = typeof fetch;
 const requestIdPattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const allowedPath =
-  /^\/(?:api\/v1\/(?:auth|onboarding)(?:\/|$)|api\/v1\/account\/timezone$|api\/v1\/notifications(?:\/unread-count|\/read-all|\/[0-9a-f-]{36}\/read)?$|api\/v1\/today(?:\/board)?$|api\/v1\/features$|api\/v1\/plan$|api\/v1\/plan\/items(?:\/[0-9a-f-]{36}(?:\/(?:complete|reopen))?)?$|api\/v1\/water(?:\/days\/\d{4}-\d{2}-\d{2})?$|api\/v1\/workout(?:\/plan|\/days(?:\/\d{4}-\d{2}-\d{2}\/rest-note)?|\/next-targets\/[a-z][a-z0-9_]{0,63}|\/workouts(?:\/[0-9a-f-]{36})?)?$|api\/v1\/focus(?:\/rounds\/[0-9a-f-]{36})?$|api\/v1\/review\/(?:(?:weeks|days)\/\d{4}-\d{2}-\d{2}|observations\/[a-z][a-z_]{0,31})$|api\/v1\/programs(?:\/[0-9a-f-]{36}(?:\/(?:pause|resume|end)|\/days\/\d{4}-\d{2}-\d{2}|\/weeks\/\d{1,2})?)?$|health$)/i;
+  /^\/(?:api\/v1\/(?:auth|onboarding)(?:\/|$)|api\/v1\/account\/(?:timezone|profile|password|deletion|deletion-summary)$|api\/v1\/notifications(?:\/unread-count|\/read-all|\/[0-9a-f-]{36}\/read)?$|api\/v1\/today(?:\/board)?$|api\/v1\/features$|api\/v1\/plan$|api\/v1\/plan\/items(?:\/[0-9a-f-]{36}(?:\/(?:complete|reopen))?)?$|api\/v1\/water(?:\/days\/\d{4}-\d{2}-\d{2})?$|api\/v1\/workout(?:\/plan|\/days(?:\/\d{4}-\d{2}-\d{2}\/rest-note)?|\/next-targets\/[a-z][a-z0-9_]{0,63}|\/workouts(?:\/[0-9a-f-]{36})?)?$|api\/v1\/focus(?:\/rounds\/[0-9a-f-]{36})?$|api\/v1\/review\/(?:(?:weeks|days)\/\d{4}-\d{2}-\d{2}|observations\/[a-z][a-z_]{0,31})$|api\/v1\/programs(?:\/[0-9a-f-]{36}(?:\/(?:pause|resume|end)|\/days\/\d{4}-\d{2}-\d{2}|\/weeks\/\d{1,2})?)?$|health$)/i;
 /** One plan item, deleted by its version. */
 const deletablePath = /^\/api\/v1\/plan\/items\/[0-9a-f-]{36}$/i;
 function authorization(credential?: string) {
@@ -76,7 +76,12 @@ function safeEnvelope(value: unknown) {
           : [];
       })
     : undefined;
-  return { requestId, code, retryAfterSeconds: retry, retryAt, actions, fields };
+  // Only with password_incorrect: how many tries are left.
+  const triesLeft =
+    typeof v.tries_left === 'number' && Number.isInteger(v.tries_left) && v.tries_left >= 1
+      ? v.tries_left
+      : undefined;
+  return { requestId, code, retryAfterSeconds: retry, retryAt, actions, fields, triesLeft };
 }
 /**
  * How an authenticated request recovers from a 401 (AUTH-M1). One shared implementation, so
@@ -270,6 +275,7 @@ export function createHttpClient({
           retryAt: safe.retryAt,
           actions: safe.actions,
           fields: safe.fields,
+          triesLeft: safe.triesLeft,
         });
       }
       return data as TResponse;

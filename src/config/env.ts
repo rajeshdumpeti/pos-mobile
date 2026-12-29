@@ -69,3 +69,18 @@ export function isReviewBuildEnabled(): boolean {
 export function isNewTodayBuildEnabled(): boolean {
   return process.env.EXPO_PUBLIC_NEW_TODAY_ENABLED === 'true';
 }
+
+/**
+ * Build-time switch for the Profile page. Only the exact string "true" enables it; anything else,
+ * including a missing variable, keeps the small Profile panel. The server has its own switch,
+ * `PROFILE_ENABLED`.
+ */
+export function isProfileBuildEnabled(): boolean {
+  return process.env.EXPO_PUBLIC_PROFILE_ENABLED === 'true';
+}
+
+/** Where questions go. Missing or not an address: the rows that write to us stay hidden. */
+export function supportEmail(): string | undefined {
+  const value = process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim();
+  return value && /^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(value) ? value : undefined;
+}

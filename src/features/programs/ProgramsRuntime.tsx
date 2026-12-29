@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { usePathname } from 'expo-router';
 import { isProgramsBuildEnabled, isRemindersBuildEnabled } from '@/config/env';
 import { getAppReminderEngine } from '@/features/reminders/appEngine';
+import { useReminderRevision } from '@/features/reminders/settings';
 import { resolveTimeZone } from '@/features/today/time';
 import { useProgramsFreshness, useProgramsOverview } from './data/usePrograms';
 import {
@@ -44,6 +45,7 @@ function ProgramsOn() {
   useProgramsFreshness();
   const { overview, off } = useProgramsOverview();
   const pathname = usePathname();
+  const revision = useReminderRevision();
   // Only a confirmed answer may change reminders. A failed read leaves them alone.
   const program = off ? null : overview ? overview.current : undefined;
   const latest = useRef(program);
@@ -52,7 +54,7 @@ function ProgramsOn() {
     if (!isRemindersBuildEnabled() || program === undefined) return;
     void setReminders(program);
     // The path covers coming back from the notification permission screen.
-  }, [program, pathname]);
+  }, [program, pathname, revision]);
   useEffect(() => {
     if (!isRemindersBuildEnabled()) return;
     const subscription = AppState.addEventListener('change', (state) => {

@@ -462,3 +462,16 @@ describe('silent renewal (AUTH-M1)', () => {
     workflow.clear();
   });
 });
+
+test('a new name shows at once, and only while someone is signed in', async () => {
+  const { workflow } = setup();
+  workflow.rename('Nobody');
+  expect(workflow.getState().status).not.toBe('signedIn');
+  await workflow.signIn('person@example.test', 'user-entered-value');
+  await flush();
+  workflow.rename('Maya Lee');
+  expect(workflow.getState()).toMatchObject({
+    status: 'signedIn',
+    account: { accountId: tokenResponse().account_id, displayName: 'Maya Lee' },
+  });
+});

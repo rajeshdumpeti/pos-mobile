@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { AppState } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 
-import { isRemindersBuildEnabled } from '@/config/env';
+import { isProfileBuildEnabled, isRemindersBuildEnabled } from '@/config/env';
 import { useOpenSheetCount } from '@/design-system/daylight';
 import { notificationPermissionAdapter } from '@/features/notification-permission/platform';
 import { resolveTimeZone } from '@/features/today/time';
@@ -13,6 +13,7 @@ import { localReminderAdapter } from '@/services/reminders';
 import { getAppReminderEngine, isNotificationAllowed } from './appEngine';
 import { createPermissionPrompt } from './permissionPrompt';
 import { createSaveHandler } from './saveHandler';
+import { morningTime, reminderSettings, useReminderRevision } from './settings';
 import { alertStore, createAlertBook, promptStore } from './storage';
 import { createReminderSync } from './sync';
 
@@ -51,6 +52,7 @@ function RemindersRuntime() {
       current,
       saveGeneration: () => generation.current,
       records: book,
+      morningAt: () => morningTime(account),
       readPage: async (date, zone, cursor) => {
         const p = planningRef.current;
         const page = await p.service.selectedDate(p.credential(), date, zone, cursor);
@@ -81,8 +83,15 @@ function RemindersRuntime() {
       },
       records: book,
       onFutureStartSaved: () => {
-        prompt.request();
-        void prompt.tryOpen(); // opens now only if Today or Plan is clear; else on the next change
+        const ask = () => {
+          prompt.request();
+          void prompt.tryOpen(); // opens now only if Today or Plan is clear; else on the next change
+        };
+        if (!isProfileBuildEnabled()) return ask();
+        // Someone who turned task reminders off is not asked to allow them.
+        void reminderSettings.load(account).then((chosen) => {
+          if (chosen.on && chosen.tasks) ask();
+        });
       },
     });
     return { sync, prompt, onSaved };
@@ -106,6 +115,15 @@ function RemindersRuntime() {
     });
     return () => subscription.remove();
   }, [parts]);
+
+  // Something changed in Profile, Notifications: plan the waiting ones again.
+  const revision = useReminderRevision();
+  const planned = useRef(revision);
+  useEffect(() => {
+    if (planned.current === revision) return;
+    planned.current = revision;
+    void parts.sync.run({ force: true });
+  }, [parts, revision]);
 
   useEffect(() => planning.onSaved((event) => void parts.onSaved(event)), [planning, parts]);
 

@@ -349,3 +349,31 @@ describe('unreachable server (VOICE-M6)', () => {
     ).rejects.toMatchObject({ category: 'unexpected' });
   });
 });
+
+describe('Profile paths', () => {
+  test('allows its five calls and nothing next to them', async () => {
+    const fetcher = jest.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => json({}));
+    const request = createHttpClient({ baseUrl: 'https://api.example.test', fetchImpl: fetcher });
+    const get = (path: string) =>
+      request({ path: `/api/v1/account${path}`, method: 'GET', expectedStatuses: [200] });
+    for (const path of ['/timezone', '/profile', '/password', '/deletion', '/deletion-summary'])
+      await get(path);
+    for (const path of ['', '/profile/other', '/deletions', '/email'])
+      await expect(get(path)).rejects.toMatchObject({ category: 'configuration' });
+    expect(fetcher).toHaveBeenCalledTimes(5);
+  });
+  test.each([
+    [4, 4],
+    [0, undefined],
+    ['4', undefined],
+  ])('tries left %p is read as %p', async (sent, read) => {
+    const request = createHttpClient({
+      baseUrl: 'https://api.example.test',
+      fetchImpl: async () =>
+        json({ code: 'password_incorrect', request_id: 'server-1', tries_left: sent }, 403),
+    });
+    await expect(
+      request({ path: '/api/v1/account/deletion', method: 'POST', expectedStatuses: [204] }),
+    ).rejects.toMatchObject({ metadata: { code: 'password_incorrect', triesLeft: read } });
+  });
+});
