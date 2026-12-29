@@ -4,12 +4,17 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api';
 import { isProfileBuildEnabled } from '@/config/env';
 import { useAuthenticationCapabilities } from '@/features/auth/integration';
+import {
+  GoogleAccountError,
+  googleAccount,
+} from '@/features/auth/integration/google/googleAccount';
 import { useAuthenticationConnectivity } from '@/features/auth/integration/useConnectivity';
 import { planningKeys, usePlanning } from '@/features/today/PlanningProvider';
 import { workoutKeys } from '@/features/workout/data/keys';
+import { signedInBefore } from '@/services/signedInBefore';
 import { problemOf, type Problem } from '../logic/problem';
 import type { Tile } from '../logic/tiles';
-import type { ProfileChange } from '../types';
+import type { DeletionProof, ProfileChange } from '../types';
 import { farewell } from './farewell';
 import { forgetAccountOnPhone } from './forgetPhone';
 import { profileService } from './service';
@@ -96,6 +101,20 @@ export function useProfileActions() {
     }
   };
 
+  /** Gone on the server first. Only then does this phone forget it. */
+  const remove = async (proof: DeletionProof, tiles: readonly Tile[]) => {
+    const { account } = planning;
+    await profileService.deleteAccount(planning.credential(), proof);
+    Keyboard.dismiss();
+    farewell.start(tiles);
+    await session.clear().catch(() => undefined);
+    client.clear();
+    await signedInBefore.forget();
+    await forgetAccountOnPhone(account);
+    // Something may still have been writing when the app closed around it.
+    setTimeout(() => void forgetAccountOnPhone(account), LATE_WRITES_MS);
+  };
+
   return {
     mounted: () => mounted.current,
     change: (changes: ProfileChange) =>
@@ -116,18 +135,20 @@ export function useProfileActions() {
       once(async () => {
         await passwordRecovery.request(email);
       }),
-    /** Gone on the server first. Only then does this phone forget it. */
     deleteAccount: (password: string, tiles: readonly Tile[]) =>
+      once(() => remove({ password }, tiles)),
+    /** For somebody without a POS password: Google says who it is. */
+    deleteAccountWithGoogle: (tiles: readonly Tile[]) =>
       once(async () => {
-        const { account } = planning;
-        await profileService.deleteAccount(planning.credential(), password);
-        Keyboard.dismiss();
-        farewell.start(tiles);
-        await session.clear().catch(() => undefined);
-        client.clear();
-        await forgetAccountOnPhone(account);
-        // Something may still have been writing when the app closed around it.
-        setTimeout(() => void forgetAccountOnPhone(account), LATE_WRITES_MS);
+        const answer = await googleAccount.choose();
+        if (answer.kind === 'closed') throw new GoogleAccountError('closed');
+        try {
+          await remove({ google_id_token: answer.idToken }, tiles);
+        } catch (error) {
+          await googleAccount.forget();
+          throw error;
+        }
+        await googleAccount.disconnect();
       }),
   };
 }

@@ -30,7 +30,7 @@ test('passwords travel only in the body', async () => {
   const request = jest.fn(async (_input: object): Promise<unknown> => undefined);
   const service = createProfileService(request as never);
   await service.changePassword('t', 'old one', 'new one');
-  await service.deleteAccount('t', 'old one');
+  await service.deleteAccount('t', { password: 'old one' });
   expect(request.mock.calls.map(([input]) => input)).toEqual([
     {
       path: '/api/v1/account/password',

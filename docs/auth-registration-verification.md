@@ -21,7 +21,8 @@ the opaque verification flow token and validated presentation metadata. UI can
 subscribe only to masked email and authoritative timestamps. Registration,
 resend, and change-email responses atomically replace that context. Confirmation,
 expiry, cancellation, and navigation away clear it. Process death safely loses
-the context and Verify Email presents a signed-out recovery path.
+the context and Verify Email presents a signed-out recovery path. A right code for an email that
+already has an account also ends on Sign in, which then says so once.
 
 All Authentication mutations use PII-free keys, `retry: false`, `networkMode:
 always`, and `gcTime: 0`. Mutation variables are reset immediately after handling.

@@ -1,85 +1,119 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Banner } from '@/design-system/daylight';
+import { useRouter } from 'expo-router';
+import { Appear } from '@/features/workout/components/Appear';
 import { routes } from '@/navigation/routes';
 import { AuthAction } from '../components/AuthAction';
-import { PasswordProgress } from '../components/PasswordProgress';
+import { AuthCard } from '../components/AuthCard';
+import { AuthProblem } from '../components/AuthProblem';
 import { AuthScaffold } from '../components/AuthScaffold';
+import { NewPasswordFields } from '../components/NewPasswordFields';
+import { useShake } from '../components/Shake';
 import {
-  ControlledPasswordField,
+  isCommonPassword,
+  useAuthSubmissionIntent,
+  type AuthFailure,
+  type AuthSubmissionHandler,
+} from '../domain';
+import {
   resetPasswordSchema,
   type ResetPasswordFormValues,
+  type ResetPasswordIntent,
 } from '../forms';
-import { useAuthSubmissionIntent, type AuthSubmissionHandler } from '../domain';
-import type { ResetPasswordIntent } from '../forms/schemas';
-import { useRouter } from 'expo-router';
 import {
   useAuthenticationCapabilities,
   usePasswordResetState,
   useResetPasswordController,
+  useRetryPause,
 } from '../integration';
 
 export function ResetPasswordScreen({
-  continuationAvailable = false,
+  link = 'gone',
   onSubmitIntent,
   submitting = false,
-  failureMessage,
+  failure,
+  wait,
   onClear,
 }: {
-  continuationAvailable?: boolean;
+  /** What is known about the link from the email. */
+  link?: 'ready' | 'expired' | 'gone';
   onSubmitIntent?: AuthSubmissionHandler<ResetPasswordIntent>;
   submitting?: boolean;
-  failureMessage?: string;
+  failure?: AuthFailure;
+  wait?: number;
   onClear?: () => void;
 }) {
+  const router = useRouter();
   const form = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(resetPasswordSchema),
-    mode: 'onChange',
+    mode: 'onTouched',
     defaultValues: { password: '', confirmPassword: '' },
   });
   const submit = useAuthSubmissionIntent(onSubmitIntent);
-  const ready = continuationAvailable && form.formState.isValid;
-  const onValid = async (values: ResetPasswordFormValues) => {
-    const succeeded = await submit({ newPassword: values.password });
-    if (succeeded !== false) form.reset();
-  };
+  const common = isCommonPassword(failure) ? failure : undefined;
+  const { count, shake } = useShake(common);
+  const send = () =>
+    void form.handleSubmit(async ({ password }) => {
+      if (await submit({ newPassword: password })) form.reset();
+    }, shake)();
+  if (link !== 'ready')
+    return (
+      <AuthScaffold
+        backFallback={routes.auth.signIn}
+        onBack={onClear}
+        sun={0.2}
+        title={link === 'expired' ? 'This link has expired' : 'This link doesn’t work any more'}
+        subtitle={
+          link === 'expired'
+            ? 'Links work once, for 30 minutes. Your old password still works.'
+            : 'Links work once, for 30 minutes. You can always ask for a new one.'
+        }
+      >
+        <Appear order={1} style={{ gap: 16 }}>
+          <AuthAction
+            label="Email me a new link"
+            onPress={() => {
+              onClear?.();
+              router.replace(routes.auth.forgotPassword);
+            }}
+          />
+          <AuthAction
+            variant="text"
+            label="Back to sign in"
+            onPress={() => {
+              onClear?.();
+              router.replace(routes.auth.signIn);
+            }}
+          />
+        </Appear>
+      </AuthScaffold>
+    );
   return (
     <AuthScaffold
       backFallback={routes.auth.signIn}
       onBack={onClear}
-      title="Reset Password"
-      subtitle="Choose a new password for your POS account."
-      footer={
-        <AuthAction
-          label="Update Password"
-          loading={submitting}
-          disabled={!ready || form.formState.isSubmitting || submitting}
-          onPress={() => void form.handleSubmit(onValid)()}
-        />
-      }
+      sun={0.65}
+      title="Choose a new password"
+      subtitle="You’ll be logged out on every phone and sign in with the new one."
     >
-      {!continuationAvailable && (
-        <Banner
-          variant="notice"
-          message="This reset link is unavailable. Return to Sign In and request a new link."
+      <AuthProblem failure={common ? undefined : failure} wait={wait} onRetry={send} />
+      <AuthCard shake={count}>
+        <NewPasswordFields
+          control={form.control}
+          label="New password"
+          refusal={common}
+          onNext={() => form.setFocus('confirmPassword')}
         />
-      )}
-      {failureMessage ? <Banner variant="error" alert message={failureMessage} /> : null}
-      <ControlledPasswordField
-        control={form.control}
-        name="password"
-        label="New password"
-        autoComplete="new-password"
-        textContentType="newPassword"
-      />
-      <PasswordProgress password={form.watch('password')} />
-      <ControlledPasswordField
-        control={form.control}
-        name="confirmPassword"
-        label="Confirm password"
-        autoComplete="new-password"
-        textContentType="newPassword"
-      />
+      </AuthCard>
+      <Appear order={2}>
+        <AuthAction
+          label="Save new password"
+          loading={submitting}
+          loadingLabel="Saving"
+          disabled={Boolean(wait)}
+          onPress={send}
+        />
+      </Appear>
     </AuthScaffold>
   );
 }
@@ -91,22 +125,19 @@ export function ConnectedResetPasswordScreen() {
   const controller = useResetPasswordController({
     onSuccess: () => router.replace(routes.auth.passwordUpdated),
   });
-  const stateFailure =
-    state === 'expired'
-      ? 'This password reset link has expired. Request a new link.'
-      : state === 'invalid'
-        ? 'This password reset link is unavailable. Request a new link.'
-        : undefined;
   return (
     <ResetPasswordScreen
-      continuationAvailable={state === 'ready' || state === 'submitting'}
+      link={
+        state === 'ready' || state === 'submitting'
+          ? 'ready'
+          : state === 'expired'
+            ? 'expired'
+            : 'gone'
+      }
       onSubmitIntent={controller.submit}
       submitting={controller.isSubmitting}
-      failureMessage={
-        controller.failure && 'message' in controller.failure
-          ? controller.failure.message
-          : stateFailure
-      }
+      failure={controller.failure}
+      wait={useRetryPause(controller.failure)}
       onClear={passwordRecovery.clear}
     />
   );

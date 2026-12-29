@@ -23,7 +23,6 @@ export function EmailField({ ref, ...props }: EmailFieldProps) {
       {...props}
       inputRef={ref}
       label="Email"
-      errorPrefix="Error: "
       autoCapitalize="none"
       autoCorrect={false}
       keyboardType="email-address"
@@ -42,7 +41,6 @@ export function PasswordField({ label, ref, ...props }: AuthTextFieldProps) {
       {...props}
       inputRef={ref}
       label={label}
-      errorPrefix="Error: "
       secureTextEntry={!visible}
       autoCapitalize="none"
       autoCorrect={false}
@@ -62,7 +60,11 @@ export function PasswordField({ label, ref, ...props }: AuthTextFieldProps) {
             opacity: pressed ? 0.6 : 1,
           })}
         >
-          <Icon name="eye" size={20} color={visible ? 'accentStrong' : 'textSecondary'} />
+          <Icon
+            name={visible ? 'eye' : 'eyeOff'}
+            size={20}
+            color={visible ? 'accentStrong' : 'textSecondary'}
+          />
         </DayPressable>
       }
     />

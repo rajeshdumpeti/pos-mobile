@@ -1,4 +1,5 @@
 import { ApiError } from '@/api';
+import { GoogleAccountError } from '@/features/auth/integration/google/googleAccount';
 
 export type Problem = {
   kind: 'offline' | 'unsure' | 'off' | 'password' | 'wait' | 'same' | 'other';
@@ -13,6 +14,11 @@ const words: Record<Exclude<Problem['kind'], 'password' | 'wait'>, string> = {
   same: 'Please choose a different one.',
   other: 'That didn’t work. Nothing was changed. Try again in a moment.',
 };
+const googleWords: Record<GoogleAccountError['reason'], string> = {
+  closed: 'Google was closed. Nothing was changed.',
+  failed: 'Google didn’t answer. Nothing was changed. Please try again.',
+  missing: 'Google can’t be used in this version of POS. Please update the app.',
+};
 const DEFAULT_WAIT = 60;
 
 /** A page that could not be read. Nothing was changed, so it does not talk about changes. */
@@ -24,6 +30,8 @@ export const readProblem = (problem: Problem) =>
 /** What went wrong, in plain words. It never repeats what was typed. */
 export function problemOf(error: unknown, now = Date.now()): Problem {
   const of = (kind: keyof typeof words): Problem => ({ kind, message: words[kind] });
+  if (error instanceof GoogleAccountError)
+    return { kind: 'other', message: googleWords[error.reason] };
   if (!(error instanceof ApiError)) return of('other');
   if (error.category === 'network') return of('offline');
   if (error.category !== 'http') return of('unsure');
@@ -34,6 +42,11 @@ export function problemOf(error: unknown, now = Date.now()): Problem {
       message: triesLeft
         ? `This is not your password. ${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left.`
         : 'This is not your password.',
+    };
+  if (code === 'google_account_mismatch')
+    return {
+      kind: 'other',
+      message: 'This is another Google account. Choose the one you use for POS.',
     };
   if (status === 429) {
     const seconds = retryAfterSeconds ?? DEFAULT_WAIT;

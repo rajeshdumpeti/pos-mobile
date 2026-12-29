@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 import { daylightIconNames, iconShapes } from './iconShapes';
 
 test('the set has the 26 Pro icons plus the chevron-down used by "Done today" and the Review tab check-circle', () => {
-  expect(daylightIconNames).toHaveLength(53);
+  expect(daylightIconNames).toHaveLength(54);
   for (const name of [
     'bell',
     'mic',

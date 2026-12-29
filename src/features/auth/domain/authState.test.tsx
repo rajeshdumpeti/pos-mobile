@@ -33,7 +33,7 @@ test('failure mapping retains validated diagnostics and drops raw or unsafe cont
   ).toEqual({
     kind: 'operation',
     category: 'rateLimited',
-    message: 'Please wait before trying again.',
+    message: 'Too many tries. Please wait a moment.',
     code: 'rate_limited',
     requestId: 'req_1',
     retryAfterSeconds: 30,
@@ -48,7 +48,7 @@ test('failure mapping retains validated diagnostics and drops raw or unsafe cont
   ).toEqual({
     kind: 'operation',
     category: 'unexpected',
-    message: 'We could not complete that step.',
+    message: 'That didn’t work. Please try again.',
   });
 });
 test('submission intent suppresses rapid duplicate invocation', async () => {

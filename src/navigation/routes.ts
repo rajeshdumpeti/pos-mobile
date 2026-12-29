@@ -14,6 +14,8 @@ export const routes = {
     offline: '/(auth)/offline',
     tooManyAttempts: '/(auth)/too-many-attempts',
     securityState: '/(auth)/security-state',
+    googleNew: '/(auth)/google-new',
+    googleConnect: '/(auth)/google-connect',
   },
   app: {
     index: '/(app)/(tabs)',

@@ -26,6 +26,9 @@ export type VerificationPresentation = {
   resendAvailableAt: string;
 };
 
+/** Said once on Sign in, after the email code. */
+export type SignInNotice = 'verified' | 'alreadyRegistered';
+
 export type RegistrationInput = {
   displayName: string;
   email: string;
@@ -105,7 +108,7 @@ function validatePending(value: Pending): VerificationPresentation {
 export function createRegistrationWorkflow(service: AuthenticationService) {
   let flowToken: string | undefined;
   let presentation: VerificationPresentation | undefined;
-  let verificationSucceeded = false;
+  let notice: SignInNotice | undefined;
   const listeners = new Set<() => void>();
   const publish = () => listeners.forEach((listener) => listener());
   const capture = (pending: Pending) => {
@@ -168,12 +171,19 @@ export function createRegistrationWorkflow(service: AuthenticationService) {
     completeVerification: () => {
       flowToken = undefined;
       presentation = undefined;
-      verificationSucceeded = true;
+      notice = 'verified';
       publish();
     },
-    takeVerificationSuccess: () => {
-      const value = verificationSucceeded;
-      verificationSucceeded = false;
+    /** The right code, but the email has an account already. */
+    finishAsRegistered: () => {
+      flowToken = undefined;
+      presentation = undefined;
+      notice = 'alreadyRegistered';
+      publish();
+    },
+    takeSignInNotice: () => {
+      const value = notice;
+      notice = undefined;
       return value;
     },
   };

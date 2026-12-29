@@ -294,6 +294,11 @@ export function createSessionWorkflow(
       await establish(value);
       return { kind: 'authenticated' };
     },
+    signInWithGoogle: async (body: Schemas['GoogleSignInRequest']): Promise<void> => {
+      revision += 1;
+      retryableRefresh = undefined;
+      await establish(await service.signInWithGoogle(body));
+    },
     refresh,
     renewIfNeeded,
     renewAfterUnauthorized,

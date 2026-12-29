@@ -2,24 +2,25 @@
 appId: com.personaloperatingsystem.mobile
 tags: [auth]
 ---
-# If a previous run left the app on Sign In, step back to Welcome first.
+# If a previous run left the app on Sign in, step back to Welcome first.
 - runFlow:
     when:
-      visible: 'Forgot Password?'
+      visible: 'Forgot password?'
     commands:
       - tapOn: 'Back'
-- assertVisible: 'Welcome to POS'
+# "Welcome to POS" on a new phone, "Welcome back" when somebody signed in here before.
+- assertVisible: 'Welcome (to POS|back)'
 - takeScreenshot: welcome--default--${MODE}
-- tapOn: 'Continue with Email'
-- assertVisible: 'Sign In'
+- tapOn: '(Already have an account. Sign in|Sign in with email)'
+- assertVisible: 'Good to see you. Your day is waiting.'
 - takeScreenshot: sign-in--empty--${MODE}
-- tapOn: 'Forgot Password?'
-- assertVisible: 'Request Reset Instructions'
+- tapOn: 'Forgot password?'
+- assertVisible: 'Email me a link'
 - takeScreenshot: forgot-password--default--${MODE}
 - tapOn: 'Close'
 - tapOn: 'Back'
-- tapOn: 'Create Account'
+- tapOn: '(Sign up with email|New here. Create account)'
 - assertVisible: 'Full name'
 - takeScreenshot: create-account--default--${MODE}
 - tapOn: 'Back'
-- assertVisible: 'Welcome to POS'
+- assertVisible: 'Welcome (to POS|back)'

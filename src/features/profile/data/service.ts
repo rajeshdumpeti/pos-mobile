@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ApiError, createAuthorizedHttpClient } from '@/api';
 import type { HttpRequest } from '@/api/client';
 import { appConfig } from '@/config/env';
-import type { DeletionSummary, Profile, ProfileChange } from '../types';
+import type { DeletionProof, DeletionSummary, Profile, ProfileChange } from '../types';
 
 type Request = <R, B = never>(input: HttpRequest<B>) => Promise<R>;
 const ROOT = '/api/v1/account';
@@ -11,6 +11,8 @@ const profile: z.ZodType<Profile> = z.object({
   display_name: z.string().min(1),
   email: z.string().min(1),
   weight_unit: z.enum(['kg', 'lb']).nullable(),
+  has_password: z.boolean().optional(),
+  google_connected: z.boolean().optional(),
 });
 const whole = z.number().int().nonnegative();
 const summary: z.ZodType<DeletionSummary> = z.object({
@@ -72,12 +74,12 @@ export function createProfileService(request: Request) {
         expectedStatuses: [204],
       });
     },
-    deleteAccount: async (credential: string, password: string) => {
-      await request<void, { password: string }>({
+    deleteAccount: async (credential: string, proof: DeletionProof) => {
+      await request<void, DeletionProof>({
         path: `${ROOT}/deletion`,
         method: 'POST',
         credential,
-        body: { password },
+        body: proof,
         expectedStatuses: [204],
       });
     },

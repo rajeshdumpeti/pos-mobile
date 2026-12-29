@@ -8,9 +8,13 @@ const signedInRestrictedAuthEntries = new Set([
   '/welcome',
   '/sign-in',
   '/create-account',
+  '/google-new',
+  '/google-connect',
   routes.auth.welcome,
   routes.auth.signIn,
   routes.auth.createAccount,
+  routes.auth.googleNew,
+  routes.auth.googleConnect,
 ]);
 
 export function resolveEntryDestination(status: NavigationAccessStatus): EntryDestination {

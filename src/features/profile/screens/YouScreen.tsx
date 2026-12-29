@@ -46,14 +46,20 @@ export function YouScreen() {
           disabled={off}
           onPress={() => setEditing(true)}
         />
-        <Row
-          icon="lock"
-          tone="quiet"
-          title="Password"
-          value="Change"
-          disabled={off}
-          onPress={() => router.navigate(profileRoutes.password)}
-        />
+        {/* Somebody who joined with Google has no POS password to change. */}
+        {profile?.has_password === false ? null : (
+          <Row
+            icon="lock"
+            tone="quiet"
+            title="Password"
+            value="Change"
+            disabled={off}
+            onPress={() => router.navigate(profileRoutes.password)}
+          />
+        )}
+        {profile?.google_connected ? (
+          <Row icon="user" tone="quiet" title="Google" line="Connected. You can sign in with it." />
+        ) : null}
         <Row
           icon="mail"
           tone="quiet"

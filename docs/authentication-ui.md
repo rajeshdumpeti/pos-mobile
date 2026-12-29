@@ -1,5 +1,8 @@
 # Authentication UI foundation — 1.C.1
 
+> The pages were redesigned on 2026-12-29 and Continue with Google was added. What the pages say and
+> do now is in [google-sign-in.md](google-sign-in.md). The boundaries below still hold.
+
 ## Boundary and evidence
 
 The root navigation policy redirects signed-out access to Welcome in `app/(auth)/`. Routes are thin compositions of
@@ -28,9 +31,11 @@ No service was started or called, and no backend file was modified.
 
 | Path                 | Presentation and working interaction                                                |
 | -------------------- | ----------------------------------------------------------------------------------- |
-| `/welcome`           | Original hero, email entry to Sign In, Create Account                               |
-| `/create-account`    | Name/email/password/confirmation editing, visibility, Sign In                       |
-| `/sign-in`           | Email/password editing, visibility, Create Account, Forgot Password                 |
+| `/welcome`           | Google, email; greets a phone that signed in before differently                     |
+| `/google-new`        | Google knows the person, POS does not: documents, create account                    |
+| `/google-connect`    | The email has a POS password: asked for once                                        |
+| `/create-account`    | Name/email/password/confirmation editing, visibility, Sign in                       |
+| `/sign-in`           | Email/password editing, visibility, Google, Create account, Forgot password         |
 | `/verify-email`      | One native six-digit input with six decorative cells; paste/deletion/leading zeroes |
 | `/forgot-password`   | Native modal route, reusable email content, Close/back                              |
 | `/reset-link-sent`   | Conditional, privacy-safe reset instructions; return to Sign In                     |
@@ -49,7 +54,7 @@ shared loading/busy visual boundary.
 ## Visual, motion, and accessibility decisions
 
 Semantic theme tokens supply all colors, spacing, type, radii and motion durations.
-The auth screens draw the Daylight sun mark (`SunArcMark`); the earlier illustration set was removed in RD-M5;
+The auth screens draw the sun mark (`AuthSun`), which moves along the arch from page to page; the earlier illustration set was removed in RD-M5;
 artwork is decorative because nearby headings provide its meaning. The transparent
 artwork carries the atmospheric glow. Reading width is capped on tablets and artwork
 shrinks on narrow screens. Forms and footers scroll together at large text sizes.
@@ -82,8 +87,8 @@ No dependency added; manifest and lockfile are unchanged. Existing SDK-compatibl
 Reanimated/Gesture Handler and the illustration glow meet this milestone without
 expo-linear-gradient or expo-haptics. No new Expo Go compatibility requirement.
 
-Email/password only: Apple, Google, Remember Me, biometrics, MFA, passkeys, account
-linking, account-lock/permission-denied UI, Quick Access, Contact Support, and the
+Email, password and Google. Apple, Remember Me, biometrics, MFA, passkeys,
+account-lock/permission-denied UI, Quick Access, Contact Support, and the
 five-step progress UI remain excluded.
 
 Legal presentation is driven only by the server policy. Deferred mode renders no legal

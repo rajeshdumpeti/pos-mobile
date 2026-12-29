@@ -26,7 +26,6 @@ export function ControlledTextField<TValues extends FieldValues>({
         <TextField
           {...props}
           inputRef={field.ref}
-          errorPrefix="Error: "
           label={label}
           accessibilityLabel={label}
           accessibilityHint="Required"
@@ -97,17 +96,22 @@ export function ControlledPasswordField<TValues extends FieldValues>({
 export function ControlledCodeEntry<TValues extends FieldValues>({
   control,
   name,
-}: ControlledFieldProps<TValues>) {
+  refused,
+}: ControlledFieldProps<TValues> & {
+  /** What the server said about the last code. */
+  refused?: string;
+}) {
   return (
     <Controller
       control={control}
       name={name}
       render={({ field, fieldState }) => (
         <CodeEntry
+          ref={field.ref}
           value={typeof field.value === 'string' ? field.value : ''}
           onChangeText={field.onChange}
           onBlur={field.onBlur}
-          error={fieldState.error?.message}
+          error={fieldState.error?.message ?? refused}
         />
       )}
     />

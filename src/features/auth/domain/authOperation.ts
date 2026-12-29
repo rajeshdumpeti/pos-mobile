@@ -45,7 +45,13 @@ export type AuthContractFailureCode =
   | 'rate_limited'
   | 'request_validation_failed'
   | 'request_too_large'
-  | 'unsupported_media_type';
+  | 'unsupported_media_type'
+  | 'google_sign_in_not_enabled'
+  | 'google_credential_invalid'
+  | 'google_sign_up_required'
+  | 'google_password_required'
+  | 'google_password_incorrect'
+  | 'google_account_mismatch';
 
 export type AuthOperationFailure = {
   kind: 'operation';
