@@ -117,15 +117,17 @@ export function todayCoach(
   };
 }
 
-/** The line on the Workout card in Life. */
+/** The words on the Workout square in Life. The second line is what comes next. */
 export function lifeLine(schedule: Schedule): string {
   if (!schedule.plan) return 'Set up your training, one minute';
   const session = schedule.sessionOn(schedule.today);
   if (session) return `Today: ${session.name}`;
-  const next = nextLine(schedule);
-  if (schedule.workoutsOn(schedule.today).length)
-    return ['Done today.', next].filter(Boolean).join(' ');
-  return ['Rest today.', next].filter(Boolean).join(' ');
+  const day = schedule.nextTrainingDay(schedule.today);
+  const coming = day && schedule.sessionOn(day);
+  const done = schedule.workoutsOn(schedule.today).at(0);
+  return [done ? `${done.name} done` : 'Rest today', coming && `Next: ${coming.name}`]
+    .filter(Boolean)
+    .join('\n');
 }
 
 /** One planned exercise: what to do, how heavy, and what happened last time. */
@@ -222,4 +224,34 @@ export function setsLine(
   return measure === 'load_reps' && load
     ? `${loadLabel(load, unit)} × ${amounts}`
     : `${amounts} ${amountWord(measure, done.length === 1 ? done[0]!.amount! : 2)}`;
+}
+
+/**
+ * What was done, next to the plan. Equal sets are counted: "7 × 10 reps" and the weight, not ten
+ * times the same number. Different ones are listed.
+ */
+export function didWords(
+  entry: Pick<WorkoutEntry, 'sets' | 'measure' | 'planned_set_count'>,
+  unit: WeightUnit,
+): { did: string; extra?: string } {
+  const done = entry.sets.filter((set) => set.amount !== null);
+  const first = done[0];
+  const more = entry.planned_set_count ? done.length - entry.planned_set_count : 0;
+  const extra = more > 0 ? `${more} extra` : undefined;
+  const same =
+    first &&
+    done.length > 1 &&
+    done.every(
+      (set) =>
+        set.amount === first.amount &&
+        set.load_grams === first.load_grams &&
+        set.distance_meters === first.distance_meters,
+    );
+  if (!same || first.distance_meters)
+    return { did: setsLine(entry.sets, entry.measure, unit), extra };
+  const load = entry.measure === 'load_reps' && first.load_grams;
+  return {
+    did: `${done.length} × ${amountLabel(entry.measure, first.amount!)}${load ? `\n${loadLabel(load, unit)}` : ''}`,
+    extra,
+  };
 }

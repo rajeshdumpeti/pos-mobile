@@ -17,8 +17,10 @@ import {
   StateCard,
   daylightHaptics,
   floatingChromeLayout,
+  useConfirm,
 } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
+import { useAfterSheet } from '@/features/workout/components/useAfterSheet';
 import { CompletedFooter } from '@/features/today/CompletedFooter';
 import { RowBox } from '@/features/today/RowBox';
 import { minutesInZone, resolveTimeZone } from '@/features/today/time';
@@ -73,7 +75,7 @@ export function ProgramHomeScreen() {
   );
 }
 
-type Sheet = 'options' | 'end' | 'delete';
+type Sheet = 'options' | 'end';
 
 function Home({
   program,
@@ -97,6 +99,8 @@ function Home({
   const { run, failure } = useProgramActions();
   const [sheet, setSheet] = useState<Sheet>();
   const [working, setWorking] = useState(false);
+  const { ask, dialog } = useConfirm();
+  const afterSheet = useAfterSheet();
   const today = todayOf(program);
   const yesterday = yesterdayOf(program);
   const over = program.status === 'finished';
@@ -108,13 +112,7 @@ function Home({
     setSheet(undefined);
     if (done && type === 'end') router.replace(programRoutes.list);
   };
-  const remove = async () => {
-    setWorking(true);
-    const done = await run({ type: 'delete', id: program.id });
-    setWorking(false);
-    setSheet(undefined);
-    if (done) router.replace(programRoutes.list);
-  };
+  const remove = async () => ((await run({ type: 'delete', id: program.id })) ? undefined : false);
   const checkIn = (day: LoggableDay, mode: 'voice' | 'type') =>
     router.navigate({
       pathname: programRoutes.checkIn,
@@ -307,7 +305,16 @@ function Home({
               label="Delete program"
               variant="text"
               disabled={working}
-              onPress={() => setSheet('delete')}
+              onPress={() => {
+                setSheet(undefined);
+                afterSheet(() =>
+                  ask({
+                    ...deleteProgram,
+                    run: remove,
+                    after: () => router.replace(programRoutes.list),
+                  }),
+                );
+              }}
             />
           </>
         ) : null}
@@ -321,22 +328,20 @@ function Home({
             onCancel={() => setSheet(undefined)}
           />
         ) : null}
-        {sheet === 'delete' ? (
-          <Confirm
-            title="Delete this program?"
-            body="Every check-in, food note and mood in it is deleted too. This can’t be undone."
-            action="Delete everything"
-            working={working}
-            onConfirm={() => void remove()}
-            onCancel={() => setSheet(undefined)}
-          />
-        ) : null}
       </BottomSheet>
+      {dialog}
     </DayScreen>
   );
 }
 
-export function Confirm({
+/** What the pop-up says before a program is deleted, here and in Past programs. */
+export const deleteProgram = {
+  title: 'Delete this program?',
+  body: 'Every check-in, food note and mood in it is deleted too. This can’t be undone.',
+  action: 'Delete everything',
+};
+
+function Confirm({
   title,
   body,
   action,

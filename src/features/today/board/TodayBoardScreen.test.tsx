@@ -322,9 +322,13 @@ describe('the new Today', () => {
     const fake = server([task('Call mom', { scheduled_start_at: at('20:00'), is_priority: true })]);
     await open(fake);
     await press(/^Call mom, /);
-    await press('Remove');
+    await press('Delete');
+    await pass(500);
+    expect(screen.getByText('Delete “Call mom”?')).toBeTruthy();
+    expect(fake.all.size).toBe(1);
+    await press('Delete');
     expect(fake.all.size).toBe(0);
-    expect(screen.getByText('Call mom is removed')).toBeTruthy();
+    expect(screen.getByText('Call mom is deleted')).toBeTruthy();
     await press('Undo');
     expect(fake.service.create).toHaveBeenCalledWith(
       'token',
@@ -372,10 +376,12 @@ describe('the new Today', () => {
       const fake = server([], [old('A'), old('B'), old('C')]);
       await open(fake);
       await press('3 from before');
-      await press('Let these 3 go');
+      await press('Delete these 3');
+      await pass(500);
+      expect(screen.getByText('Delete these 3 tasks?')).toBeTruthy();
       expect(fake.service.remove).not.toHaveBeenCalled();
       fake.service.remove.mockRejectedValueOnce(http(503));
-      await press('Yes, delete these 3');
+      await press('Delete');
       await pass(100);
       expect(screen.getByText(/^2 of 3 are gone/)).toBeTruthy();
       expect(screen.getByRole('button', { name: '1 from before' })).toBeTruthy();
@@ -607,7 +613,7 @@ describe('the new Today', () => {
     ).toBe(true);
     await press(/^Buy milk, /);
     expect(screen.queryByRole('button', { name: 'Edit item' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
   });
 
   it('asks again when a new day begins', async () => {

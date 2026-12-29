@@ -142,7 +142,7 @@ export function PlanRow({
           importantForAccessibility="no-hide-descendants"
           testID="plan-row-star"
         >
-          <Icon name="star" size={14} color="accentStrong" strokeWidth={2} />
+          <Icon name="star" size={15} color="accent" filled />
         </View>
       ) : null}
     </View>

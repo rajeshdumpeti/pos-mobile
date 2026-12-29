@@ -83,7 +83,7 @@ export function TaskSheet({
             <Action kind="primary" label="Done" onPress={onDone} />
           )
         ) : null}
-        {!done && onFocus ? <Action label="Focus on this" icon="sun" onPress={onFocus} /> : null}
+        {!done && onFocus ? <Action label="Focus on this" icon="target" onPress={onFocus} /> : null}
         {!done && can.update ? (
           <Pills>
             {laterChoices(item, now).map((choice) => (
@@ -97,7 +97,9 @@ export function TaskSheet({
           </Pills>
         ) : null}
         {!done && can.update ? <Action label="Edit item" onPress={onEdit} /> : null}
-        {can.update ? <Action kind="danger" label="Remove" onPress={onRemove} /> : null}
+        {can.update ? (
+          <Action kind="danger" icon="trash" label="Delete" onPress={onRemove} />
+        ) : null}
         <Action label="Close" onPress={onClose} />
       </Buttons>
     </>
@@ -233,11 +235,7 @@ export function EarlierSheet({
               spoken={`Do it today: ${item.title}`}
               onPress={() => onToday(item)}
             />
-            <Pill
-              label="Let it go"
-              spoken={`Let it go: ${item.title}`}
-              onPress={() => onLetGo(item)}
-            />
+            <Pill label="Delete" spoken={`Delete: ${item.title}`} onPress={() => onLetGo(item)} />
           </Pills>
         </Box>
       ))}
@@ -248,32 +246,9 @@ export function EarlierSheet({
       ) : null}
       <Buttons>
         {items.length > 1 ? (
-          <Action kind="danger" label={`Let these ${items.length} go`} onPress={onLetAllGo} />
+          <Action kind="danger" label={`Delete these ${items.length}`} onPress={onLetAllGo} />
         ) : null}
         <Action label={items.length ? 'Later' : 'Close'} onPress={onClose} />
-      </Buttons>
-    </>
-  );
-}
-
-export function LetAllGoSheet({
-  count,
-  onYes,
-  onBack,
-}: {
-  count: number;
-  onYes: () => void;
-  onBack: () => void;
-}) {
-  return (
-    <>
-      <Title
-        title={`Let these ${count} go?`}
-        text="They are deleted for good. There is no Undo for all of them at once."
-      />
-      <Buttons>
-        <Action kind="danger" label={`Yes, delete these ${count}`} onPress={onYes} />
-        <Action label="No, keep them" onPress={onBack} />
       </Buttons>
     </>
   );

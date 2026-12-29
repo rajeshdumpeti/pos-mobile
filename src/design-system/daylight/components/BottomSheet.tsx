@@ -249,9 +249,13 @@ export function BottomSheet({
               <ScrollView
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
+                testID="bottom-sheet-content"
+                // The scroll area reaches the edges of the sheet, so it can't cut a card's shadow.
+                style={{ marginHorizontal: -theme.daylight.spacing.md }}
                 contentContainerStyle={{
                   gap: theme.daylight.spacing.md,
-                  paddingBottom: theme.daylight.spacing.xs,
+                  paddingHorizontal: theme.daylight.spacing.md,
+                  paddingBottom: theme.daylight.spacing.lg,
                 }}
               >
                 {children}

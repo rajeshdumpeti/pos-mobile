@@ -17,6 +17,7 @@ export function PlanItemPage({
   busy = false,
   children,
   footer,
+  overlay,
   context,
   closeButton = false,
   trailing,
@@ -25,6 +26,8 @@ export function PlanItemPage({
   busy?: boolean;
   children: ReactNode;
   footer?: ReactNode;
+  /** Drawn over the page, for example a toast. */
+  overlay?: ReactNode;
   context?: PlanContext;
   /** A round X instead of the back arrow (the New item and Edit item screens). */
   closeButton?: boolean;
@@ -62,13 +65,13 @@ export function PlanItemPage({
         }}
       />
       <DayText
-        variant="heading"
+        variant="title"
         accessibilityRole="header"
-        style={{ flex: 1, textAlign: 'center' }}
+        style={{ flex: 1, fontSize: 23, lineHeight: 28 }}
       >
         {title}
       </DayText>
-      {trailing ?? <View style={{ width: 44 }} />}
+      {trailing}
     </View>
   );
   return (
@@ -99,6 +102,7 @@ export function PlanItemPage({
           </View>
         ) : null}
       </KeyboardAvoidingView>
+      {overlay}
     </SafeAreaView>
   );
 }

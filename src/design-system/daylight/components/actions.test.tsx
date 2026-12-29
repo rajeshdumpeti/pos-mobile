@@ -31,7 +31,7 @@ describe.each(daylightModes)('Button, %s', (mode) => {
 
   test('the four variants use token colors', () => {
     const fills = {
-      primary: colors.ink,
+      primary: colors.accent,
       accent: colors.accent,
       secondary: colors.surface,
       text: 'transparent',

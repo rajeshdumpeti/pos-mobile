@@ -111,7 +111,7 @@ decision, 2026-12-27).
 ## Removing Workout
 
 Turning a switch off hides it. To remove the code, revert the `feat/workout` merge. Outside its own
-folders, Workout touches only: the Life route (and one optional slot in `LifeWithPrograms`), the
+folders, Workout touches only: the Life route (its square is `components/LifeWorkoutTile.tsx`), the
 signed-in layout, `WorkoutCopyGuard` in the root layout, the Today board's row, the reminder target
 `training`, `app-shell/LifeTabBar.tsx`, the API client's allowed paths, the API contract and its
 generated types, and the env switch.

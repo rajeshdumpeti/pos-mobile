@@ -1,5 +1,5 @@
-import { useRef, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, View } from 'react-native';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -12,6 +12,7 @@ import { planningKeys, useOptionalPlanning } from '@/features/today/PlanningProv
 import { planningQueryPolicy } from '@/features/today/useToday';
 import { resolveTimeZone } from '@/features/today/time';
 import { usePlanAction } from '@/features/today/usePlanAction';
+import { AfterwardsToast } from '@/features/today/afterwards';
 import { useReturnFocus } from '@/features/today/useReturnFocus';
 import { useVoiceEntryAction } from '@/features/voice/VoiceEntryButton';
 
@@ -46,6 +47,7 @@ export type TabScreenProps = Omit<DayScreenProps, 'floatingActions'> & {
 /**
  * The page every tab is built on: the Daylight screen plus the floating Voice (mic) and Type
  * ("T") buttons above the bar, with room under the content so the last row scrolls clear of them.
+ * Both slide away while someone scrolls down and come back when scrolling up.
  * The mic opens the voice sheet; T opens New item. A new module screen uses this and gets both.
  */
 export function TabScreen(props: TabScreenProps) {
@@ -55,6 +57,25 @@ export function TabScreen(props: TabScreenProps) {
 
 function TabWithTodayAnswer(props: TabScreenProps) {
   return <TabBase {...props} canAdd={useTodayAllowsCreate()} />;
+}
+
+/** With a screen reader the buttons never leave: nobody could find them. */
+function useScreenReader() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    AccessibilityInfo.isScreenReaderEnabled()
+      .then((value) => {
+        if (live) setOn(value);
+      })
+      .catch(() => undefined);
+    const subscription = AccessibilityInfo.addEventListener('screenReaderChanged', setOn);
+    return () => {
+      live = false;
+      subscription.remove();
+    };
+  }, []);
+  return on;
 }
 
 function TabBase({
@@ -74,6 +95,8 @@ function TabBase({
     ),
     addButton = useRef<View>(null),
     mark = useReturnFocus(addButton);
+  const [away, setAway] = useState(false);
+  const reader = useScreenReader();
   const mic = showVoice && voice.available,
     add = Boolean(canAdd);
   const buttons = mic || add;
@@ -81,12 +104,14 @@ function TabBase({
     <DayScreen
       {...screen}
       floatingActions={buttons}
+      onScrollAway={setAway}
       overlay={
         <>
           {buttons ? (
             <FloatingActions
               testID="floating-actions"
               bottom={chrome.actionsBottom}
+              away={away && !reader}
               showVoice={mic}
               showAdd={add}
               onVoice={voice.open}
@@ -98,6 +123,7 @@ function TabBase({
               addLabel="Add plan item"
             />
           ) : null}
+          <AfterwardsToast bottom={chrome.actionsBottom + 66} />
           {overlay}
         </>
       }

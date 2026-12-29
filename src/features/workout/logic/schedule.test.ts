@@ -52,6 +52,28 @@ describe('whose turn it is', () => {
     expect(nameOn(at({ recent_workouts: [extra] }), TODAY)).toBe('Upper body');
   });
 
+  it('is finished for today by any workout of the plan, and does not ask for that one again', () => {
+    // Upper body, Legs, Full body. Legs was done on the day of Upper body.
+    const legs = workoutFixture(TODAY, {
+      takes_plan_turn: false,
+      plan_session_id: uuid(12),
+      plan_session_position: 1,
+    });
+    const schedule = at({ recent_workouts: [legs] });
+    expect(nameOn(schedule, TODAY)).toBeUndefined();
+    expect(schedule.turn?.name).toBe('Upper body');
+    expect(nameOn(schedule, '2027-01-20')).toBe('Upper body');
+    expect(nameOn(schedule, '2027-01-22')).toBe('Full body');
+    // The round after that has every workout again.
+    expect(nameOn(schedule, '2027-01-25')).toBe('Upper body');
+    expect(nameOn(schedule, '2027-01-27')).toBe('Legs');
+    // The same when Upper body is really done on Wednesday.
+    const upper = workoutFixture('2027-01-20');
+    const later = at({ recent_workouts: [upper, legs] }, '2027-01-20');
+    expect(nameOn(later, '2027-01-22')).toBe('Full body');
+    expect(nameOn(later, '2027-01-27')).toBe('Legs');
+  });
+
   it('uses the latest event, whatever order they arrive in', () => {
     const first = workoutFixture('2027-01-13');
     const second = workoutFixture('2027-01-15', {

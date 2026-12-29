@@ -386,6 +386,8 @@ describe('the four pictures', () => {
     await press('Not important');
     await swipeTo(3);
     await press('Yes, let it go');
+    expect(plans.remove).not.toHaveBeenCalled();
+    await press('Delete');
     await waitFor(() => screen.getByRole('button', { name: 'Done' }));
     expect(plans.remove).toHaveBeenCalledTimes(1);
     expect(spies.changeWeek.mock.calls.at(-1)![3].change).toEqual({

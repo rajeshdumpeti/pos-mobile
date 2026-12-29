@@ -42,7 +42,7 @@ export function TodayRow({
   item: RowItem;
   label?: 'NOW' | 'NEXT' | 'LATER';
   priority?: boolean;
-  /** The Today list look: a star for a priority, 62 high and the time in 15 semibold. */
+  /** The list look: a star for a priority, 62 high and the time in 15 semibold. */
   card?: boolean;
   /** The one highlighted row of the Today list. */
   highlight?: boolean;
@@ -88,9 +88,7 @@ export function TodayRow({
   const subtitle = done
     ? undefined
     : card
-      ? [statusText, listTime, priority ? 'Priority' : undefined, zoneNote]
-          .filter(Boolean)
-          .join(' · ') || undefined
+      ? [statusText, listTime, zoneNote].filter(Boolean).join(' · ') || undefined
       : [
           label === 'NOW' ? 'Now' : highlight && label === 'NEXT' ? 'Next' : statusText,
           priority ? 'Priority' : undefined,
@@ -122,6 +120,7 @@ export function TodayRow({
         done={done}
         glass={glass}
         card={card}
+        starred={priority}
         emphasis={highlight}
         divider={divider && !failure}
         accessibilityLabel={`View ${item.title}${label ? `, ${label}` : ''}${statusText && !done ? `, ${statusText}` : ''}${priority && !done ? ', Priority' : ''}`}

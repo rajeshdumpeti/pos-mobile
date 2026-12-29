@@ -8,9 +8,11 @@ import {
   DayScreen,
   DayText,
   GlassCard,
+  RoundButton,
   Skeleton,
   SkeletonGroup,
   StateCard,
+  useConfirm,
 } from '@/design-system/daylight';
 import { routes, useSafeNavigation } from '@/navigation';
 import { useTraining } from '../TrainingContext';
@@ -19,9 +21,8 @@ import { CompareTable } from '../components/CompareTable';
 import { NoteSheet } from '../components/NoteSheet';
 import { NumbersForm } from '../components/NumbersForm';
 import { TrainingToast } from '../components/TrainingToast';
-import { Action, FailureBanner, PageHeader } from '../components/parts';
+import { Action, PageHeader, Row, RowCard } from '../components/parts';
 import { useAfterSheet } from '../components/useAfterSheet';
-import type { WorkoutFailure } from '../data/failure';
 import { useRecord } from '../data/useRecords';
 import { useFirstUnit } from '../data/useWorkout';
 import { pastTimes } from '../logic/coach';
@@ -30,8 +31,7 @@ import { canCorrect, doneCount, isDone, withSet, workoutMinutes } from '../logic
 import { setLabel, setSpoken } from '../logic/words';
 import type { WeightUnit, Workout, WorkoutSet } from '../types';
 
-type Sheet =
-  { kind: 'sets' } | { kind: 'numbers'; entry: number; set: number } | { kind: 'delete' };
+type Sheet = { kind: 'menu' } | { kind: 'sets' } | { kind: 'numbers'; entry: number; set: number };
 
 /** One finished workout: the plan next to what was done, and everything that can be put right. */
 export function DetailsScreen() {
@@ -111,22 +111,24 @@ function Shown({
   const [sheet, setSheet] = useState<Sheet>();
   const [open, setOpen] = useState(false);
   const [writing, setWriting] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [failure, setFailure] = useState<WorkoutFailure>();
+  const { ask, dialog } = useConfirm();
   const show = (next: Sheet) => {
-    setFailure(undefined);
     setSheet(next);
     setOpen(true);
   };
   const change = (next: Workout, text: string) => correct(next, { text, was: workout });
-  const deleteIt = async () => {
-    setDeleting(true);
-    const wrong = await remove(workout);
-    setDeleting(false);
-    setFailure(wrong);
-    if (wrong) return;
+  const canCorrectIt = canChange && canCorrect(workout, today);
+  const askDelete = () => {
     setOpen(false);
-    afterSheet(onBack);
+    afterSheet(() =>
+      ask({
+        title: `Delete ${workout.name}?`,
+        body: 'The coach forgets these numbers. Your plan stays.',
+        action: 'Delete',
+        run: async () => (await remove(workout))?.message,
+        after: onBack,
+      }),
+    );
   };
   return (
     <>
@@ -134,6 +136,15 @@ function Shown({
         title={workout.name}
         line={`${longDate(workout.local_date)}, ${workoutMinutes(workout)} min`}
         onBack={onBack}
+        trailing={
+          canChange ? (
+            <RoundButton
+              icon="more"
+              accessibilityLabel="More"
+              onPress={() => show({ kind: 'menu' })}
+            />
+          ) : null
+        }
       />
       {state && !sending ? (
         state === 'waits' ? (
@@ -157,26 +168,11 @@ function Shown({
             <DayText color="textSecondary">{workout.note}</DayText>
           </GlassCard>
         ) : null}
-        {canChange && canCorrect(workout, today) ? (
-          <>
-            <Action
-              label={workout.note ? 'Change the note' : 'Add a note'}
-              onPress={() => setWriting(true)}
-            />
-            <Action label="Correct my numbers" onPress={() => show({ kind: 'sets' })} />
-          </>
-        ) : canChange ? null : (
+        {canChange ? null : (
           <DayText color="textSecondary" style={{ paddingHorizontal: 4 }}>
             No signal. Your note and corrections are back when you are online.
           </DayText>
         )}
-        {canChange ? (
-          <Action
-            kind="danger"
-            label="Delete this workout"
-            onPress={() => show({ kind: 'delete' })}
-          />
-        ) : null}
       </Appear>
       <NoteSheet
         open={writing}
@@ -188,23 +184,41 @@ function Shown({
         visible={open}
         glass
         dismissOnBackdrop
-        accessibilityLabel={sheet?.kind === 'delete' ? 'Delete this workout' : 'Correct my numbers'}
+        accessibilityLabel={sheet?.kind === 'menu' ? workout.name : 'Correct my numbers'}
         onRequestClose={() => setOpen(false)}
       >
-        {sheet?.kind === 'delete' ? (
+        {sheet?.kind === 'menu' ? (
           <>
-            <Head
-              title="Delete this workout?"
-              line="The coach forgets these numbers. Your plan stays."
-            />
-            <FailureBanner failure={failure} />
-            <Action
-              kind="danger"
-              label="Delete it"
-              busy={deleting}
-              onPress={() => void deleteIt()}
-            />
-            <Action label="Keep it" onPress={() => setOpen(false)} />
+            <DayText variant="cardTitle" accessibilityRole="header">
+              {workout.name}
+            </DayText>
+            <RowCard>
+              {canCorrectIt ? (
+                <>
+                  <Row
+                    icon="edit"
+                    title={workout.note ? 'Change the note' : 'Add a note'}
+                    onPress={() => {
+                      setOpen(false);
+                      afterSheet(() => setWriting(true));
+                    }}
+                  />
+                  <Row
+                    icon="dumbbell"
+                    title="Correct my numbers"
+                    onPress={() => setSheet({ kind: 'sets' })}
+                  />
+                </>
+              ) : null}
+              <Row
+                icon="trash"
+                tone="danger"
+                title="Delete this workout"
+                last
+                onPress={askDelete}
+              />
+            </RowCard>
+            <Action label="Close" onPress={() => setOpen(false)} />
           </>
         ) : sheet?.kind === 'numbers' ? (
           <OneSet
@@ -248,6 +262,7 @@ function Shown({
           </>
         )}
       </BottomSheet>
+      {dialog}
     </>
   );
 }

@@ -239,8 +239,9 @@ test('without a signal, do it today just starts it', async () => {
 test('correcting a set: saved, the coach follows, and undo brings the old numbers back', async () => {
   await open(<DetailsScreen />, { id: done.id });
   expect(
-    screen.getByLabelText(/Plan: 3 sets, 3 × 12 reps, 40 kg. You did: 40 kg × 12, 12, 12/),
+    screen.getByLabelText(/Plan: 3 sets, 3 × 12 reps, 40 kg. You did: 3 × 12 reps, 40 kg/),
   ).toBeTruthy();
+  await press('More');
   await press('Correct my numbers');
   await press('Bench press, set 3, 40 kilograms, 12 reps');
   fireEvent.changeText(screen.getByLabelText('reps'), 'x');
@@ -260,6 +261,7 @@ test('correcting a set: saved, the coach follows, and undo brings the old number
 
 test('correcting an older one does not claim that next time changes', async () => {
   await open(<DetailsScreen />, { id: before.id });
+  await press('More');
   await press('Correct my numbers');
   await press('Bench press, set 3, 40 kilograms, 10 reps');
   await press('Less reps');
@@ -271,6 +273,7 @@ test('a set can be taken away, but never the last one', async () => {
   const one = { ...done, entries: [entryFixture([12, null, null], 40_000)] };
   mockService.overview.mockResolvedValue({ ...shown, recent_workouts: [one] });
   await open(<DetailsScreen />, { id: done.id });
+  await press('More');
   await press('Correct my numbers');
   await press('Bench press, set 1, 40 kilograms, 12 reps');
   expect(screen.queryByRole('button', { name: 'I did not do this set' })).toBeNull();
@@ -285,15 +288,17 @@ test('a set can be taken away, but never the last one', async () => {
 
 test('deleting asks first, goes back, and undo stores it again', async () => {
   const view = await open(<DetailsScreen />, { id: done.id });
+  await press('More');
   await press('Delete this workout');
+  await wait(500);
   expect(mockService.deleteWorkout).not.toHaveBeenCalled();
   mockService.deleteWorkout.mockRejectedValueOnce(new ApiError('network', 'x'));
-  await press('Delete it');
+  await press('Delete');
   expect(screen.getByText(/Your workout is still here/)).toBeTruthy();
   mockService.deleteWorkout.mockResolvedValueOnce(undefined);
   mockService.overview.mockResolvedValue({ ...shown, recent_workouts: [before] });
-  await press('Delete it');
-  // iOS: the page goes back only after the sheet has left.
+  await press('Delete');
+  // iOS: the page goes back only after the pop-up has left.
   expect(mockBack).not.toHaveBeenCalled();
   await wait(500);
   expect(mockBack).toHaveBeenCalledTimes(1);
@@ -309,8 +314,10 @@ test('deleting asks first, goes back, and undo stores it again', async () => {
 test('a workout that is already gone counts as deleted', async () => {
   await open(<DetailsScreen />, { id: done.id });
   mockService.deleteWorkout.mockRejectedValueOnce(http(404, 'workout_not_found'));
+  await press('More');
   await press('Delete this workout');
-  await press('Delete it');
+  await wait(500);
+  await press('Delete');
   await wait(500);
   expect(mockBack).toHaveBeenCalledTimes(1);
 });
@@ -420,11 +427,12 @@ test('closed and opened without a signal: the plan is there, and notes are safe'
   expect(screen.getByText('Friday didn’t happen')).toBeTruthy();
   // The copy has no notes. Changing a workout from it would delete them on the server.
   await again.page(<DetailsScreen />, { id: done.id });
-  expect(screen.queryByRole('button', { name: 'Correct my numbers' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
   expect(screen.getByText(/back when you are online/)).toBeTruthy();
   await net('online');
-  expect(button('Correct my numbers')).toBeTruthy();
   expect(screen.getByText('Good day')).toBeTruthy();
+  await press('More');
+  expect(button('Correct my numbers')).toBeTruthy();
 });
 
 test('switched off by the server: the copy goes too', async () => {

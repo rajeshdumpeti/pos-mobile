@@ -280,13 +280,13 @@ test('blocked on the phone: only its settings can help', async () => {
 test('pounds are only another way to show it, and a failure puts kilograms back', async () => {
   show(<AppSettingsScreen />);
   await waitFor(() => expect(spies.profile).toHaveBeenCalled());
-  await screen.findByText('42.5 kg');
+  await screen.findByText('Example: Bench press, 40 kg');
   spies.change.mockRejectedValueOnce(new ApiError('network', 'x'));
   await act(async () => fireEvent.press(screen.getByText('Pounds')));
   await screen.findByText('No internet. Nothing was changed.');
-  expect(screen.getByText('42.5 kg')).toBeTruthy();
+  expect(screen.getByText('Example: Bench press, 40 kg')).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByText('Pounds')));
-  await screen.findByText('93.75 lb');
+  await screen.findByText('Example: Bench press, 95 lb');
   expect(spies.change).toHaveBeenLastCalledWith('token', { weight_unit: 'lb' });
 });
 

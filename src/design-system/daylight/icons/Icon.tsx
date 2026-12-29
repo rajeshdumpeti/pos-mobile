@@ -14,6 +14,8 @@ export type IconProps = {
   color?: DaylightColorToken;
   /** Stroke on the 24 pt grid. Default 1.9. */
   strokeWidth?: number;
+  /** Filled with its own colour, for example the star of a priority. */
+  filled?: boolean;
   /**
    * Icons are decorative by default and hidden from VoiceOver; the control that holds them
    * carries the label. Pass a label only for an icon that stands alone.
@@ -27,6 +29,7 @@ export function Icon({
   size = 22,
   color = 'textPrimary',
   strokeWidth = 1.9,
+  filled = false,
   accessibilityLabel,
   testID,
 }: IconProps) {
@@ -38,7 +41,7 @@ export function Icon({
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? stroke : 'none'}
       stroke={stroke}
       strokeWidth={strokeWidth}
       strokeLinecap="round"

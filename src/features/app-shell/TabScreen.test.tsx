@@ -105,6 +105,41 @@ test('a new module screen gets both buttons by default, 58 pt, with room to scro
   expect(content.paddingBottom).toBe(chrome.actionsBottom + 58 + 20);
 });
 
+test('both buttons slide away while reading on, and come back when scrolling up or at the top', () => {
+  const view = render(
+    wrap(
+      <TabScreen testID="module-screen">
+        <></>
+      </TabScreen>,
+    ),
+  );
+  const at = (y: number) =>
+    fireEvent.scroll(view.getByTestId('module-screen'), {
+      nativeEvent: {
+        contentOffset: { x: 0, y },
+        contentSize: { width: 390, height: 3000 },
+        layoutMeasurement: { width: 390, height: 800 },
+      },
+    });
+  const away = () =>
+    view.getByTestId('floating-actions', { includeHiddenElements: true }).props.pointerEvents ===
+    'none';
+  expect(away()).toBe(false);
+  at(40);
+  at(120);
+  expect(away()).toBe(true);
+  at(116);
+  expect(away()).toBe(true);
+  at(90);
+  expect(away()).toBe(false);
+  at(2200);
+  // The bounce at the end is not a way back up.
+  at(2199);
+  expect(away()).toBe(true);
+  at(0);
+  expect(away()).toBe(false);
+});
+
 test('with neither button, the usual room under the bar is kept', () => {
   mockVoiceEnabled = false;
   const view = render(

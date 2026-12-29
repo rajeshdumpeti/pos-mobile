@@ -115,3 +115,15 @@ export function freeGaps({
   close(window.endMs);
   return gaps;
 }
+
+/** The shortest free time worth a card of its own. */
+export const LONG_GAP_MINUTES = 60;
+/** The longest free stretch, the first one when two are equal. Nothing when all are short. */
+export function longestGap(gaps: readonly Gap[]): Gap | undefined {
+  const length = (gap: Gap) => gap.endMs - gap.startMs;
+  const best = gaps.reduce<Gap | undefined>(
+    (longest, gap) => (longest && length(longest) >= length(gap) ? longest : gap),
+    undefined,
+  );
+  return best && length(best) >= LONG_GAP_MINUTES * MINUTE_MS ? best : undefined;
+}

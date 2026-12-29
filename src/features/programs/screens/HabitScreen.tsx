@@ -11,6 +11,7 @@ import {
   RoundButton,
   SwitchRow,
   TextField,
+  useConfirm,
 } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { useSafeNavigation, routes } from '@/navigation';
@@ -83,6 +84,7 @@ function HabitForm({ program, existing }: { program: ProgramDraft; existing?: Ha
     () => existing ?? blankHabit(DAILY_POINTS - totalPoints(program.habits)),
   );
   const [tried, setTried] = useState(false);
+  const { ask, dialog } = useConfirm();
   const weeks = program.lengthWeeks;
   const change = (patch: Partial<HabitDraft>) => setHabit((old) => ({ ...old, ...patch }));
   const stages = activeStages(habit, weeks);
@@ -364,14 +366,23 @@ function HabitForm({ program, existing }: { program: ProgramDraft; existing?: Ha
             <Button
               label="Remove this habit"
               variant="text"
-              onPress={() => {
-                removeHabit(habit.key);
-                back();
-              }}
+              onPress={() =>
+                ask({
+                  title: `Remove “${habit.name.trim() || 'this habit'}”?`,
+                  body: 'It is gone from your program once you save the program.',
+                  action: 'Remove',
+                  run: () => undefined,
+                  after: () => {
+                    removeHabit(habit.key);
+                    back();
+                  },
+                })
+              }
             />
           ) : null}
         </DayScreen>
       </View>
+      {dialog}
       <BottomBar>
         {tried && problem ? (
           <DayText variant="label" color="danger" accessibilityRole="alert">

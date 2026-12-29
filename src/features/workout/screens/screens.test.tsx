@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { ApiError } from '@/api';
-import { LifeWorkoutCard } from '../components/LifeWorkoutCard';
+import { LifeWorkoutTile } from '../components/LifeWorkoutTile';
 import { draftFromPlan } from '../logic/draft';
 import { ownPlan } from '../logic/planMaker';
 import { entryFixture, overviewFixture, planFixture, uuid, workoutFixture } from '../testFixtures';
@@ -95,21 +95,21 @@ afterEach(() => {
 
 describe('Life card', () => {
   it('says what today holds and opens Workout', async () => {
-    renderWorkout(<LifeWorkoutCard />);
-    fireEvent.press(await screen.findByRole('button', { name: 'Workout, Today: Upper body' }));
+    renderWorkout(<LifeWorkoutTile />);
+    fireEvent.press(await screen.findByRole('button', { name: /^Workout, Today: Upper body/ }));
     expect(mockRouter.navigate).toHaveBeenCalledWith('/(app)/workout');
   });
 
   it('disappears when the server has Workout off', async () => {
     mockService.overview.mockRejectedValue(http(404, 'workout_not_enabled'));
-    renderWorkout(<LifeWorkoutCard />);
+    renderWorkout(<LifeWorkoutTile />);
     await waitFor(() => expect(screen.queryByLabelText('Loading Workout')).toBeNull());
     expect(screen.queryByText('Workout')).toBeNull();
   });
 
   it('explains missing signal without asking the server', () => {
     mockConnectivity = 'offline';
-    renderWorkout(<LifeWorkoutCard />);
+    renderWorkout(<LifeWorkoutTile />);
     expect(screen.getByText('No signal. Connect to see your plan.')).toBeTruthy();
     expect(mockService.overview).not.toHaveBeenCalled();
   });
@@ -120,10 +120,10 @@ describe('Workout home', () => {
     mockService.overview.mockResolvedValue(overviewFixture({ plan: null }));
     renderWorkout(<WorkoutHomeScreen />);
     await screen.findByText('Let’s set up your training');
-    press('Make me a plan, Four short questions, one minute');
+    press('Make me a plan');
     expect(mockRouter.navigate).toHaveBeenCalledWith('/(app)/workout/questions');
     press('I have my own plan, Add your days and exercises');
-    press('Push, Pull, Legs, 3 workouts that take turns');
+    press('Push, Pull, Legs, 3 days a week');
     expect(mockRouter.navigate).toHaveBeenLastCalledWith('/(app)/workout/plan');
   });
 
@@ -195,43 +195,44 @@ describe('Workout home', () => {
 });
 
 describe('four questions', () => {
-  const answer = (name: string, next: string) => {
-    fireEvent.press(screen.getByRole('radio', { name }));
-    press(next);
+  /** One tap answers and goes on by itself. */
+  const answer = async (name: string) => {
+    press(name);
+    await act(async () => void jest.advanceTimersByTime(340));
   };
-  const answerAll = () => {
-    answer('Get stronger, Heavier, fewer reps', 'Next');
-    answer('4 days, If you train often', 'Next');
-    answer('At home with dumbbells', 'Next');
-    answer('No, I am new, We start very light', 'Show my plan');
+  const answerAll = async () => {
+    await answer('Get stronger, Lift heavier');
+    await answer('4 days, If you train often');
+    await answer('At home, With dumbbells');
+    await answer('No, I am new, We start very light');
   };
 
-  it('needs an answer, and makes a plan in the units chosen at sign-up', async () => {
+  it('makes a plan in the units chosen at sign-up', async () => {
     mockService.overview.mockResolvedValue(overviewFixture({ plan: null }));
     mockService.signUpUnit.mockResolvedValue('lb');
     const view = renderWorkout(<QuestionsScreen />);
     await waitFor(() => expect(mockService.signUpUnit).toHaveBeenCalled());
     await act(async () => undefined);
-    expect(button('Next').props.accessibilityState.disabled).toBe(true);
-    answerAll();
+    await answerAll();
     expect(mockRouter.navigate).toHaveBeenCalledWith('/(app)/workout/plan');
     expect(view.draft()).toMatchObject({ mode: 'new', unit: 'lb', weekdays: [1, 2, 4, 5] });
     expect(mockService.savePlan).not.toHaveBeenCalled();
   });
 
-  it('goes back one question and keeps the answer', () => {
+  it('goes back one question and keeps the answer', async () => {
     renderWorkout(<QuestionsScreen />);
-    answer('Get stronger, Heavier, fewer reps', 'Next');
+    await answer('Get stronger, Lift heavier');
+    expect(screen.getByText('How many days a week?')).toBeTruthy();
     press('Back from Make me a plan');
-    const kept = screen.getByRole('radio', { name: 'Get stronger, Heavier, fewer reps' });
-    expect(kept.props.accessibilityState.checked).toBe(true);
+    const kept = button('Get stronger, Lift heavier');
+    expect(kept.props.accessibilityState.selected).toBe(true);
     expect(mockBack).not.toHaveBeenCalled();
   });
 
   it('replaces an existing plan only as "start over"', async () => {
     const view = renderWorkout(<QuestionsScreen />);
     await act(async () => undefined);
-    answerAll();
+    await answerAll();
     expect(view.draft()).toMatchObject({ mode: 'again', version: 1, unit: 'kg' });
   });
 });
@@ -333,7 +334,7 @@ describe('the plan', () => {
     press('Delete this plan');
     expect(mockService.deletePlan).not.toHaveBeenCalled();
     expect(screen.getByText(/Every workout you did stays in your history/)).toBeTruthy();
-    press('Delete plan');
+    press('Delete');
     await waitFor(() => expect(mockRouter.dismissTo).toHaveBeenCalled());
     expect(mockService.deletePlan).toHaveBeenCalledWith('token', 'America/New_York', 1);
   });
@@ -370,6 +371,9 @@ describe('one workout of the plan', () => {
     const view = await open();
     press(/^Bench press/);
     press('Remove');
+    expect(await screen.findByText('Remove Bench press?')).toBeTruthy();
+    expect(first(view).exercises).toHaveLength(1);
+    press('Remove');
     expect(first(view).exercises).toHaveLength(0);
     press('Undo');
     expect(first(view).exercises).toHaveLength(1);
@@ -381,7 +385,9 @@ describe('one workout of the plan', () => {
     act(() => view.begin(draftFromPlan(planFixture())));
     view.show(<SessionScreen key="opened" />);
     press('Remove this workout');
-    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(view.draft()!.sessions).toHaveLength(3);
+    press('Remove');
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
     expect(view.draft()!.sessions).toHaveLength(2);
     expect(screen.queryByText(/^Redirect/)).toBeNull();
   });

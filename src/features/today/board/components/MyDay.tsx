@@ -27,6 +27,7 @@ function RowFrame({
   lead,
   trailing,
   title,
+  starred = false,
   tag,
   line,
   below,
@@ -40,6 +41,8 @@ function RowFrame({
   lead: ReactNode;
   trailing?: ReactNode;
   title: string;
+  /** A priority. */
+  starred?: boolean;
   tag?: string;
   line: string;
   below?: ReactNode;
@@ -59,6 +62,11 @@ function RowFrame({
         >
           {title}
         </DayText>
+        {starred ? (
+          <View testID="priority-star" style={{ marginLeft: -3 }}>
+            <Icon name="star" size={15} color="accent" filled />
+          </View>
+        ) : null}
         {tag ? (
           <View
             style={{
@@ -98,7 +106,9 @@ function RowFrame({
       {onPress ? (
         <Touch
           accessibilityRole="button"
-          accessibilityLabel={spoken ?? [title, tag, line].filter(Boolean).join(', ')}
+          accessibilityLabel={
+            spoken ?? [title, starred && 'Priority', tag, line].filter(Boolean).join(', ')
+          }
           accessibilityHint={hint}
           onPress={onPress}
           outerStyle={{ flex: 1 }}
@@ -148,6 +158,7 @@ export function TaskRow({
       lifted={about}
       faded={done}
       title={item.title}
+      starred={item.is_priority && !done}
       tag={tag}
       line={[
         done

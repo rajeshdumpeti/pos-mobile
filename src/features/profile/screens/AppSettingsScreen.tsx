@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DayText, GlassCard, SegmentedControl } from '@/design-system/daylight';
+import { Banner, DayText, GlassCard, SegmentedControl } from '@/design-system/daylight';
 import { isWaterBuildEnabled, isWorkoutBuildEnabled } from '@/config/env';
 import { usePlanning } from '@/features/today/PlanningProvider';
 import { useWaterPreferences } from '@/features/water/data/preferences';
@@ -7,10 +7,12 @@ import { RowCard, SectionTitle } from '@/features/workout/components/parts';
 import { defaultWeightUnit, loadLabel } from '@/features/workout/logic/units';
 import type { WeightUnit } from '@/features/workout/types';
 import { LookPicker } from '../components/LookPicker';
+import { readProblem } from '../logic/problem';
 import { CHANGE_LATER, OfflineBanner, Page, SwitchLine, useSay } from '../components/Page';
 import { useProfile, useProfileActions } from '../data/useProfile';
 
-const EXAMPLE_GRAMS = 42_500;
+/** A round number in both, so it reads as a weight at the gym. */
+const example = { kg: 40_000, lb: 43_091 } as const;
 
 /** How the app looks and counts. */
 export function AppSettingsScreen() {
@@ -26,22 +28,31 @@ export function AppSettingsScreen() {
 }
 
 function Weight({ say }: { say: (words: string) => void }) {
-  const { profile, offline } = useProfile();
+  const { profile, offline, problem, refresh } = useProfile();
   const { change, mounted } = useProfileActions();
   const [wanted, setWanted] = useState<WeightUnit>();
   const unit = wanted ?? profile?.weight_unit ?? defaultWeightUnit();
   const choose = async (next: WeightUnit) => {
     if (next === unit || wanted) return;
     setWanted(next);
-    const problem = await change({ weight_unit: next });
+    const wrong = await change({ weight_unit: next });
     if (!mounted()) return;
     setWanted(undefined);
-    if (problem) say(problem.message);
+    if (wrong) say(wrong.message);
   };
   return (
     <>
       <SectionTitle title="Weight" />
-      {offline ? <OfflineBanner>{CHANGE_LATER}</OfflineBanner> : null}
+      {offline ? (
+        <OfflineBanner>{CHANGE_LATER}</OfflineBanner>
+      ) : problem ? (
+        <Banner
+          variant="error"
+          message={readProblem(problem)}
+          actionLabel={problem.kind === 'off' ? undefined : 'Try again'}
+          onAction={problem.kind === 'off' ? undefined : refresh}
+        />
+      ) : null}
       <GlassCard radius={24} style={{ padding: 16, gap: 12 }}>
         <SegmentedControl
           options={[
@@ -52,8 +63,8 @@ function Weight({ say }: { say: (words: string) => void }) {
           disabled={offline || !profile}
           onSelect={(next) => void choose(next)}
         />
-        <DayText variant="cardTitle" accessibilityLiveRegion="polite">
-          {loadLabel(EXAMPLE_GRAMS, unit)}
+        <DayText variant="label" accessibilityLiveRegion="polite">
+          {`Example: Bench press, ${loadLabel(example[unit], unit)}`}
         </DayText>
         <DayText variant="support" color="textSecondary">
           Only the way it is shown. Your records stay the same.

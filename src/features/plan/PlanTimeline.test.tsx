@@ -56,7 +56,7 @@ describe('PlanTimeline', () => {
     mockFontScale = 1;
   });
   it('words a gap for the eye and for VoiceOver', () => {
-    expect(gapLabel(gap, NY)).toBe('Free 3:30–4:00');
+    expect(gapLabel(gap, NY)).toBe('Free 3:30 to 4:00 PM');
     expect(gapSpoken(gap, NY)).toBe('Free from 3:30 to 4:00 PM. Add a task.');
     const wide = toGap(Date.parse(at('11:30')), Date.parse(at('13:00')), NY);
     expect(gapSpoken(wide, NY)).toBe('Free from 11:30 AM to 1:00 PM. Add a task.');

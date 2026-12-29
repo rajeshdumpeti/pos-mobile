@@ -8,12 +8,14 @@ import {
   GlassCard,
   RoundButton,
   TextField,
+  useConfirm,
 } from '@/design-system/daylight';
 import { routes, useSafeNavigation } from '@/navigation';
 import { usePlanDraft } from '../PlanDraftProvider';
 import { ExerciseSheet } from '../components/ExerciseSheet';
 import { UndoToast } from '../components/UndoToast';
 import { Action, PageHeader, Row, RowCard } from '../components/parts';
+import { useAfterSheet } from '../components/useAfterSheet';
 import {
   MAX_EXERCISES,
   NAME_LIMIT,
@@ -46,6 +48,8 @@ function Session({ draft, session }: { draft: PlanDraft; session: SessionDraft }
   const { updateSession, remove } = usePlanDraft();
   const [open, setOpen] = useState<string>();
   const [naming, setNaming] = useState<string>();
+  const { ask, dialog } = useConfirm();
+  const afterSheet = useAfterSheet();
   const exercises = session.exercises;
   const back = () => navigation.backOrReplace(routes.app.index);
   const change = (next: (list: ExerciseDraft[]) => ExerciseDraft[]) =>
@@ -118,13 +122,21 @@ function Session({ draft, session }: { draft: PlanDraft; session: SessionDraft }
           <Action
             kind="danger"
             label="Remove this workout"
-            onPress={() => {
-              back();
-              remove(`${session.name} removed`, (old) => ({
-                ...old,
-                sessions: old.sessions.filter((item) => item.key !== session.key),
-              }));
-            }}
+            onPress={() =>
+              ask({
+                title: `Remove ${session.name.trim() || 'this workout'}?`,
+                body: 'It is taken out of your plan with its exercises.',
+                action: 'Remove',
+                run: () => undefined,
+                after: () => {
+                  back();
+                  remove(`${session.name} removed`, (old) => ({
+                    ...old,
+                    sessions: old.sessions.filter((item) => item.key !== session.key),
+                  }));
+                },
+              })
+            }
           />
         ) : null}
       </DayScreen>
@@ -140,16 +152,25 @@ function Session({ draft, session }: { draft: PlanDraft; session: SessionDraft }
         onMoveDown={index >= 0 && index < exercises.length - 1 ? () => move(1) : undefined}
         onRemove={(removed) => {
           setOpen(undefined);
-          remove(`${removed.name} removed`, (old) => ({
-            ...old,
-            sessions: old.sessions.map((item) =>
-              item.key === session.key
-                ? { ...item, exercises: item.exercises.filter((x) => x.key !== removed.key) }
-                : item,
-            ),
-          }));
+          afterSheet(() =>
+            ask({
+              title: `Remove ${removed.name}?`,
+              body: 'It is taken out of this workout.',
+              action: 'Remove',
+              run: () =>
+                remove(`${removed.name} removed`, (old) => ({
+                  ...old,
+                  sessions: old.sessions.map((item) =>
+                    item.key === session.key
+                      ? { ...item, exercises: item.exercises.filter((x) => x.key !== removed.key) }
+                      : item,
+                  ),
+                })),
+            }),
+          );
         }}
       />
+      {dialog}
       <BottomSheet
         visible={naming !== undefined}
         accessibilityLabel="Name of this workout"
