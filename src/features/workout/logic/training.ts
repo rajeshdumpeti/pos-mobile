@@ -1,11 +1,12 @@
 import { localDate } from '@/features/today/time';
 import type {
   Area,
+  DayExercise,
+  DaySession,
   Experience,
   Goal,
   Measure,
   PlanExercise,
-  PlanSession,
   SaveWorkoutBody,
   WeightUnit,
   Workout,
@@ -79,17 +80,19 @@ type Facts = Pick<WorkoutOverview, 'recent_workouts' | 'next_targets'>;
 type Context = { facts: Facts; today: string; unit: WeightUnit };
 
 function open(
-  exercise: PlanExercise,
+  exercise: DayExercise,
   { facts, today, unit }: Context,
   replaces: TrainingExercise['replaces'] = null,
 ): TrainingExercise {
   const step = nextStep(exercise, facts, today, unit);
+  const { today: own } = exercise;
   return {
     key: exercise.exercise_key,
     name: exercise.exercise_name,
     measure: exercise.measure,
     area: exercise.area,
-    plannedSets: exercise.set_count,
+    // Added for one day: the server keeps "planned 0 sets", so it can never look like a missed plan.
+    plannedSets: own?.added ? 0 : exercise.set_count,
     target: step.amount,
     targetLoad: step.loadGrams,
     goal: exercise.target_amount,
@@ -107,7 +110,9 @@ function open(
     ),
     skipped: false,
     replaces,
-    sets: Array.from({ length: exercise.set_count }, () => freshSet(step.amount, step.loadGrams)),
+    sets: Array.from({ length: exercise.set_count }, (_, index) =>
+      freshSet(own?.amounts?.[index] ?? step.amount, step.loadGrams),
+    ),
   };
 }
 const freshSet = (amount: number, loadGrams: number | null): TrainingSet => ({
@@ -144,7 +149,7 @@ export type Start = Context & {
   takesTurn: boolean;
 };
 /** Starts a workout of the plan, or an empty one to fill at the gym. */
-export function begin(session: PlanSession | undefined, start: Start): Training {
+export function begin(session: DaySession | undefined, start: Start): Training {
   return {
     id: start.id,
     name: session?.name ?? 'Workout',

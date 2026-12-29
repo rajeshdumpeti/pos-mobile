@@ -30,13 +30,28 @@ import { setVoicePrefill } from './prefill';
 import { voiceExplainerStorage, type VoiceExplainerStorage } from './explainerStorage';
 import { createVoiceSessionController, type VoiceSessionController } from './session/controller';
 import { isActive } from './session/reducer';
+import { createListener, type Listener } from './listening/listener';
 import type { VoiceEntryPoint } from './session/types';
 import { VoiceSheet } from './sheet/VoiceSheet';
 import { VoiceToast, type VoiceToastValue } from './sheet/VoiceToast';
 
+/**
+ * A module that understands the same words better, for example Workout. It answers with an offer,
+ * or nothing. The person decides, and the task stays a task without an answer.
+ */
+export type VoiceOffer = { title: string; label: string; accept: () => void };
+export type VoiceOfferFor = (heard: string) => VoiceOffer | undefined;
+
 export type VoiceEntryValue = {
   /** Opens the shared sheet. Resumes the current session instead of starting a second one. */
   open: (entry: VoiceEntryPoint, contextDate: string) => void;
+  /**
+   * For a module with words of its own. The same phone, permission and explanation. VoiceOver says
+   * `opening` before the microphone opens.
+   */
+  createListener: (opening: string) => Listener;
+  /** One module at a time. Nothing takes it away again. */
+  setOffer: (offerFor: VoiceOfferFor | undefined) => void;
 };
 
 const Context = createContext<VoiceEntryValue | undefined>(undefined);
@@ -64,7 +79,7 @@ function haptic(kind: 'start' | 'stop' | 'success') {
 }
 
 /** With VoiceOver on, listening starts only after the opening announcement has been spoken. */
-async function waitForOpeningAnnouncement(): Promise<void> {
+async function waitForOpeningAnnouncement(words = openingAnnouncement): Promise<void> {
   const enabled = await AccessibilityInfo.isScreenReaderEnabled().catch(() => false);
   if (!enabled) return;
   await new Promise<void>((resolve) => {
@@ -78,7 +93,7 @@ async function waitForOpeningAnnouncement(): Promise<void> {
     };
     const timer = setTimeout(done, 2500);
     const subscription = AccessibilityInfo.addEventListener('announcementFinished', done);
-    AccessibilityInfo.announceForAccessibility(openingAnnouncement);
+    AccessibilityInfo.announceForAccessibility(words);
   });
 }
 
@@ -176,7 +191,7 @@ function VoiceEntryRuntime({
         refreshAvailability: () => refreshRef.current(),
         haptic: (kind) => haptic(kind),
         announce,
-        beforeListening: waitForOpeningAnnouncement,
+        beforeListening: () => waitForOpeningAnnouncement(),
       }),
     [account, client, explainerStorage, native],
   );
@@ -221,7 +236,34 @@ function VoiceEntryRuntime({
     [controller],
   );
 
-  const value = useMemo<VoiceEntryValue>(() => ({ open }), [open]);
+  const offerFor = useRef<VoiceOfferFor>(undefined);
+  const value = useMemo<VoiceEntryValue>(
+    () => ({
+      open,
+      createListener: (opening) =>
+        createListener({
+          native,
+          consentSeen: () => explainerSeen.current,
+          markConsentSeen: () => {
+            explainerSeen.current = true;
+            void explainerStorage.write().catch(() => undefined);
+          },
+          refreshAvailability: () => refreshRef.current(),
+          haptic,
+          announce,
+          beforeListening: () => waitForOpeningAnnouncement(opening),
+        }),
+      setOffer: (next) => {
+        offerFor.current = next;
+      },
+    }),
+    [explainerStorage, native, open],
+  );
+  const isHeard =
+    state.phase === 'review' ||
+    state.phase === 'clarifying' ||
+    (state.phase === 'failed' && state.failure?.kind === 'rejection');
+  const offer = isHeard && state.heard ? offerFor.current?.(state.heard) : undefined;
 
   const typeInstead = () => {
     const { entry, contextDate } = controller.getState();
@@ -252,6 +294,15 @@ function VoiceEntryRuntime({
         visible={visible}
         state={state}
         controller={controller}
+        offer={
+          offer && {
+            ...offer,
+            accept: () => {
+              controller.cancel();
+              offer.accept();
+            },
+          }
+        }
         actions={{
           openSettings: () => void Linking.openSettings().catch(() => undefined),
           typeInstead,

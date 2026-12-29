@@ -53,6 +53,40 @@ it('sends and reads one finished workout under the ID the phone chose', async ()
   });
 });
 
+it('prepares one day, and never takes a broken answer as saved', async () => {
+  const setup = {
+    plan_session_id: uuid(12),
+    start_time: '18:00',
+    exercises: [
+      {
+        exercise_key: 'biceps_curl',
+        exercise_name: 'Biceps curl',
+        measure: 'load_reps' as const,
+        area: 'arms' as const,
+        change: 'added' as const,
+        set_count: 3,
+        target_amount: 8,
+        load_grams: null,
+        set_amounts: [12, 10, 8],
+      },
+    ],
+  };
+  const day = { ...setup, local_date: '2027-01-18', set_at: '2027-01-18T13:00:00Z' };
+  const { fetchImpl, service } = answering(overviewFixture({ day_setups: [day] }));
+  const answer = await service.saveDaySetup('token', zone, '2027-01-18', setup);
+  expect(answer.day_setups).toEqual([day]);
+  const [url, init] = (fetchImpl.mock.calls as unknown as [string, RequestInit][])[0]!;
+  expect(url).toBe('https://api.test/api/v1/workout/days/2027-01-18/setup');
+  expect([init.method, JSON.parse(String(init.body))]).toEqual([
+    'PUT',
+    { timezone: zone, ...setup },
+  ]);
+  const broken = answering({ ...overviewFixture(), day_setups: [{ ...day, start_time: '6 PM' }] });
+  await expect(
+    broken.service.saveDaySetup('token', zone, '2027-01-18', setup),
+  ).rejects.toMatchObject({ category: 'invalidResponse' });
+});
+
 it('days, rest days, own numbers and history use the agreed addresses', async () => {
   const { fetchImpl, service } = answering(overviewFixture());
   const call = () => {

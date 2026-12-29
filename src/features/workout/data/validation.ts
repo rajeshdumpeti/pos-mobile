@@ -101,6 +101,32 @@ const overview = z.object({
   next_targets: z.array(
     z.object({ exercise_key: key, target_amount: count, load_grams: load, set_at: instant }),
   ),
+  day_setups: z
+    .array(
+      z.object({
+        local_date: date,
+        plan_session_id: id.nullable(),
+        start_time: z
+          .string()
+          .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+          .nullable(),
+        exercises: z.array(
+          z.object({
+            exercise_key: key,
+            exercise_name: name,
+            measure,
+            area,
+            change: z.enum(['added', 'changed', 'left_out']),
+            set_count: count,
+            target_amount: count,
+            load_grams: load,
+            set_amounts: z.array(count).min(1).nullable(),
+          }),
+        ),
+        set_at: instant,
+      }),
+    )
+    .optional(),
 });
 
 export function requireWorkout(value: unknown): Workout {

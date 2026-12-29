@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Button, DayText, MicCore } from '@/design-system/daylight';
@@ -13,12 +13,18 @@ const STROKE = 6;
 export function ListeningView({
   started,
   words,
+  hint = voiceCopy.listening.hint,
+  children,
   onStop,
   onCancel,
 }: {
   /** Epoch ms when listening began; null while the microphone is still starting. */
   started: number | null;
   words: string;
+  /** What to say, until the first word arrives. */
+  hint?: string;
+  /** What was understood until now. */
+  children?: ReactNode;
   onStop: () => void;
   onCancel: () => void;
 }) {
@@ -77,11 +83,12 @@ export function ListeningView({
           variant="bodyLarge"
           color={words ? 'textPrimary' : 'textSecondary'}
           style={{ textAlign: 'center' }}
-          accessibilityLabel={words ? `Heard so far: ${words}` : voiceCopy.listening.hint}
+          accessibilityLabel={words ? `Heard so far: ${words}` : hint}
         >
-          {words || voiceCopy.listening.hint}
+          {words || hint}
         </DayText>
       </View>
+      {children}
       <View style={{ alignSelf: 'stretch', gap: 10 }}>
         <Button label={voiceCopy.listening.stop} onPress={onStop} />
         <Button label={voiceCopy.listening.cancel} variant="text" onPress={onCancel} />

@@ -9991,6 +9991,179 @@
         }
       }
     },
+    "/api/v1/workout/days/{local_date}/setup": {
+      "put": {
+        "tags": ["Workout"],
+        "summary": "Prepare one day: when, which session and other exercises",
+        "description": "Replaces what was prepared for this day, up to one week ahead. The plan does not change. Without a session, a time and exercises, the setup is removed.",
+        "operationId": "save_workout_day_setup",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "local_date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Local Date"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDaySetupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutOverviewResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required or invalid.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated account is not eligible for this operation.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested route, resource, or item was not found.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with existing state.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request could not be validated.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected server error occurred.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required dependency is unavailable.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workout/next-targets/{exercise_key}": {
       "put": {
         "tags": ["Workout"],
@@ -18566,6 +18739,14 @@
             "type": "array",
             "title": "Next Targets",
             "description": "Chosen by the person. A workout finished after set_at uses it up."
+          },
+          "day_setups": {
+            "items": {
+              "$ref": "#/components/schemas/DaySetupResponse"
+            },
+            "type": "array",
+            "title": "Day Setups",
+            "description": "What was prepared for single days. It never changes the plan."
           }
         },
         "additionalProperties": false,
@@ -18578,9 +18759,197 @@
           "has_more_workouts",
           "day_choices",
           "rest_notes",
-          "next_targets"
+          "next_targets",
+          "day_setups"
         ],
         "title": "WorkoutOverviewResponse"
+      },
+      "DaySetupResponse": {
+        "properties": {
+          "local_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Local Date"
+          },
+          "plan_session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Session Id"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/SetupExerciseSchema"
+            },
+            "type": "array",
+            "title": "Exercises"
+          },
+          "set_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Set At",
+            "description": "A day choice made after this moment counts more than the setup"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["local_date", "plan_session_id", "start_time", "exercises", "set_at"],
+        "title": "DaySetupResponse"
+      },
+      "SaveDaySetupRequest": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Timezone"
+          },
+          "plan_session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Session Id",
+            "description": "Another session of the plan than the one that is next"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time",
+            "description": "On the phone's own clock"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/SetupExerciseSchema"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Exercises"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["timezone"],
+        "title": "SaveDaySetupRequest"
+      },
+      "SetupChange": {
+        "type": "string",
+        "enum": ["added", "changed", "left_out"],
+        "title": "SetupChange",
+        "description": "``added``: not in the session. ``changed``: other numbers for one that is.\n``left_out``: not on this day."
+      },
+      "SetupExerciseSchema": {
+        "properties": {
+          "exercise_key": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "title": "Exercise Key"
+          },
+          "exercise_name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Exercise Name"
+          },
+          "measure": {
+            "$ref": "#/components/schemas/Measure",
+            "description": "What one set is counted in. Only load_reps has a load."
+          },
+          "area": {
+            "$ref": "#/components/schemas/Area"
+          },
+          "change": {
+            "$ref": "#/components/schemas/SetupChange",
+            "description": "added to the session, changed numbers, or left out on this day"
+          },
+          "set_count": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Set Count"
+          },
+          "target_amount": {
+            "type": "integer",
+            "maximum": 3600.0,
+            "minimum": 1.0,
+            "title": "Target Amount"
+          },
+          "load_grams": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 500000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Grams",
+            "description": "Empty when nobody said a weight"
+          },
+          "set_amounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer",
+                  "maximum": 3600.0,
+                  "minimum": 1.0
+                },
+                "type": "array",
+                "maxItems": 10,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Amounts",
+            "description": "One for each set, only when the sets differ"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise_key",
+          "exercise_name",
+          "measure",
+          "area",
+          "change",
+          "set_count",
+          "target_amount"
+        ],
+        "title": "SetupExerciseSchema"
       },
       "WorkoutPlanResponse": {
         "properties": {

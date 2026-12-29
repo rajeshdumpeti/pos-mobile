@@ -23,8 +23,36 @@ timer, swap, skip, pause, finish, the next step with its reason, and without a s
 and "not today", own numbers for next time, one exercise over time, history, corrections, deleting,
 how a rest day felt. The coach on Today, one reminder on training days, and the weekly report.
 
-Not built: saying a set out loud (its own step), and buttons on the reminder itself, such as "In 1
+Tell your coach (its own branch, `feat/workout-voice`): see below.
+
+Not built: marking a set as done by voice, and buttons on the reminder itself, such as "In 1
 hour" (the reminder engine has none).
+
+## Tell your coach
+
+One button on the Workout page and at the gym. It hears three things: when, which workout, and which
+exercises with weight, reps and sets. Approved by the founder on 2026-12-29.
+
+- Speaking **adds**. It never marks a set as done.
+- Nothing is saved before Add. Rows appear while someone speaks. Undo takes all of it back.
+- What is not sure is a question: "this evening", "dumbbell", or a name POS does not know. A weight
+  is never guessed: it is the last one, or empty until the gym.
+- It counts for today only and never changes the plan. The server keeps it as a day setup
+  (`PUT /workout/days/{date}/setup`), and `daySetup.ts` lays it over the plan. A server without day
+  setups hides the button before a workout.
+- A time that was said gives one reminder on that day, also when the daily reminder is off. The sheet
+  says whether it will really come.
+- At the gym the exercises go into the workout on the phone, so no signal is needed.
+- Where the phone can't listen, the same sentence can be typed.
+- The task mic on Today and Plan stays. When it hears an exercise, it offers "Add to my workout".
+- The person's changes by hand are the same thing: the time, the workout and each exercise on the
+  Workout page.
+
+Not yet: another day than today, "only 20 minutes", and keeping an added exercise in the plan.
+
+Files: `logic/say.ts` (what a sentence means), `logic/talk.ts` (questions, numbers, what is added),
+`logic/daySetup.ts`, `tell/` (the sheet and its provider), and in Voice `listening/listener.ts` (the
+microphone for a module with words of its own) and `setOffer`.
 
 ## Structure: `src/features/workout/`
 
@@ -98,9 +126,12 @@ is lost. **When deleting an account is built, it must delete this key too.**
 
 The phone also keeps a copy of the last overview (founder's decision, 2026-12-28), under
 `@pos/workout/plan/v1/<account>`: the plan and the numbers of the last 40 workouts, without notes or
-how a rest day felt. It is replaced by every answer of the server and deleted on sign-out, for
+how a rest day felt. Since day setups, also what was prepared for today. It is replaced by every answer of the server and deleted on sign-out, for
 another account and when Workout is switched off. Deleting an account signs out, so it goes then
 too.
+
+What is said to the coach lives in the open sheet only. The words are never stored, logged or sent.
+Only the exercises, the workout and the time the person adds go to the server.
 
 The reminder choice (on, time, show the name) is kept per account under
 `@pos/workout/reminder/v1/<account>` and has no other content.

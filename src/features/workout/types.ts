@@ -1,10 +1,30 @@
 import type { components } from '@/api/generated/schema';
 
 type Schemas = components['schemas'];
-export type WorkoutOverview = Schemas['WorkoutOverviewResponse'];
+/** A server from before day setups does not send them. Then a day can't be prepared. */
+export type WorkoutOverview = Omit<Schemas['WorkoutOverviewResponse'], 'day_setups'> & {
+  day_setups?: DaySetup[];
+};
 export type WorkoutPlan = Schemas['WorkoutPlanResponse'];
 export type PlanSession = Schemas['PlanSessionResponse'];
 export type PlanExercise = PlanSession['exercises'][number];
+export type DaySetup = Schemas['DaySetupResponse'];
+export type SetupExercise = Schemas['SetupExerciseSchema'];
+/** What was prepared for a day, without the day itself. */
+export type SetupValues = Pick<DaySetup, 'plan_session_id' | 'start_time' | 'exercises'>;
+/** An exercise on one day. `today` holds numbers that count for this day only. */
+export type DayExercise = PlanExercise & {
+  today?: {
+    /** Not in the plan's session. */
+    added: boolean;
+    amount: number;
+    /** Nothing when nobody said a weight. */
+    loadGrams: number | null;
+    /** One for each set, only when they differ. */
+    amounts: readonly number[] | null;
+  };
+};
+export type DaySession = Omit<PlanSession, 'exercises'> & { exercises: DayExercise[] };
 export type Workout = Schemas['WorkoutResponse'];
 export type WorkoutEntry = Workout['entries'][number];
 export type WorkoutSet = WorkoutEntry['sets'][number];

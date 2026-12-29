@@ -820,6 +820,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/workout/days/{local_date}/setup': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Prepare one day: when, which session and other exercises
+     * @description Replaces what was prepared for this day, up to one week ahead. The plan does not change. Without a session, a time and exercises, the setup is removed.
+     */
+    put: operations['save_workout_day_setup'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/workout/next-targets/{exercise_key}': {
     parameters: {
       query?: never;
@@ -3478,6 +3498,81 @@ export interface components {
        * @description Chosen by the person. A workout finished after set_at uses it up.
        */
       next_targets: components['schemas']['NextTargetResponse'][];
+      /**
+       * Day Setups
+       * @description What was prepared for single days. It never changes the plan.
+       */
+      day_setups: components['schemas']['DaySetupResponse'][];
+    };
+    /** DaySetupResponse */
+    DaySetupResponse: {
+      /**
+       * Local Date
+       * Format: date
+       */
+      local_date: string;
+      /** Plan Session Id */
+      plan_session_id: string | null;
+      /** Start Time */
+      start_time: string | null;
+      /** Exercises */
+      exercises: components['schemas']['SetupExerciseSchema'][];
+      /**
+       * Set At
+       * Format: date-time
+       * @description A day choice made after this moment counts more than the setup
+       */
+      set_at: string;
+    };
+    /** SaveDaySetupRequest */
+    SaveDaySetupRequest: {
+      /** Timezone */
+      timezone: string;
+      /**
+       * Plan Session Id
+       * @description Another session of the plan than the one that is next
+       */
+      plan_session_id?: string | null;
+      /**
+       * Start Time
+       * @description On the phone's own clock
+       */
+      start_time?: string | null;
+      /** Exercises */
+      exercises?: components['schemas']['SetupExerciseSchema'][];
+    };
+    /**
+     * SetupChange
+     * @description ``added``: not in the session. ``changed``: other numbers for one that is.
+     *     ``left_out``: not on this day.
+     * @enum {string}
+     */
+    SetupChange: 'added' | 'changed' | 'left_out';
+    /** SetupExerciseSchema */
+    SetupExerciseSchema: {
+      /** Exercise Key */
+      exercise_key: string;
+      /** Exercise Name */
+      exercise_name: string;
+      /** @description What one set is counted in. Only load_reps has a load. */
+      measure: components['schemas']['Measure'];
+      area: components['schemas']['Area'];
+      /** @description added to the session, changed numbers, or left out on this day */
+      change: components['schemas']['SetupChange'];
+      /** Set Count */
+      set_count: number;
+      /** Target Amount */
+      target_amount: number;
+      /**
+       * Load Grams
+       * @description Empty when nobody said a weight
+       */
+      load_grams?: number | null;
+      /**
+       * Set Amounts
+       * @description One for each set, only when the sets differ
+       */
+      set_amounts?: number[] | null;
     };
     /** WorkoutPlanResponse */
     WorkoutPlanResponse: {
@@ -9336,6 +9431,109 @@ export interface operations {
       };
       /** @description The requested route, resource, or item was not found. */
       404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  save_workout_day_setup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        local_date: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SaveDaySetupRequest'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkoutOverviewResponse'];
+        };
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request conflicts with existing state. */
+      409: {
         headers: {
           /** @description Request identifier for support and diagnostics. */
           'X-Request-ID'?: string;

@@ -14,12 +14,14 @@ import {
   SkeletonGroup,
   StateCard,
   Toast,
+  useFloatingChrome,
 } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
 import { LifeTabBar } from '@/features/app-shell/LifeTabBar';
 import { routes, useSafeNavigation } from '@/navigation';
 import { usePlanDraft } from '../PlanDraftProvider';
 import { useTraining } from '../TrainingContext';
+import { useTellCoach } from '../tell/TellCoachContext';
 import { Appear } from '../components/Appear';
 import { DayPlan } from '../components/DayPlan';
 import { SomethingElse } from '../components/SomethingElse';
@@ -28,7 +30,7 @@ import type { DayUndo } from '../data/useDayChoices';
 import { TrainingToast } from '../components/TrainingToast';
 import { Waiting } from '../components/Waiting';
 import { WeekCard } from '../components/WeekCard';
-import { FailureBanner, PageHeader, Row, RowCard, Tile } from '../components/parts';
+import { Action, FailureBanner, PageHeader, Row, RowCard, Tile } from '../components/parts';
 import { Touch } from '../components/Touch';
 import { WeekStrip, type StripDay } from '../components/WeekStrip';
 import { useStart } from '../data/useStart';
@@ -47,7 +49,9 @@ export function WorkoutHomeScreen() {
   const router = useRouter();
   const { begin } = usePlanDraft();
   const { overview, schedule, today, loading, failure, offline, off, refresh } = useWorkout();
-  const { unsent, forgetUndo } = useTraining();
+  const { unsent, training, forgetUndo } = useTraining();
+  const coach = useTellCoach();
+  const chrome = useFloatingChrome();
   const { run, failure: undoFailure } = usePlanActions();
   const [dayUndo, setDayUndo] = useState<DayUndo & { id: number }>();
   const changed = (undo: DayUndo) => {
@@ -56,10 +60,13 @@ export function WorkoutHomeScreen() {
   };
   if (off) return <Redirect href={routes.app.life} />;
   const plan = overview?.plan;
+  const canTell = coach.can && !training && Boolean(plan);
+  const toastBottom = canTell ? chrome.actionsBottom + 66 : 92;
   const noSignal = offline || failure?.kind === 'offline';
   return (
     <DayScreen
       testID="workout-home"
+      floatingActions={canTell}
       refreshControl={
         <RefreshControl refreshing={false} onRefresh={refresh} tintColor={daylight.colors.accent} />
       }
@@ -77,11 +84,25 @@ export function WorkoutHomeScreen() {
               }}
               onDismiss={() => setDayUndo(undefined)}
               duration={6000}
-              bottom={92}
+              bottom={toastBottom}
             />
           ) : (
-            <TrainingToast bottom={92} />
+            <TrainingToast bottom={toastBottom} />
           )}
+          {canTell ? (
+            <View
+              style={{
+                position: 'absolute',
+                left: daylight.spacing.screen,
+                right: daylight.spacing.screen,
+                bottom: chrome.actionsBottom,
+                borderRadius: 27,
+                ...daylight.elevation.float,
+              }}
+            >
+              <Action kind="primary" icon="mic" label="Tell your coach" onPress={coach.open} />
+            </View>
+          ) : null}
           <LifeTabBar />
         </>
       }

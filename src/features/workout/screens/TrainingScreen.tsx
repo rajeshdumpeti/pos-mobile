@@ -17,6 +17,7 @@ import { useAuthenticationConnectivity } from '@/features/auth/integration/useCo
 import { useRinging } from '@/features/notification-permission/useRinging';
 import { routes, useSafeNavigation } from '@/navigation';
 import { useTraining } from '../TrainingContext';
+import { useTellCoach } from '../tell/TellCoachContext';
 import { Appear } from '../components/Appear';
 import { RestBar } from '../components/RestBar';
 import { SetTable, WIDEST_TABLE_TEXT } from '../components/SetTable';
@@ -65,6 +66,7 @@ function Gym({ training }: { training: Training }) {
   const navigation = useSafeNavigation();
   const { change, changeWithUndo, discard, finish, setRestSeconds, phoneFull } = useTraining();
   const { context, mine } = useCoachFacts();
+  const coach = useTellCoach();
   const offline = useAuthenticationConnectivity() === 'offline';
   const ringing = useRinging('Ring when the rest is over');
   // Large text leaves no room for last time in the table, so it stands here.
@@ -186,6 +188,9 @@ function Gym({ training }: { training: Training }) {
         : done > 0
           ? { label: 'Finish workout', onPress: end }
           : { label: 'Finish', onPress: () => show({ kind: 'finish' }) };
+  const tell = coach.can ? (
+    <Action icon="mic" label="Tell your coach" onPress={coach.open} />
+  ) : null;
   const key = exercise?.key;
   const spokenFor = useRef(key);
   useEffect(() => {
@@ -295,6 +300,7 @@ function Gym({ training }: { training: Training }) {
                   </View>
                 </View>
                 <Action label="Swap this exercise" onPress={() => show({ kind: 'swap' })} />
+                {tell}
               </Appear>
             </>
           ) : (
@@ -315,6 +321,7 @@ function Gym({ training }: { training: Training }) {
                   })
                 }
               />
+              {tell}
             </Appear>
           )}
         </DayScreen>

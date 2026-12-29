@@ -37,6 +37,8 @@ export type DayOption = {
 export function dayOptions(schedule: Schedule, date: string): DayOption[] {
   const { today, turn } = schedule;
   if (!turn) return [];
+  // Another workout was chosen for today. Skipping would leave out the wrong one.
+  const other = (schedule.sessionOn(date)?.id ?? turn.id) !== turn.id;
   const missed = date < today;
   const tomorrow = addDays(today, 1);
   const away: DayChange = { local_date: date, choice: 'moved' };
@@ -64,13 +66,14 @@ export function dayOptions(schedule: Schedule, date: string): DayOption[] {
       changes: [away],
       said: `Moved to ${dayName(next, today)}`,
     });
-  options.push({
-    key: 'skip',
-    title: 'Skip it this time',
-    line: 'Your plan goes on with the next one',
-    changes: [{ local_date: date, choice: 'skipped', plan_session_id: turn.id }],
-    said: `${turn.name} skipped`,
-  });
+  if (!other)
+    options.push({
+      key: 'skip',
+      title: 'Skip it this time',
+      line: 'Your plan goes on with the next one',
+      changes: [{ local_date: date, choice: 'skipped', plan_session_id: turn.id }],
+      said: `${turn.name} skipped`,
+    });
   return options;
 }
 
