@@ -9,6 +9,7 @@ export type FoodNutrients = Schemas['FoodNutrients'];
 export type FoodSettings = Schemas['FoodSettingsSchema'];
 export type OwnFood = Schemas['OwnFoodSchema'];
 export type SavedMeal = Schemas['SavedMealSchema'];
+export type FoodProduct = Schemas['FoodProductSchema'];
 export type Meal = FoodEntry['meal'];
 export type NumbersFrom = FoodPortion['numbers_from'];
 export type Avoided = FoodSettings['avoided'][number];
@@ -27,8 +28,6 @@ export type Food = {
   unitMilligrams: number | null;
   nutrients: FoodNutrients;
   from: NumbersFrom;
-  /** Packaged foods are listed on their own in the search. */
-  packaged?: boolean;
   mine?: boolean;
   /** How people say or write it, in small letters. */
   words: readonly string[];

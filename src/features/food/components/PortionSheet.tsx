@@ -31,6 +31,7 @@ export function PortionSheet({
   hideCalories,
   favorite,
   onFavorite,
+  onCorrect,
   onSave,
   onDelete,
   deleteLabel = 'Delete',
@@ -42,6 +43,8 @@ export function PortionSheet({
   hideCalories: boolean;
   favorite?: boolean;
   onFavorite?: () => void;
+  /** The pack at home says something else. */
+  onCorrect?: () => void;
   onSave: (portion: FoodPortion, eaten?: Eaten) => void;
   onDelete?: () => void;
   deleteLabel?: string;
@@ -54,7 +57,8 @@ export function PortionSheet({
     <Open
       key={`${kept.name}-${Boolean(portion)}`}
       visible={Boolean(portion)}
-      {...{ eaten, hideCalories, favorite, onFavorite, onSave, onDelete, deleteLabel, onClose }}
+      {...{ eaten, hideCalories, favorite, onFavorite, onCorrect }}
+      {...{ onSave, onDelete, deleteLabel, onClose }}
       portion={kept}
     />
   ) : null;
@@ -67,6 +71,7 @@ function Open({
   hideCalories,
   favorite = false,
   onFavorite,
+  onCorrect,
   onSave,
   onDelete,
   deleteLabel,
@@ -200,6 +205,9 @@ function Open({
       <DayText variant="support" color="textSecondary">
         {`Estimate. ${fromWords[portion.numbers_from]}`}
       </DayText>
+      {onCorrect ? (
+        <Action icon="edit" kind="dashed" label="My pack says something else" onPress={onCorrect} />
+      ) : null}
     </BottomSheet>
   );
 }

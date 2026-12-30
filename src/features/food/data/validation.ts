@@ -4,6 +4,7 @@ import type {
   FoodEntry,
   FoodOverview,
   FoodPortion,
+  FoodProduct,
   FoodSettings,
   OwnFood,
   SavedMeal,
@@ -71,6 +72,22 @@ const overview: z.ZodType<FoodOverview> = z.object({
 });
 const entries = z.object({ contract_version: z.literal('1.0'), entries: z.array(entrySchema) });
 
+const products: z.ZodType<{ products: FoodProduct[] }> = z.object({
+  contract_version: z.literal('1.0'),
+  products: z.array(
+    z.object({
+      food_reference: reference,
+      name,
+      picture: z.string().max(16),
+      unit_name: z.string().min(1).max(24),
+      unit_name_many: z.string().min(1).max(24),
+      unit_milligrams: whole.min(1).nullable(),
+      nutrients,
+      label_year: whole.min(2000).max(2100),
+    }),
+  ),
+});
+
 /** Anything unexpected is an error, never a wrong number on the screen. */
 function require<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
@@ -79,6 +96,7 @@ function require<T>(schema: z.ZodType<T>, value: unknown): T {
 }
 export const requireOverview = (value: unknown) => require(overview, value);
 export const requireEntries = (value: unknown) => require(entries, value).entries;
+export const requireProducts = (value: unknown) => require(products, value).products;
 export const requireSettings = (value: unknown) => require(settings, value);
 export const requireOwnFood = (value: unknown) => require(ownFood, value);
 export const requireSavedMeal = (value: unknown) => require(savedMeal, value);

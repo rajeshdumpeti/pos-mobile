@@ -14499,6 +14499,149 @@
           }
         }
       }
+    },
+    "/api/v1/food/products/search": {
+      "post": {
+        "tags": ["Food"],
+        "summary": "Search packaged foods by name and brand",
+        "description": "At most 25, for words of 3 letters or more. A POST, so the words never land in an address or an access log. Nothing is stored.",
+        "operationId": "search_food_products",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoodProductSearch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodProductsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required or invalid.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated account is not eligible for this operation.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested route, resource, or item was not found.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request could not be validated.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected server error occurred.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required dependency is unavailable.",
+            "headers": {
+              "X-Request-ID": {
+                "description": "Request identifier for support and diagnostics.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -22361,6 +22504,109 @@
         "type": "object",
         "required": ["name", "items", "id"],
         "title": "SavedMealSchema"
+      },
+      "FoodProductSchema": {
+        "properties": {
+          "food_reference": {
+            "type": "string",
+            "pattern": "^(usda|pos|own):[a-z0-9_-]{1,64}$",
+            "title": "Food Reference"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "picture": {
+            "type": "string",
+            "pattern": "^[a-z]{2,16}$",
+            "title": "Picture"
+          },
+          "unit_name": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Unit Name"
+          },
+          "unit_name_many": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Unit Name Many"
+          },
+          "unit_milligrams": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Milligrams"
+          },
+          "nutrients": {
+            "$ref": "#/components/schemas/FoodNutrients"
+          },
+          "label_year": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 2000.0,
+            "title": "Label Year"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "food_reference",
+          "name",
+          "picture",
+          "unit_name",
+          "unit_name_many",
+          "unit_milligrams",
+          "nutrients",
+          "label_year"
+        ],
+        "title": "FoodProductSchema",
+        "description": "One packaged food. The numbers are for one unit and come from an older or newer label."
+      },
+      "FoodProductSearch": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["text"],
+        "title": "FoodProductSearch"
+      },
+      "FoodProductsResponse": {
+        "properties": {
+          "contract_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Contract Version",
+            "default": "1.0"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/FoodProductSchema"
+            },
+            "type": "array",
+            "title": "Products"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["products"],
+        "title": "FoodProductsResponse"
       }
     },
     "securitySchemes": {

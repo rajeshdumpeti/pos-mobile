@@ -1216,6 +1216,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/food/products/search': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Search packaged foods by name and brand
+     * @description At most 25, for words of 3 letters or more. A POST, so the words never land in an address or an access log. Nothing is stored.
+     */
+    post: operations['search_food_products'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4326,6 +4346,43 @@ export interface components {
        * Format: uuid
        */
       id: string;
+    };
+    /**
+     * FoodProductSchema
+     * @description One packaged food. The numbers are for one unit and come from an older or newer label.
+     */
+    FoodProductSchema: {
+      /** Food Reference */
+      food_reference: string;
+      /** Name */
+      name: string;
+      /** Picture */
+      picture: string;
+      /** Unit Name */
+      unit_name: string;
+      /** Unit Name Many */
+      unit_name_many: string;
+      /** Unit Milligrams */
+      unit_milligrams: number | null;
+      nutrients: components['schemas']['FoodNutrients'];
+      /** Label Year */
+      label_year: number;
+    };
+    /** FoodProductSearch */
+    FoodProductSearch: {
+      /** Text */
+      text: string;
+    };
+    /** FoodProductsResponse */
+    FoodProductsResponse: {
+      /**
+       * Contract Version
+       * @default 1.0
+       * @constant
+       */
+      contract_version: '1.0';
+      /** Products */
+      products: components['schemas']['FoodProductSchema'][];
     };
   };
   responses: never;
@@ -12535,6 +12592,96 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Authentication is required or invalid. */
+      401: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The authenticated account is not eligible for this operation. */
+      403: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The requested route, resource, or item was not found. */
+      404: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description The request could not be validated. */
+      422: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description An unexpected server error occurred. */
+      500: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description A required dependency is unavailable. */
+      503: {
+        headers: {
+          /** @description Request identifier for support and diagnostics. */
+          'X-Request-ID'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  search_food_products: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FoodProductSearch'];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FoodProductsResponse'];
+        };
       };
       /** @description Authentication is required or invalid. */
       401: {

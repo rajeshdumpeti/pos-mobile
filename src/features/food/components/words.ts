@@ -22,6 +22,10 @@ export const about: readonly (readonly [title: string, text: string])[] = [
     'U.S. Department of Agriculture, FoodData Central, Survey Foods 2021 to 2023. For some homemade and Indian dishes we added up the ingredients ourselves. Those are marked as our own estimate.',
   ],
   [
+    'Packaged foods.',
+    'The numbers come from the makers’ labels in U.S. Department of Agriculture, FoodData Central, Branded Foods. Labels change and some are a few years old, so check your pack. Yours says something else? Open the food and correct it.',
+  ],
+  [
     'Not medical advice.',
     'POS does not treat, diagnose or make diet plans. Ask your doctor if you are pregnant, have diabetes, kidney disease or an eating disorder.',
   ],

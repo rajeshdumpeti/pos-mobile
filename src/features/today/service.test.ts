@@ -36,7 +36,7 @@ test('all five operations use reviewed authenticated transport and exact version
     'Idempotency-Key': 'plan-test',
   });
   expect(JSON.parse(fetcher.mock.calls[4]?.[1].body)).toEqual({ expected_version: 2 });
-  expect(contractMetadata.backendCommit).toBe('328886479d8c369a1487ffad067cea9270080009');
+  expect(contractMetadata.backendCommit).toBe('509fa1571d96c5a73b0c4059210479f769c588bd');
   expect(contractMetadata.todayContractVersion).toBe('1.0');
 });
 test('successful but invalid body never reaches presentation state', async () => {

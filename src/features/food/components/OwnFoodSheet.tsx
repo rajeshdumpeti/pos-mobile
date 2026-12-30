@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { BottomSheet, Banner, DayText, TextField } from '@/design-system/daylight';
 import { Action } from '@/features/workout/components/parts';
 import { randomId } from '@/lib/ids/randomId';
-import { allNutrients, nutrientWords } from '../logic/numbers';
-import type { FoodNutrients, Nutrient, OwnFood } from '../types';
+import { allNutrients, nutrientWords, valueOf } from '../logic/numbers';
+import type { Food, FoodNutrients, Nutrient, OwnFood } from '../types';
 import { SheetTop } from './SheetTop';
 
 const most: Record<Nutrient, number> = {
@@ -16,6 +16,18 @@ const most: Record<Nutrient, number> = {
 type Texts = Record<Nutrient, string>;
 const empty: Texts = { calories: '', protein: '', carbs: '', fat: '', fiber: '' };
 
+const plain = (value: number | null) => (value === null ? '' : String(Math.round(value * 10) / 10));
+const textsOf = ({ nutrients }: Food): Texts => {
+  const one = (nutrient: Nutrient) => plain(valueOf({ nutrients, quantity_milli: 1000 }, nutrient));
+  return {
+    calories: one('calories'),
+    protein: one('protein'),
+    carbs: one('carbs'),
+    fat: one('fat'),
+    fiber: one('fiber'),
+  };
+};
+
 /** Nothing typed is "not known" and never zero. `undefined` means that it can't be read. */
 function thousandths(text: string, limit: number): number | null | undefined {
   const clean = text.trim().replace(',', '.');
@@ -27,11 +39,14 @@ function thousandths(text: string, limit: number): number | null | undefined {
 /** Copy it from the label once, and POS remembers it. */
 export function OwnFoodSheet({
   name: start,
+  like,
   hideCalories,
   onSave,
   onClose,
 }: {
   name: string;
+  /** A packaged food to correct. Only what is different has to be typed. */
+  like?: Food;
   hideCalories: boolean;
   /** Answers with what went wrong, or nothing. */
   onSave: (food: OwnFood) => Promise<string | undefined>;
@@ -40,9 +55,11 @@ export function OwnFoodSheet({
   // The same ID on every try, so it is never saved twice.
   const [id] = useState(randomId);
   const [name, setName] = useState(start.charAt(0).toUpperCase() + start.slice(1));
-  const [unit, setUnit] = useState('serving');
-  const [weight, setWeight] = useState('');
-  const [texts, setTexts] = useState(empty);
+  const [unit, setUnit] = useState(like?.one ?? 'serving');
+  const [weight, setWeight] = useState(() =>
+    plain(like?.unitMilligrams ? like.unitMilligrams / 1000 : null),
+  );
+  const [texts, setTexts] = useState(() => (like ? textsOf(like) : empty));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
   const shown = allNutrients.filter((nutrient) => nutrient !== 'calories' || !hideCalories);
@@ -100,7 +117,7 @@ export function OwnFoodSheet({
         formField
         autoCapitalize="none"
         value={unit}
-        maxLength={16}
+        maxLength={24}
         onChangeText={setUnit}
       />
       <TextField
@@ -133,8 +150,7 @@ export function OwnFoodSheet({
         />
       ))}
       <DayText variant="support" color="textSecondary">
-        Copy it from the label once, and POS remembers it. Leave empty what you don’t know. Then the
-        total says “≥”, never a wrong zero.
+        {`${like ? 'Change what is different on your pack' : 'Copy it from the label once'}, and POS remembers it as your own food. Leave empty what you don’t know. Then the total says “≥”, never a wrong zero.`}
       </DayText>
     </BottomSheet>
   );

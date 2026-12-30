@@ -15,6 +15,7 @@ import { LifeFoodTile } from '../components/LifeFoodTile';
 import {
   entryFixture,
   overviewFixture,
+  productFixture,
   settingsFixture,
   TODAY,
   uuid,
@@ -27,6 +28,7 @@ import { GoalsScreen } from './GoalsScreen';
 
 const mockService = {
   overview: jest.fn(),
+  searchProducts: jest.fn(),
   aboutYou: jest.fn(),
   saveEntries: jest.fn(),
   deleteEntry: jest.fn(),
@@ -168,6 +170,7 @@ beforeEach(async () => {
   jest.clearAllMocks();
   server = overviewFixture();
   mockService.overview.mockImplementation(async () => server);
+  mockService.searchProducts.mockResolvedValue([]);
   mockService.aboutYou.mockResolvedValue({ weight_grams: 70_000 });
   mockService.saveEntries.mockImplementation(
     async (_token: string, _zone: string, entries: FoodEntryChange[]) => {
@@ -365,6 +368,89 @@ describe('adding', () => {
     await flush(100);
     expect(mockBack).toHaveBeenCalled();
     expect(mockService.saveEntries).not.toHaveBeenCalled();
+  });
+});
+
+describe('packaged foods', () => {
+  const search = async (text: string) => {
+    await type('Search food', text);
+    await flush(100);
+  };
+  test('are asked once the typing stops, and added with the numbers of the label', async () => {
+    mockService.searchProducts.mockResolvedValue([productFixture()]);
+    await open(<AddFoodScreen />);
+    await type('Search food', 'qu');
+    await type('Search food', 'que');
+    await search('Quest');
+    expect(mockService.searchProducts.mock.calls.map((call) => call[1])).toEqual(['quest']);
+    expect(screen.getByText('Packaged foods')).toBeOnTheScreen();
+    expect(screen.getByText('Label from 2022 · 1 bar')).toBeOnTheScreen();
+    await tap('Add Protein Bar, Rocky Road (Quest)');
+    await tap(/^Add to lunch, 1:00/);
+    expect(sent()[0]!.portion).toMatchObject({
+      food_reference: 'usda:gtin-888849000012',
+      numbers_from: 'label',
+      nutrients: { fiber_milligrams: null },
+    });
+  });
+  test('two letters are not worth asking', async () => {
+    await open(<AddFoodScreen />);
+    await search('qu');
+    expect(mockService.searchProducts).not.toHaveBeenCalled();
+  });
+  test('show six first, and the rest with one tap', async () => {
+    mockService.searchProducts.mockResolvedValue(
+      Array.from({ length: 9 }, (_, i) =>
+        productFixture({ food_reference: `usda:gtin-${i + 1}`, name: `Zed bar ${i + 1}` }),
+      ),
+    );
+    await open(<AddFoodScreen />);
+    await search('zed bar');
+    expect(screen.getAllByLabelText(/^Add Zed bar/)).toHaveLength(6);
+    await tap('Show 3 more. Packaged foods');
+    expect(screen.getAllByLabelText(/^Add Zed bar/)).toHaveLength(9);
+  });
+  test('a pack that says something else becomes the own food, with the same amount', async () => {
+    mockService.searchProducts.mockResolvedValue([productFixture()]);
+    mockService.saveOwnFood.mockImplementation(async (_token: string, own: unknown) => own);
+    await open(<AddFoodScreen />);
+    await search('quest');
+    await tap(/^Protein Bar, Rocky Road/);
+    expect(screen.queryByLabelText('Add to favorites')).toBeNull();
+    await tap('My pack says something else');
+    await flush(100);
+    expect(screen.getByLabelText('Protein, g').props.value).toBe('20');
+    expect(screen.getByLabelText('Fiber, g').props.value).toBe('');
+    await type('Fiber, g', '12');
+    await tap('Save and add');
+    expect(mockService.saveOwnFood.mock.calls[0]![1]).toMatchObject({
+      name: 'Protein Bar, Rocky Road (Quest)',
+      unit_name: 'bar',
+      unit_milligrams: 60_000,
+      nutrients: { energy_calories: 210_000, fiber_milligrams: 12_000 },
+    });
+    await tap(/^Add to lunch, 1:00/);
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0]!.portion).toMatchObject({
+      numbers_from: 'own',
+      quantity_milli: 1000,
+      nutrients: { fiber_milligrams: 12_000 },
+    });
+  });
+  test('a failure or no signal never hides the other foods', async () => {
+    mockService.searchProducts.mockRejectedValueOnce(new ApiError('network', 'x'));
+    await open(<AddFoodScreen />);
+    await search('banana');
+    expect(screen.getByLabelText('Add Banana')).toBeOnTheScreen();
+    expect(screen.getByText('Packaged foods did not load.')).toBeOnTheScreen();
+    mockService.searchProducts.mockResolvedValue([productFixture({ name: 'Banana chips (Zed)' })]);
+    await tap('Try again');
+    expect(screen.getByLabelText('Add Banana chips (Zed)')).toBeOnTheScreen();
+    await net('offline');
+    await search('apple');
+    expect(screen.getByText(/Packaged foods need one/)).toBeOnTheScreen();
+    expect(screen.getByLabelText('Add Apple')).toBeOnTheScreen();
+    expect(mockService.searchProducts).toHaveBeenCalledTimes(2);
   });
 });
 

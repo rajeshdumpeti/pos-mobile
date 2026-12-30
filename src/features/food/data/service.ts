@@ -8,6 +8,7 @@ import {
   requireEntries,
   requireOverview,
   requireOwnFood,
+  requireProducts,
   requireSavedMeal,
   requireSettings,
 } from './validation';
@@ -52,6 +53,18 @@ export function createFoodService(request: Request) {
     saveEntries: async (credential: string, timezone: string, entries: FoodEntryChange[]) =>
       requireEntries(await put('/entries', credential, { timezone, entries })),
     deleteEntry: (credential: string, id: string) => remove(`/entries/${id}`, credential),
+    /** A POST, so the words are never part of an address that somebody writes down. */
+    searchProducts: async (credential: string, text: string, signal?: AbortSignal) =>
+      requireProducts(
+        await request<unknown, { text: string }>({
+          path: `${ROOT}/products/search`,
+          method: 'POST',
+          credential,
+          body: { text },
+          signal,
+          expectedStatuses: [200],
+        }),
+      ),
     saveSettings: async (credential: string, settings: FoodSettings) =>
       requireSettings(await put('/settings', credential, settings)),
     saveOwnFood: async (credential: string, { id, ...body }: OwnFood) =>

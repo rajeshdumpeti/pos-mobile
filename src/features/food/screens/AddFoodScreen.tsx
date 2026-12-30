@@ -30,11 +30,21 @@ import { SmallButton } from '../components/SmallButton';
 import { VoiceSheet } from '../components/VoiceSheet';
 import { allFoods, everyday, foodFor } from '../foods/catalog';
 import { mealAt, mealNames, meals, minuteLabel, timeFor } from '../logic/day';
-import { amountLabel, foodFromOwn, portionOf, totalLabel, totalOf } from '../logic/numbers';
+import {
+  amountLabel,
+  foodFromOwn,
+  gramsOf,
+  milliForGrams,
+  portionOf,
+  totalLabel,
+  totalOf,
+} from '../logic/numbers';
 import { offerFromPortion, offerOf, recentFoods, type Offer } from '../logic/recent';
+import { isPackaged } from '../logic/packaged';
 import { indexOf, searchFoods } from '../logic/search';
 import type { SaidMeal } from '../logic/say';
 import type { Food, FoodEntry, Meal, Picked, SavedMeal } from '../types';
+import { usePackagedFoods } from '../usePackagedFoods';
 
 const tabs = [
   { key: 'recent', label: 'Recent', accessibilityLabel: 'Recent foods' },
@@ -45,6 +55,8 @@ const tabs = [
 type Tab = (typeof tabs)[number]['key'];
 /** How far back food can be added. */
 const DAYS_BACK = 30;
+/** So the next group is never far away. */
+const AT_FIRST = 6;
 
 const pickedFrom = (offer: Offer, source: Picked['source']): Picked => ({
   id: randomId(),
@@ -53,6 +65,14 @@ const pickedFrom = (offer: Offer, source: Picked['source']): Picked => ({
 });
 const portionOfPicked = (picked: Picked) =>
   portionOf(picked.food, picked.quantityMilli, picked.inGrams);
+
+/** The same amount of a corrected food. 40 grams stay 40 grams, also when one bar weighs less. */
+const withFood = (picked: Picked, food: Food): Picked => {
+  const grams = gramsOf(portionOfPicked(picked));
+  return picked.inGrams && grams && food.unitMilligrams
+    ? { ...picked, food, quantityMilli: milliForGrams(grams, food.unitMilligrams) }
+    : { ...picked, food, inGrams: false };
+};
 
 /** Search, say or pick foods into a basket. Only Add saves them, all at once. */
 export function AddFoodScreen() {
@@ -86,6 +106,7 @@ export function AddFoodScreen() {
   const [talking, setTalking] = useState(params.say === '1');
   const [unknown, setUnknown] = useState<string[]>([]);
   const [writing, setWriting] = useState(false);
+  const [correcting, setCorrecting] = useState<Picked>();
   const [editing, setEditing] = useState<string>();
   const [picking, setPicking] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -107,6 +128,7 @@ export function AddFoodScreen() {
   );
   const wanted = useDeferredValue(words);
   const found = useMemo(() => searchFoods(index, wanted), [index, wanted]);
+  const packaged = usePackagedFoods(words);
   if (off) return <Redirect href={routes.app.life} />;
 
   const back = () => navigation.backOrReplace(routes.app.index);
@@ -207,6 +229,10 @@ export function AddFoodScreen() {
         {offers.map(row)}
       </Group>
     ) : null;
+  const some = (title: string, foods: readonly Food[]) =>
+    foods.length ? (
+      <LongGroup key={`${title}-${wanted}`} title={title} rows={foods.map(offerOf).map(row)} />
+    ) : null;
 
   const offers = (foods: readonly Food[]) => foods.map(offerOf);
   const edited = basket.find((one) => one.id === editing);
@@ -218,10 +244,31 @@ export function AddFoodScreen() {
 
   const results = words ? (
     <>
-      {list('Foods', offers(found.filter((one) => !one.packaged && !one.mine)))}
-      {list('My foods', offers(found.filter((one) => one.mine)))}
-      {list('Packaged foods', offers(found.filter((one) => one.packaged)))}
-      {found.length ? null : (
+      {some(
+        'My foods',
+        found.filter((one) => one.mine),
+      )}
+      {some(
+        'Foods',
+        found.filter((one) => !one.mine),
+      )}
+      {some('Packaged foods', packaged.foods)}
+      {packaged.state === 'looking' && !packaged.foods.length ? (
+        <Quiet text="Looking for packaged foods…" />
+      ) : packaged.state === 'offline' ? (
+        <Quiet text="No signal. Packaged foods need one, all others work." />
+      ) : packaged.state === 'failed' ? (
+        <Banner
+          variant="notice"
+          message="Packaged foods did not load."
+          actionLabel="Try again"
+          onAction={packaged.retry}
+        />
+      ) : null}
+      {found.length ||
+      packaged.foods.length ||
+      packaged.state === 'looking' ||
+      packaged.state === 'failed' ? null : (
         <DayText color="textSecondary" style={{ paddingHorizontal: 4 }}>
           Nothing found. Try another word, or add it as your own food.
         </DayText>
@@ -229,7 +276,7 @@ export function AddFoodScreen() {
       <Action
         icon="plus"
         kind="dashed"
-        label={`${found.length ? 'Not here? ' : ''}Add “${words}” as my own food`}
+        label={`${found.length || packaged.foods.length ? 'Not here? ' : ''}Add “${words}” as my own food`}
         onPress={() => setWriting(true)}
       />
     </>
@@ -417,12 +464,32 @@ export function AddFoodScreen() {
           onClose={() => setWriting(false)}
         />
       ) : null}
+      {correcting ? (
+        <OwnFoodSheet
+          name={correcting.food.name}
+          like={correcting.food}
+          hideCalories={hideCalories}
+          onSave={async (item) => {
+            const failed = await food.saveOwnFood(item);
+            if (failed) return failed;
+            setBasket((old) =>
+              old.map((one) => (one.id === correcting.id ? withFood(one, foodFromOwn(item)) : one)),
+            );
+            setCorrecting(undefined);
+            return undefined;
+          }}
+          onClose={() => setCorrecting(undefined)}
+        />
+      ) : null}
       <PortionSheet
         portion={edited && portionOfPicked(edited)}
         hideCalories={hideCalories}
         favorite={edited && favorites.includes(edited.food.reference)}
         onFavorite={
-          settings && edited && /^(pos|usda|own):/.test(edited.food.reference)
+          settings &&
+          edited &&
+          /^(pos|usda|own):/.test(edited.food.reference) &&
+          !isPackaged(edited.food.reference)
             ? () => {
                 const { reference } = edited.food;
                 void food
@@ -433,6 +500,14 @@ export function AddFoodScreen() {
                       : [reference, ...favorites],
                   })
                   .then(setProblem);
+              }
+            : undefined
+        }
+        onCorrect={
+          edited && isPackaged(edited.food.reference)
+            ? () => {
+                setEditing(undefined);
+                afterSheet(() => setCorrecting(edited));
               }
             : undefined
         }
@@ -497,6 +572,41 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
       </DayText>
       <GlassCard style={{ paddingHorizontal: 14, paddingVertical: 4 }}>{children}</GlassCard>
     </View>
+  );
+}
+/** The first few, and the rest with one tap. */
+function LongGroup({ title, rows }: { title: string; rows: readonly ReactNode[] }) {
+  const [open, setOpen] = useState(false);
+  const more = rows.length - AT_FIRST;
+  return (
+    <Group title={title}>
+      {open || more < 2 ? rows : rows.slice(0, AT_FIRST)}
+      {open || more < 2 ? null : (
+        <Touch
+          accessibilityRole="button"
+          accessibilityLabel={`Show ${more} more. ${title}`}
+          onPress={() => setOpen(true)}
+          radius={14}
+          style={{ minHeight: 46, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <DayText variant="buttonCompact" color="accentStrong">
+            {`Show ${more} more`}
+          </DayText>
+        </Touch>
+      )}
+    </Group>
+  );
+}
+function Quiet({ text }: { text: string }) {
+  return (
+    <DayText
+      variant="support"
+      color="textSecondary"
+      accessibilityLiveRegion="polite"
+      style={{ paddingHorizontal: 4 }}
+    >
+      {text}
+    </DayText>
   );
 }
 function Empty({ text }: { text: string }) {

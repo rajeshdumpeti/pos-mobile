@@ -3,7 +3,7 @@
 What was eaten, with protein, carbs, fiber, fat and calories. Off by default.
 
 - App switch: `EXPO_PUBLIC_FOOD_ENABLED=true`. Server switch: `FOOD_ENABLED=true` and migration
-  `0019_food`. If only the app is on, Food hides itself (`food_not_enabled`).
+  `0019_food`. If only the app is on, Food hides itself (`food_not_enabled`). Packaged foods also need `0020_food_products` and its import.
 - Product rules: `POS_PRD_Food.md` (version 2 of the prototype, approved 2026-12-30).
 
 ## How it is built
@@ -56,6 +56,19 @@ node scripts/food/build-food-list.mjs <folder with food.csv>
 - References: `pos:<key>` for everyday foods, `usda:<food code>` for the rest. The food code stays
   the same in every release. `logic/coach.ts` uses some `pos:` keys, so keep them.
 - The long list is only prepared once somebody searches.
+
+## Packaged foods
+
+About 375,000 US products live on the server (`POST /api/v1/food/products/search`), too many for the
+phone. `usePackagedFoods.ts` asks 350 ms after the last letter, from three letters on. What comes
+back stays in memory for five minutes and is never stored. The answer has its own group below the
+foods of the phone, and the page works the same without it: no signal, a failure and an empty table
+on the server only change one line.
+
+- The year of the label is shown. "My pack says something else" opens the own food page filled in,
+  so only what is different is typed. The next time it is found under "My foods".
+- They can't be favorites, because the phone does not have them. Recent keeps them with the numbers
+  that were logged.
 
 ## On Today
 

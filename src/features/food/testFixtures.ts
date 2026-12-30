@@ -1,7 +1,7 @@
 import { addDays } from '@/features/workout/logic/dates';
 import { foodFor } from './foods/catalog';
 import { portionOf } from './logic/numbers';
-import type { FoodEntry, FoodOverview, FoodSettings, Meal } from './types';
+import type { FoodEntry, FoodOverview, FoodProduct, FoodSettings, Meal } from './types';
 
 /** Example data for tests only. */
 export const TODAY = '2027-01-18';
@@ -45,5 +45,22 @@ export const overviewFixture = (changes: Partial<FoodOverview> = {}): FoodOvervi
   entries: [],
   own_foods: [],
   saved_meals: [],
+  ...changes,
+});
+export const productFixture = (changes: Partial<FoodProduct> = {}): FoodProduct => ({
+  food_reference: 'usda:gtin-888849000012',
+  name: 'Protein Bar, Rocky Road (Quest)',
+  picture: 'bar',
+  unit_name: 'bar',
+  unit_name_many: 'bars',
+  unit_milligrams: 60_000,
+  nutrients: {
+    energy_calories: 210_000,
+    protein_milligrams: 19_998,
+    carbs_milligrams: 19_998,
+    fat_milligrams: 7_800,
+    fiber_milligrams: null,
+  },
+  label_year: 2022,
   ...changes,
 });

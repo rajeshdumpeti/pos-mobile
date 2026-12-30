@@ -1,6 +1,12 @@
 import { ApiError } from '@/api';
 import { createHttpClient } from '@/api/client';
-import { entryFixture, overviewFixture, settingsFixture, uuid } from '../testFixtures';
+import {
+  entryFixture,
+  overviewFixture,
+  productFixture,
+  settingsFixture,
+  uuid,
+} from '../testFixtures';
 import { mapReadingFailure, mapSavingFailure, mapSendingProblem } from './failure';
 import { createFoodPhoneStore } from './phoneStore';
 import { createFoodService } from './service';
@@ -55,6 +61,18 @@ test('uses only its own paths', async () => {
     ['DELETE', `http://pos.test/api/v1/food/meals/${uuid(2)}`],
     ['DELETE', `http://pos.test/api/v1/food/own-foods/${uuid(3)}`],
   ]);
+});
+
+test('searches packaged foods without the words in the address', async () => {
+  const products = [productFixture(), productFixture({ unit_milligrams: null })];
+  const search = setup({ contract_version: '1.0', products });
+  expect(await search.service.searchProducts('token', 'quest bar')).toEqual(products);
+  expect(calls(search.fetchImpl)).toEqual([
+    ['POST', 'http://pos.test/api/v1/food/products/search'],
+  ]);
+  expect(JSON.parse(search.fetchImpl.mock.calls[0]![1].body)).toEqual({ text: 'quest bar' });
+  const wrong = setup({ contract_version: '1.0', products: [{ ...products[0], name: '' }] });
+  await expect(wrong.service.searchProducts('token', 'bar')).rejects.toThrow('Unexpected Food');
 });
 
 test('refuses an answer that it does not understand', () => {
