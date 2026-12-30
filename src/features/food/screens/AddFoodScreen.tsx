@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import {
@@ -28,11 +28,11 @@ import { OwnFoodSheet } from '../components/OwnFoodSheet';
 import { PortionSheet } from '../components/PortionSheet';
 import { SmallButton } from '../components/SmallButton';
 import { VoiceSheet } from '../components/VoiceSheet';
-import { catalog, foodFor } from '../foods/catalog';
+import { allFoods, everyday, foodFor } from '../foods/catalog';
 import { mealAt, mealNames, meals, minuteLabel, timeFor } from '../logic/day';
 import { amountLabel, foodFromOwn, portionOf, totalLabel, totalOf } from '../logic/numbers';
 import { offerFromPortion, offerOf, recentFoods, type Offer } from '../logic/recent';
-import { searchFoods } from '../logic/search';
+import { indexOf, searchFoods } from '../logic/search';
 import type { SaidMeal } from '../logic/say';
 import type { Food, FoodEntry, Meal, Picked, SavedMeal } from '../types';
 
@@ -40,10 +40,9 @@ const tabs = [
   { key: 'recent', label: 'Recent', accessibilityLabel: 'Recent foods' },
   { key: 'favorites', label: 'Favorites', accessibilityLabel: 'Favorite foods' },
   { key: 'meals', label: 'My meals' },
-  { key: 'all', label: 'All', accessibilityLabel: 'All foods' },
+  { key: 'all', label: 'A to Z', accessibilityLabel: 'Everyday foods from A to Z' },
 ] as const;
 type Tab = (typeof tabs)[number]['key'];
-const MOST_FOUND = 60;
 /** How far back food can be added. */
 const DAYS_BACK = 30;
 
@@ -98,7 +97,16 @@ export function AddFoodScreen() {
   const hideCalories = settings?.are_calories_hidden ?? true;
   const own = overview?.own_foods;
   const mine = useMemo(() => (own ?? []).map(foodFromOwn), [own]);
-  const all = useMemo(() => [...mine, ...catalog], [mine]);
+  const usual = useMemo(() => [...mine, ...everyday], [mine]);
+  const words = text.trim().replace(/\s+/g, ' ');
+  // The long list is only made once somebody searches, and typing never waits for the results.
+  const searching = words.length > 0;
+  const index = useMemo(
+    () => (searching ? indexOf([...usual, ...allFoods()]) : []),
+    [searching, usual],
+  );
+  const wanted = useDeferredValue(words);
+  const found = useMemo(() => searchFoods(index, wanted), [index, wanted]);
   if (off) return <Redirect href={routes.app.life} />;
 
   const back = () => navigation.backOrReplace(routes.app.index);
@@ -200,8 +208,6 @@ export function AddFoodScreen() {
       </Group>
     ) : null;
 
-  const words = text.trim().replace(/\s+/g, ' ');
-  const found = words ? searchFoods(all, words).slice(0, MOST_FOUND) : [];
   const offers = (foods: readonly Food[]) => foods.map(offerOf);
   const edited = basket.find((one) => one.id === editing);
   const name = mealNames[meal].toLowerCase();
@@ -234,7 +240,11 @@ export function AddFoodScreen() {
   ) : tab === 'favorites' ? (
     (list(
       'Your favorites',
-      offers(favorites.flatMap((one) => all.find((item) => item.reference === one) ?? [])),
+      offers(
+        favorites.flatMap(
+          (one) => mine.find((item) => item.reference === one) ?? foodFor(one) ?? [],
+        ),
+      ),
     ) ?? <Empty text="Open a food and tap the star. Then you find it here." />)
   ) : tab === 'meals' ? (
     overview?.saved_meals.length ? (
@@ -266,7 +276,7 @@ export function AddFoodScreen() {
       <Empty text="On the Food page, tap a meal and choose “Save as my meal”." />
     )
   ) : (
-    list('All foods', offers([...all].sort((a, b) => a.name.localeCompare(b.name))))
+    list('Everyday foods', offers([...usual].sort((a, b) => a.name.localeCompare(b.name))))
   );
 
   return (
@@ -385,7 +395,7 @@ export function AddFoodScreen() {
       ) : null}
       {talking ? (
         <VoiceSheet
-          foods={all}
+          foods={usual}
           meal={meal}
           onHeard={heard}
           onSearch={look}

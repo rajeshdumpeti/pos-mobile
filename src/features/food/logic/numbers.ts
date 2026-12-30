@@ -105,7 +105,9 @@ export const foodFromPortion = (portion: FoodPortion): Food => ({
   words: [portion.name.toLowerCase()],
 });
 
-const plural = (unit: string) =>
+/** "slice" becomes "slices", and "slice of pizza" becomes "slices of pizza". */
+export const plural = (unit: string) => unit.replace(/^(.*?)(?= of |$)/, manyOf);
+const manyOf = (unit: string) =>
   /(?:s|x|ch|sh)$/i.test(unit)
     ? `${unit}es`
     : /[^aeiou]y$/i.test(unit)

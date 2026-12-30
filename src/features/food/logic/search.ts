@@ -1,35 +1,43 @@
 import type { Food } from '../types';
 
-/** The best match first: it starts with the words, then a word in it does, then all words are in it. */
-export function searchFoods(foods: readonly Food[], text: string): Food[] {
-  const wanted = text.trim().toLowerCase();
+const split = (text: string) => text.split(/[\s,&()-]+/).filter(Boolean);
+/** "eggs" finds "egg", and "fries" does not find "fried". */
+const fits = (part: string, word: string) =>
+  word.startsWith(part) || (part.length > 3 && word === part.replace(/s$/, ''));
+
+/** Everything that can be searched, prepared once, so typing stays fast with thousands of foods. */
+export type SearchIndex = readonly {
+  food: Food;
+  ways: readonly { all: string; words: string[] }[];
+}[];
+export const indexOf = (foods: readonly Food[]): SearchIndex =>
+  foods.map((food) => ({
+    food,
+    ways: food.words.map((all) => ({
+      all,
+      words: split(food.note ? `${all} ${food.note.toLowerCase()}` : all),
+    })),
+  }));
+
+/**
+ * The best match first: exactly this, then it starts with the words, then all words are in it. At
+ * the same rank everyday foods and your own come first, then the shorter name.
+ */
+export function searchFoods(index: SearchIndex, text: string, most = 60): Food[] {
+  const wanted = text.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!wanted) return [];
-  const parts = wanted.split(/\s+/);
-  /** "eggs" finds "egg", and "fries" does not find "fried". */
-  const fits = (part: string, word: string) =>
-    word.startsWith(part) || word.replace(/s$/, '') === part.replace(/s$/, '');
-  const rank = (food: Food) => {
-    let best = 0;
-    for (const words of food.words) {
-      if (words === wanted) return 4;
-      if (words.startsWith(wanted)) best = Math.max(best, 3);
-      else if (words.split(/[\s,&-]+/).some((word) => word.startsWith(wanted)))
-        best = Math.max(best, 2);
-      else if (
-        parts.every((part) =>
-          `${words} ${food.note}`
-            .toLowerCase()
-            .split(/[\s,&-]+/)
-            .some((word) => fits(part, word)),
-        )
-      )
-        best = Math.max(best, 1);
+  const parts = split(wanted);
+  if (!parts.length) return [];
+  const ranks: Food[][] = [[], [], []];
+  for (const { food, ways } of index) {
+    let best = 3;
+    for (const { all, words } of ways) {
+      if (all === wanted) best = 0;
+      else if (best > 1 && all.startsWith(wanted)) best = 1;
+      else if (best > 2 && parts.every((part) => words.some((word) => fits(part, word)))) best = 2;
     }
-    return best;
-  };
-  return foods
-    .map((food, index) => ({ food, index, rank: rank(food) }))
-    .filter((one) => one.rank > 0)
-    .sort((a, b) => b.rank - a.rank || a.index - b.index)
-    .map((one) => one.food);
+    ranks[best]?.push(food);
+  }
+  const late = (food: Food) => (food.reference.startsWith('usda:') ? 1000 : 0) + food.name.length;
+  return ranks.flatMap((foods) => foods.sort((a, b) => late(a) - late(b))).slice(0, most);
 }

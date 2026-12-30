@@ -1,12 +1,14 @@
-import type { Food, NumbersFrom } from '../types';
+import { plural } from '../logic/numbers';
+import type { Food, FoodNutrients, NumbersFrom } from '../types';
 import list from './list.json';
 
 /**
- * The food list on the phone: fast, works without a signal and costs nothing. `sample` means the
- * numbers are rounded examples for building and testing. Before anyone else uses Food the list is
- * made from the official USDA files (`docs/food.md`), and then it says `usda`.
+ * The food list on the phone: fast, works without a signal and costs nothing. Made from the official
+ * list of the U.S. Department of Agriculture by `scripts/food/build-food-list.mjs`; never changed
+ * by hand (`docs/food.md`).
  */
-type Row = [
+type Per100 = [calories: number, protein: number, carbs: number, fat: number, fiber: number];
+type EverydayRow = [
   key: string,
   name: string,
   note: string,
@@ -14,55 +16,74 @@ type Row = [
   one: string,
   many: string,
   grams: number,
-  calories: number,
-  protein: number,
-  carbs: number,
-  fat: number,
-  fiber: number,
-  group: string,
+  ...per100: Per100,
+  mixed: number,
   words: string[],
 ];
-const from: Record<string, NumbersFrom> = { packaged: 'label', indian: 'estimate' };
-const thousand = (value: number) => Math.round(value * 1000);
+type Row = [
+  code: string,
+  name: string,
+  picture: string,
+  one: string,
+  grams: number,
+  ...per100: Per100,
+];
 
-export const isSampleList = list.source !== 'usda';
+/** For one unit, in thousandths. */
+function numbersOf(per100: Per100, grams: number): FoodNutrients {
+  const [energy_calories, protein, carbs, fat, fiber] = per100.map((value) =>
+    Math.round(value * grams * 10),
+  ) as Per100;
+  return {
+    energy_calories,
+    protein_milligrams: protein,
+    carbs_milligrams: carbs,
+    fat_milligrams: fat,
+    fiber_milligrams: fiber,
+  };
+}
 
-export const catalog: readonly Food[] = (list.foods as Row[]).map(
-  ([
-    key,
-    name,
-    note,
-    picture,
-    one,
-    many,
-    grams,
-    calories,
-    protein,
-    carbs,
-    fat,
-    fiber,
-    group,
-    words,
-  ]) => ({
+/** What people eat and say every day, with short names. Also what a spoken meal is matched with. */
+export const everyday: readonly Food[] = (list.everyday as unknown as EverydayRow[]).map((row) => {
+  const [key, name, note, picture, one, many, grams, a, b, c, d, e, mixed, words] = row;
+  const from: NumbersFrom = mixed ? 'estimate' : 'list';
+  return {
     reference: `pos:${key}`,
     name,
     note,
     picture,
     one,
     many,
-    unitMilligrams: thousand(grams),
-    nutrients: {
-      energy_calories: thousand(calories),
-      protein_milligrams: thousand(protein),
-      carbs_milligrams: thousand(carbs),
-      fat_milligrams: thousand(fat),
-      fiber_milligrams: thousand(fiber),
-    },
-    from: from[group] ?? 'list',
-    packaged: group === 'packaged',
+    unitMilligrams: Math.round(grams * 1000),
+    nutrients: numbersOf([a, b, c, d, e], grams),
+    from,
     words: [name.toLowerCase(), ...words],
-  }),
-);
+  };
+});
 
-const byReference = new Map(catalog.map((food) => [food.reference, food]));
-export const foodFor = (reference: string) => byReference.get(reference);
+let rest: readonly Food[] | undefined;
+/** The other 4,000 and more. Made the first time that somebody searches, not when POS opens. */
+export function allFoods(): readonly Food[] {
+  rest ??= (list.all as unknown as Row[]).map(
+    ([code, name, picture, one, grams, ...per100]): Food => ({
+      reference: `usda:${code}`,
+      name,
+      note: '',
+      picture,
+      one,
+      many: plural(one),
+      unitMilligrams: Math.round(grams * 1000),
+      nutrients: numbersOf(per100, grams),
+      from: 'list',
+      words: [name.toLowerCase()],
+    }),
+  );
+  return rest;
+}
+
+const usual = new Map(everyday.map((food) => [food.reference, food]));
+export const foodFor = (reference: string) =>
+  usual.get(reference) ??
+  (reference.startsWith('usda:')
+    ? allFoods().find((food) => food.reference === reference)
+    : undefined);

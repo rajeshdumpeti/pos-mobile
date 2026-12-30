@@ -1,4 +1,4 @@
-import { catalog, foodFor } from '../foods/catalog';
+import { allFoods, everyday, foodFor } from '../foods/catalog';
 import { pictures } from '../components/art';
 import {
   entryFixture,
@@ -28,36 +28,48 @@ import {
 import { piecesOf, wedge } from './plate';
 import { recentFoods } from './recent';
 import { understandFood, wordsFor } from './say';
-import { searchFoods } from './search';
+import { indexOf, searchFoods } from './search';
 import { addToWaiting, deleteInWaiting, withWaiting } from './waiting';
 import { averageLine, knownTotals } from './week';
 
 describe('the food list', () => {
+  const all = [...everyday, ...allFoods()];
   test('every food has its own reference, a picture and words, and the server accepts it', () => {
-    expect(new Set(catalog.map((food) => food.reference)).size).toBe(catalog.length);
-    for (const food of catalog) {
-      expect(pictures).toContain(food.picture);
-      expect(food.words[0]).toBe(food.name.toLowerCase());
+    expect(everyday.length).toBeGreaterThan(250);
+    expect(all.length).toBeGreaterThan(4500);
+    expect(new Set(all.map((food) => food.reference)).size).toBe(all.length);
+    for (const food of all) {
+      if (!pictures.includes(food.picture)) throw new Error(`${food.name}: ${food.picture}`);
+      if (food.many.length > 24) throw new Error(`${food.name}: ${food.many}`);
     }
-    const entries = catalog.map((food, index) => ({
+    const entries = all.map((food, index) => ({
       ...entryFixture(index, 'egg'),
       portion: portionOf(food, 1000),
     }));
-    expect(requireOverview(overviewFixture({ entries })).entries).toHaveLength(catalog.length);
+    expect(requireOverview(overviewFixture({ entries })).entries).toHaveLength(all.length);
   });
   test('the energy of every food fits its protein, carbs and fat', () => {
-    // Most of the energy of a drink with alcohol is the alcohol.
-    for (const food of catalog.filter((one) => !/beer|wine/i.test(one.name))) {
+    // Most of the energy of a drink with alcohol is the alcohol, and a food can hold some too.
+    const wrong = all.filter((food) => {
       const [kcal, protein, carbs, fat] = (['calories', 'protein', 'carbs', 'fat'] as const).map(
         (one) => valueOf({ nutrients: food.nutrients, quantity_milli: 1000 }, one)!,
       );
       const from = protein! * 4 + carbs! * 4 + fat! * 9;
-      // Fiber and rounding make a difference. A typing mistake makes a big one.
-      expect([food.name, Math.abs(from - kcal!) < Math.max(35, kcal! * 0.25)]).toEqual([
-        food.name,
-        true,
-      ]);
-    }
+      return from > kcal! * 1.35 + 40;
+    });
+    // Almost half of bran is fiber, which gives little energy.
+    expect(wrong.map((food) => food.name)).toEqual(['Wheat bran']);
+  });
+  test('everyday foods keep the official numbers', () => {
+    const numbers = (key: string) =>
+      (['calories', 'protein', 'carbs', 'fat', 'fiber'] as const).map((one) =>
+        Math.round(valueOf(portionFixture(key), one)!),
+      );
+    expect(numbers('egg')).toEqual([72, 6, 0, 5, 0]);
+    expect(numbers('banana')).toEqual([122, 1, 29, 0, 2]);
+    expect(numbers('roti')).toEqual([120, 3, 18, 4, 4]);
+    expect(foodFor('pos:roti')!.from).toBe('list');
+    expect(foodFor('pos:chole')!.from).toBe('estimate');
   });
 });
 
@@ -134,22 +146,28 @@ test('knows the meal and the usual time', () => {
 });
 
 describe('search', () => {
-  const names = (text: string) => searchFoods(catalog, text).map((food) => food.name);
+  const index = indexOf([...everyday, ...allFoods()]);
+  const names = (text: string) => searchFoods(index, text).map((food) => food.name);
   test('finds American food by its usual words, the best first', () => {
     expect(names('egg')[0]).toBe('Egg');
-    expect(names('burger').some((name) => /burger/i.test(name))).toBe(true);
+    expect(names('burger')[0]).toBe('Cheeseburger');
+    expect(names('big mac')[0]).toMatch(/^Big Mac/);
+    expect(names('dosa')[0]).toBe('Dosa');
+    expect(names('chicken')[0]).toBe('Chicken breast');
+    expect(names('banana').length).toBeGreaterThan(5);
     expect(names('app')[0]).toBe('Apple');
   });
   test('finds nothing for nothing and for nonsense', () => {
     expect(names('  ')).toEqual([]);
     expect(names('xqzt')).toEqual([]);
-    expect(names('fries')).toEqual(['French fries']);
+    expect(names('fries')[0]).toBe('French fries');
+    expect(names('fries').some((name) => /fried egg/i.test(name))).toBe(false);
     expect(names('eggs')).toContain('Egg');
   });
 });
 
 describe('a spoken meal', () => {
-  const words = wordsFor(catalog);
+  const words = wordsFor(everyday);
   const said = (text: string) => {
     const { foods, meal, unknown } = understandFood(text, words);
     return {

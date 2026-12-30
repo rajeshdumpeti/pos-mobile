@@ -37,7 +37,7 @@ const quiet = new Set(
     'morning evening afternoon breakfast lunch dinner snack at in on am pm about it was to drank drink ' +
     'please so very got only little bit was were because but home office there no not really good me we ' +
     'one two three four five six seven eight nine ten twelve half g gram grams cup cups slice slices ' +
-    'bowl bowls piece pieces glass glasses can cans big large small medium as well too my on top'
+    'bowl bowls piece pieces glass glasses can cans big large small medium as well too my on top after before gym work working'
   ).split(' '),
 );
 

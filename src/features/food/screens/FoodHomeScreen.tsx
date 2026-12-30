@@ -33,8 +33,7 @@ import { MealCard } from '../components/MealCard';
 import { PortionSheet } from '../components/PortionSheet';
 import { WaitingFood } from '../components/WaitingFood';
 import { WeekChart } from '../components/WeekChart';
-import { ESTIMATES, SAMPLE } from '../components/words';
-import { isSampleList } from '../foods/catalog';
+import { ESTIMATES } from '../components/words';
 import { foodCoach } from '../logic/coach';
 import { mealNames, meals, ofDay, ofMeal } from '../logic/day';
 import { foodRoutes } from '../routes';
@@ -238,7 +237,6 @@ function Day({ settings }: { settings: FoodSettings }) {
             </Touch>
           }
         />
-        {isSampleList ? <Banner variant="notice" message={SAMPLE} /> : null}
         <WaitingFood />
         {food.failure && !food.offline ? (
           <Banner

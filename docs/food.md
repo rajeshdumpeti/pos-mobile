@@ -36,11 +36,26 @@ waits, and it is deleted once it is saved. Goals, own foods and saved meals need
 
 ## The food list
 
-`list.json` says `"source": "sample"`: rounded examples for building and testing, and the page says
-so. **It must be replaced before anyone else uses Food**, from the official files of the U.S.
-Department of Agriculture (FoodData Central: Survey Foods 10/2024 and SR Legacy 04/2018, public
-domain). Then `source` becomes `"usda"` and the notice goes away. Keep the `pos:` references that
-`logic/coach.ts` uses. Indian dishes stay our own estimates and are marked as estimates.
+`src/features/food/foods/list.json` is made by a script and never changed by hand:
+
+```bash
+# FNDDS (Survey Foods) as CSV from https://fdc.nal.usda.gov/download-datasets, unzipped
+node scripts/food/build-food-list.mjs <folder with food.csv>
+```
+
+- Source: U.S. Department of Agriculture, FoodData Central, Survey Foods, release 2024-10-31. 5,431
+  foods with all five numbers. Free to use; USDA asks to be named, and "About these numbers" does.
+- `scripts/food/everyday.txt` holds about 260 everyday foods: the short name, other words, a portion
+  and the official entry behind it. The script stops if a name or a portion does not exist. Voice
+  understands these foods and the person's own.
+- Dishes that USDA does not have (chole, rajma, sambar, poha, butter chicken and so on) add up USDA
+  ingredients. They are marked as our own estimate. **The portions still need the founder's check.**
+- USDA's own "Cheese, paneer" is left out: 22 g of carbs in 100 g is wrong for paneer. Ours uses
+  queso fresco, a very similar fresh cheese, and is marked as an estimate.
+- Baby food, school portions and "not specified" doubles are left out.
+- References: `pos:<key>` for everyday foods, `usda:<food code>` for the rest. The food code stays
+  the same in every release. `logic/coach.ts` uses some `pos:` keys, so keep them.
+- The long list is only prepared once somebody searches.
 
 ## Voice
 

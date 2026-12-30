@@ -1,0 +1,265 @@
+# Everyday foods: the short names people say, and the official entry behind each one.
+# key | name | note | picture | one, many | grams | entry in USDA FNDDS, or grams of several | other words
+# The grams must be one of USDA's own portions. "~" marks a portion that we chose ourselves.
+egg|Egg|boiled|egg|egg,eggs|50|Egg, whole, boiled or poached|boiled egg;hard boiled egg;poached egg
+fried-egg|Fried egg||egg|egg,eggs|55|Egg, whole, fried with oil|
+scrambled-eggs|Scrambled eggs|counted in eggs|egg|egg,eggs|55|Egg omelet or scrambled egg, NS as to fat|scrambled egg;omelet;omelette
+oatmeal|Oatmeal|cooked with water|grain|cup,cups|240|Oatmeal, regular or quick, made with water, no added fat|oats;porridge
+greek-yogurt|Greek yogurt|plain, nonfat|dairy|cup,cups|245|Yogurt, Greek, nonfat milk, plain|greek yoghurt
+plain-yogurt|Plain yogurt|whole milk|dairy|cup,cups|245|Yogurt, whole milk, plain|curd;dahi
+fruit-yogurt|Fruit yogurt|low fat|dairy|container,containers|170|Yogurt, low fat milk, fruit|yogurt;yoghurt;strawberry yogurt
+milk|Milk|2%|dairy|cup,cups|244|Milk, reduced fat (2%)|
+whole-milk|Whole milk||dairy|cup,cups|244|Milk, whole|
+skim-milk|Skim milk||dairy|cup,cups|244|Milk, fat free (skim)|fat free milk
+chocolate-milk|Chocolate milk||shake|cup,cups|248|Chocolate milk, NFS|
+almond-milk|Almond milk|unsweetened|dairy|cup,cups|244|Almond milk, unsweetened|
+soy-milk|Soy milk|unsweetened|dairy|cup,cups|244|Soy milk, unsweetened|
+oat-milk|Oat milk||dairy|cup,cups|244|Oat milk|
+half-and-half|Half and half|coffee cream|dairy|tablespoon,tablespoons|15|Cream, half and half|coffee creamer
+orange-juice|Orange juice||fruit|cup,cups|248|Orange juice, 100%, NFS|oj;juice
+apple-juice|Apple juice||fruit|cup,cups|248|Apple juice, 100%|
+coffee-black|Coffee, black||drink|cup,cups|240|Coffee, brewed|black coffee
+coffee-with-milk-and-sugar|Coffee with milk and sugar|2 tablespoons milk, 1 teaspoon sugar|drink|cup,cups|~274|Coffee, brewed@240 + Milk, whole@30 + Sugar, white, granulated or lump@4.2|coffee;coffee with milk
+latte|Latte|small, 12 oz|drink|cup,cups|360|Coffee, Latte|
+cappuccino|Cappuccino|small, 12 oz|drink|cup,cups|360|Coffee, Cappuccino|
+tea|Tea|no sugar|drink|cup,cups|240|Tea, hot, leaf, black|black tea;green tea
+chai|Chai|half milk, 2 teaspoons sugar|drink|cup,cups|~248|Tea, hot, leaf, black@120 + Milk, whole@120 + Sugar, white, granulated or lump@8|masala chai;tea with milk;milk tea
+hot-chocolate|Hot chocolate||shake|cup,cups|248|Hot chocolate / cocoa, NFS|hot cocoa
+smoothie|Fruit smoothie||fruit|cup,cups|216|Fruit smoothie, NFS|smoothie
+milkshake|Milkshake|chocolate, small|shake|shake,shakes|405|Milk shake, fast food, chocolate|milk shake;chocolate shake
+soda|Soda|cola|drink|can,cans|372|Soft drink, cola|coke;cola;pepsi
+diet-soda|Diet soda|cola|drink|can,cans|360|Soft drink, cola, diet|diet coke;coke zero;diet cola;zero sugar soda
+lemonade|Lemonade||fruit|cup,cups|248|Lemonade, fruit juice drink|
+sports-drink|Sports drink||fruit|bottle,bottles|620|Sports drink, NFS|gatorade
+energy-drink|Energy drink|12 oz|drink|can,cans|372|Energy Drink|
+iced-tea|Iced tea|sweet, bottled|drink|bottle,bottles|496|Tea, iced, bottled, black|sweet tea
+beer|Beer||drink|can,cans|360|Beer|
+light-beer|Light beer||drink|can,cans|360|Beer, light|
+red-wine|Red wine||drink|glass,glasses|180|Wine, red|wine
+white-wine|White wine||drink|glass,glasses|180|Wine, white|
+whiskey|Whiskey||drink|shot,shots|42|Whiskey|
+vodka|Vodka||drink|shot,shots|42|Vodka|
+whole-wheat-toast|Whole wheat toast||bread|slice,slices|33|Bread, whole wheat, toasted|toast;wheat toast
+whole-wheat-bread|Whole wheat bread||bread|slice,slices|36|Bread, whole wheat|wheat bread;brown bread
+white-bread|White bread||bread|slice,slices|28|Bread, white|bread
+white-toast|White toast||bread|slice,slices|25|Bread, white, toasted|
+bagel|Bagel||bread|bagel,bagels|105|Bagel|
+english-muffin|English muffin||bread|muffin,muffins|58|Muffin, English|
+croissant|Croissant||bread|croissant,croissants|57|Croissant|
+blueberry-muffin|Muffin|with fruit|sweet|muffin,muffins|130|Muffin, fruit|blueberry muffin
+garlic-bread|Garlic bread||bread|slice,slices|39|Garlic bread, NFS|
+flour-tortilla|Flour tortilla||bread|tortilla,tortillas|45|Tortilla, flour|tortilla
+corn-tortilla|Corn tortilla||bread|tortilla,tortillas|28|Tortilla, corn|
+pancakes|Pancakes||bread|pancake,pancakes|50|Pancakes, plain|pancake
+waffle|Waffle||bread|waffle,waffles|75|Waffle, NFS|
+french-toast|French toast||bread|slice,slices|65|French toast, plain|
+maple-syrup|Pancake syrup||sweet|tablespoon,tablespoons|20|Pancake syrup|syrup;maple syrup
+butter|Butter||fatty|tablespoon,tablespoons|14|Butter, NFS|
+cream-cheese|Cream cheese||dairy|tablespoon,tablespoons|15|Cream cheese, regular, plain|
+peanut-butter|Peanut butter||nuts|tablespoon,tablespoons|16|Peanut butter|
+almond-butter|Almond butter||nuts|tablespoon,tablespoons|16|Almond butter|
+jam|Jam||sweet|tablespoon,tablespoons|20|Jam|jelly
+honey|Honey||sweet|tablespoon,tablespoons|20|Honey|
+sugar|Sugar||sweet|teaspoon,teaspoons|4.2|Sugar, white, granulated or lump|
+corn-flakes|Corn flakes|no milk|grain|cup,cups|30|Cereal, corn flakes, plain|cornflakes
+cereal|Oat cereal|no milk|grain|cup,cups|35|Cereal, O's, NFS|cereal;cheerios
+granola|Granola||grain|cup,cups|110|Cereal, granola|
+grits|Grits|cooked|grain|cup,cups|240|Grits, NFS|
+bacon|Bacon|cooked|meat|slice,slices|8|Bacon, NS as to type of meat, cooked|
+sausage|Breakfast sausage|patty|meat|patty,patties|35|Sausage, NFS|sausage;sausage patty
+ham|Ham|deli|meat|slice,slices|28|Ham, prepackaged or deli, luncheon meat|
+banana|Banana||banana|banana,bananas|126|Banana, raw|
+apple|Apple|medium|fruit|apple,apples|200|Apple, raw|
+orange|Orange||fruit|orange,oranges|154|Orange, raw|
+clementine|Clementine||fruit|clementine,clementines|85|Clementine, raw|mandarin;tangerine
+strawberries|Strawberries||fruit|cup,cups|150|Strawberries, raw|strawberry
+blueberries|Blueberries||fruit|cup,cups|150|Blueberries, raw|blueberry;berries
+raspberries|Raspberries||fruit|cup,cups|150|Raspberries, raw|raspberry
+blackberries|Blackberries||fruit|cup,cups|150|Blackberries, raw|blackberry
+grapes|Grapes||fruit|cup,cups|150|Grapes, raw|
+pear|Pear||fruit|pear,pears|180|Pear, raw|
+peach|Peach||fruit|peach,peaches|150|Peach, raw|
+mango|Mango||fruit|mango,mangos|210|Mango, raw|mangoes
+pineapple|Pineapple||fruit|cup,cups|165|Pineapple, raw|
+watermelon|Watermelon||fruit|cup,cups|155|Watermelon, raw|
+kiwi|Kiwi||veg|kiwi,kiwis|75|Kiwi fruit, raw|
+cherries|Cherries||fruit|cup,cups|150|Cherries, raw|
+grapefruit|Grapefruit||fruit|half,halves|154|Grapefruit, raw|
+raisins|Raisins||fruit|small box,small boxes|43|Raisins|
+avocado|Avocado||veg|avocado half,avocado halves|~75|Avocado, raw|half an avocado;half avocado
+chicken-breast|Chicken breast|no skin|chicken|breast,breasts|120|Chicken breast, baked, broiled, or roasted, skin not eaten, from raw|chicken;grilled chicken;baked chicken
+chicken-thigh|Chicken thigh|no skin|chicken|thigh,thighs|70|Chicken thigh, baked, broiled, or roasted, skin not eaten, from raw|
+fried-chicken|Fried chicken|breast|chicken|piece,pieces|175|Chicken breast, fried, coated, skin / coating eaten, from raw|
+rotisserie-chicken|Rotisserie chicken|breast, no skin|chicken|breast,breasts|120|Chicken breast, rotisserie, skin not eaten|
+chicken-wings|Chicken wings|hot sauce|chicken|wing,wings|35|Chicken "wings" with hot sauce, from other sources|wings;buffalo wings
+chicken-nuggets|Chicken nuggets||chicken|nugget,nuggets|16|Chicken nuggets, NFS|nuggets
+turkey-breast|Turkey breast|roasted, no skin|chicken|slice,slices|60|Turkey, light meat, skin not eaten|turkey;roast turkey
+deli-turkey|Deli turkey||chicken|slice,slices|28|Turkey, prepackaged or deli, luncheon meat|turkey slices
+ground-beef-patty|Ground beef patty|medium|meat|patty,patties|85|Beef, ground, patty|ground beef;beef;beef patty
+sirloin-steak|Sirloin steak|regular|meat|steak,steaks|160|Beef, steak, sirloin, NS as to fat eaten|steak
+ribeye-steak|Ribeye steak|regular|meat|steak,steaks|240|Beef, steak, ribeye, NS as to fat eaten|rib eye;ribeye
+pork-chop|Pork chop||meat|chop,chops|120|Pork, chop, NS as to fat eaten|pork
+lamb|Lamb||meat|slice,slices|30|Lamb, NS as to cut|
+meat-loaf|Meat loaf||meat|slice,slices|108|Meat loaf made with beef|meatloaf
+beef-jerky|Beef jerky|1 oz|meat|serving,servings|30|Beef jerky|jerky
+salmon|Salmon|baked|fish|fillet,fillets|140|Fish, salmon, baked or broiled|
+tuna|Tuna|canned|fish|can,cans|115|Fish, tuna, canned|tuna fish
+tilapia|Tilapia|baked|fish|fillet,fillets|90|Fish, tilapia, baked or broiled|
+cod|Cod|baked|fish|fillet,fillets|140|Fish, cod, baked or broiled|
+fish-sticks|Fish sticks||fish|stick,sticks|20|Fish, stick|
+shrimp|Shrimp|cooked, large|fish|shrimp,shrimp|15|Shrimp, steamed or boiled|prawns;prawn
+tofu|Tofu||dairy|piece,pieces|120|Soybean curd|soybean curd
+white-rice|White rice|cooked|rice|cup,cups|158|Rice, white, cooked, no added fat|rice
+brown-rice|Brown rice|cooked|rice|cup,cups|195|Rice, brown, cooked, no added fat|
+fried-rice|Fried rice||rice|cup,cups|198|Rice, fried, NFS|
+quinoa|Quinoa|cooked|rice|cup,cups|170|Quinoa, no added fat|
+pasta|Pasta|cooked, plain|grain|cup,cups|140|Pasta, cooked|noodles;spaghetti
+rice-noodles|Rice noodles|cooked|grain|cup,cups|175|Rice noodles, cooked|
+black-beans|Black beans||beans|half cup,half cups|90|Black beans, from dried, no added fat|beans
+kidney-beans|Kidney beans||beans|half cup,half cups|90|Kidney beans, from dried, no added fat|
+chickpeas|Chickpeas|canned|beans|half cup,half cups|90|Chickpeas, from canned, no added fat|garbanzo beans;chick peas
+lentils|Lentils|cooked|beans|half cup,half cups|90|Lentils, from dried, no added fat|
+baked-beans|Baked beans||beans|half cup,half cups|130|Baked beans|
+refried-beans|Refried beans||beans|half cup,half cups|130|Refried beans|
+edamame|Edamame||beans|half cup,half cups|80|Edamame, cooked|
+hummus|Hummus||beans|tablespoon,tablespoons|15|Hummus, plain|
+broccoli|Broccoli|cooked|veg|cup,cups|155|Broccoli, fresh, cooked, no added fat|
+spinach|Spinach|raw|veg|cup,cups|25|Spinach, raw|
+kale|Kale|cooked|veg|cup,cups|130|Kale, fresh, cooked, no added fat|
+carrots|Carrots|raw|veg|carrot,carrots|60|Carrots, raw|carrot
+green-beans|Green beans|cooked|veg|cup,cups|140|Green beans, fresh, cooked, no added fat|
+green-peas|Green peas|cooked|veg|cup,cups|160|Green peas, frozen, cooked, no added fat|peas
+corn|Corn|cooked|grain|ear,ears|108|Corn, NS as to form, cooked|corn on the cob;sweet corn
+asparagus|Asparagus|cooked|veg|spear,spears|16|Asparagus, fresh, cooked, no added fat|
+cauliflower|Cauliflower|cooked|veg|cup,cups|155|Cauliflower, fresh, cooked, no added fat|
+mushrooms|Mushrooms|cooked|grain|cup,cups|155|Mushrooms, fresh, cooked, no added fat|mushroom
+bell-pepper|Bell pepper|raw|veg|pepper,peppers|120|Peppers, raw, NFS|bell peppers
+tomato|Tomato|raw|fruit|slice,slices|20|Tomatoes, raw|tomatoes
+cucumber|Cucumber|raw|veg|cup,cups|120|Cucumber, raw|
+onion|Onion|raw|dairy|slice,slices|15|Onions, raw|
+green-salad|Green salad|no dressing|veg|bowl,bowls|94|Lettuce, salad with assorted vegetables including tomatoes and/or carrots, no dressing|salad;side salad
+coleslaw|Coleslaw||veg|half cup,half cups|110|Coleslaw|cole slaw
+potato-salad|Potato salad||grain|half cup,half cups|138|Potato salad, made with mayonnaise|
+ranch-dressing|Ranch dressing||fatty|tablespoon,tablespoons|15|Ranch dressing|ranch
+italian-dressing|Italian dressing||fatty|tablespoon,tablespoons|14.7|Italian dressing, made with vinegar and oil|
+olive-oil|Olive oil||fatty|tablespoon,tablespoons|14|Olive oil|
+vegetable-oil|Vegetable oil||fatty|tablespoon,tablespoons|14|Vegetable oil, NFS|cooking oil;oil
+ghee|Ghee||fatty|tablespoon,tablespoons|14|Ghee, clarified butter|
+mayonnaise|Mayonnaise||fatty|tablespoon,tablespoons|13.8|Mayonnaise, regular|mayo
+ketchup|Ketchup||fruit|tablespoon,tablespoons|17|Ketchup|
+mustard|Mustard||fatty|packet,packets|5|Mustard|
+salsa|Salsa||fruit|tablespoon,tablespoons|16|Salsa, NFS|
+guacamole|Guacamole||veg|tablespoon,tablespoons|15|Guacamole, NFS|guac
+sour-cream|Sour cream||dairy|tablespoon,tablespoons|15|Sour cream, regular|
+soy-sauce|Soy sauce||drink|tablespoon,tablespoons|16|Soy sauce|
+baked-potato|Baked potato|with skin|grain|small potato,small potatoes|230|Potato, baked, peel eaten|potato
+boiled-potato|Boiled potato||grain|small potato,small potatoes|130|Potato, boiled, NFS|
+sweet-potato|Sweet potato|baked|veg|potato,potatoes|150|Sweet potato, baked, no added fat|
+mashed-potatoes|Mashed potatoes||grain|cup,cups|250|Potato, mashed, NFS|mashed potato
+french-fries|French fries|medium|grain|serving,servings|145|Potato, french fries, fast food|fries
+mac-and-cheese|Mac and cheese||grain|cup,cups|230|Macaroni or noodles with cheese|macaroni and cheese
+spaghetti-with-meat-sauce|Spaghetti with meat sauce||mixed|cup,cups|250|Pasta with tomato-based sauce and meat, home recipe|pasta with meat sauce;spaghetti bolognese
+pasta-with-tomato-sauce|Pasta with tomato sauce|no meat|mixed|cup,cups|250|Pasta with tomato-based sauce, home recipe|pasta with sauce
+lasagna|Lasagna|with meat|mixed|cup,cups|250|Lasagna with meat|
+ravioli|Ravioli|cheese, no sauce|grain|cup,cups|160|Ravioli, cheese-filled, no sauce|
+ramen|Ramen|bowl|mixed|cup,cups|245|Ramen bowl, NFS|instant noodles
+pad-thai|Pad Thai||mixed|cup,cups|200|Pad Thai, NFS|
+lo-mein|Lo mein|with chicken|mixed|cup,cups|200|Lo mein, with chicken|chow mein
+orange-chicken|Orange chicken||chicken|cup,cups|252|Orange chicken|
+general-tso-chicken|General Tso chicken||chicken|cup,cups|146|General Tso chicken|
+egg-roll|Egg roll||bread|egg roll,egg rolls|64|Egg roll, with beef and/or pork|spring roll
+dumplings|Dumplings|steamed|bread|dumpling,dumplings|25|Wonton, dumpling or pot sticker, steamed|dumpling;pot stickers;momos;momo
+california-roll|California roll|sushi|rice|piece,pieces|30|Sushi roll, California|sushi
+chicken-noodle-soup|Chicken noodle soup||mixed|cup,cups|245|Soup, chicken noodle|soup;chicken soup
+tomato-soup|Tomato soup|canned|fruit|cup,cups|245|Soup, tomato, canned|
+vegetable-soup|Vegetable soup||veg|cup,cups|245|Soup, vegetable|
+lentil-soup|Lentil soup||beans|cup,cups|255|Soup, lentil|
+clam-chowder|Clam chowder|New England|dairy|cup,cups|255|Soup, New England clam chowder|
+chili-with-beans|Chili||beans|cup,cups|255|Chili, NFS|chili with beans
+cheeseburger|Cheeseburger||burger|burger,burgers|165|Cheeseburger, NFS|burger
+hamburger|Hamburger||burger|burger,burgers|145|Hamburger, NFS|
+veggie-burger|Veggie burger|with bun|burger|burger,burgers|160|Veggie burger, on bun|vegetarian burger
+hot-dog|Hot dog|with bun|burger|hot dog,hot dogs|102|Hot dog sandwich, NFS, on white bun|
+chicken-sandwich|Chicken sandwich||burger|sandwich,sandwiches|140|Chicken fillet sandwich, NFS|
+turkey-sandwich|Turkey sandwich|on wheat bread|bread|sandwich,sandwiches|115|Turkey sandwich on wheat|sandwich
+ham-and-cheese-sandwich|Ham and cheese sandwich||bread|sandwich,sandwiches|135|Ham sandwich on white, with cheese|ham sandwich
+tuna-sandwich|Tuna sandwich||bread|sandwich,sandwiches|180|Tuna salad sandwich on wheat|tuna salad sandwich
+egg-sandwich|Egg sandwich||bread|sandwich,sandwiches|115|Egg sandwich on white bread|
+grilled-cheese-sandwich|Grilled cheese sandwich||bread|sandwich,sandwiches|116|Grilled cheese sandwich, NFS|grilled cheese
+peanut-butter-and-jelly|Peanut butter and jelly sandwich||bread|sandwich,sandwiches|112|Peanut butter and jelly sandwich, NFS|pb&j;pbj;peanut butter and jelly;peanut butter sandwich
+gyro|Gyro||mixed|gyro,gyros|200|Gyro sandwich|shawarma
+falafel|Falafel||beans|piece,pieces|17|Falafel|
+cheese-pizza|Cheese pizza||pizza|slice,slices|119|Pizza, cheese, from restaurant or fast food, NS as to type of crust|pizza
+pepperoni-pizza|Pepperoni pizza||pizza|slice,slices|124|Pizza with pepperoni, from restaurant or fast food, NS as to type of crust|
+chicken-burrito|Chicken burrito||mixed|burrito,burritos|220|Burrito, chicken, cheese|burrito
+bean-burrito|Bean burrito||beans|burrito,burritos|190|Burrito, with beans, cheese|
+chicken-burrito-bowl|Chicken burrito bowl|with rice|mixed|bowl,bowls|270|Burrito bowl, chicken, with rice|burrito bowl
+beef-taco|Beef taco|with cheese|mixed|taco,tacos|105|Taco, corn tortilla, beef, cheese|taco;tacos
+chicken-taco|Chicken taco|with cheese|mixed|taco,tacos|105|Taco, corn tortilla, chicken, cheese|
+chicken-quesadilla|Chicken quesadilla||mixed|quesadilla,quesadillas|140|Quesadilla, chicken|quesadilla
+chicken-enchilada|Chicken enchilada||mixed|enchilada,enchiladas|150|Enchilada, chicken|enchilada
+nachos|Nachos||mixed|order,orders|250|Nachos, NFS|
+chicken-caesar-salad|Chicken Caesar salad|with 2 tablespoons dressing|veg|bowl,bowls|~316|Chicken or turkey caesar garden salad, chicken and/or turkey, lettuce, tomato, cheese, no dressing@286 + Caesar dressing@30|caesar salad;chicken salad
+cheddar-cheese|Cheddar cheese||dairy|slice,slices|21|Cheese, Cheddar|cheese
+american-cheese|American cheese||dairy|slice,slices|21|Cheese, American|
+swiss-cheese|Swiss cheese||dairy|slice,slices|21|Cheese, Swiss|
+mozzarella|Mozzarella||dairy|slice,slices|21|Cheese, Mozzarella, NFS|
+string-cheese|String cheese|1 oz|dairy|stick,sticks|28.35|Cheese, Mozzarella, part skim|cheese stick
+cottage-cheese|Cottage cheese|low fat|dairy|half cup,half cups|113|Cheese, cottage, low fat|
+feta|Feta||dairy|wedge,wedges|38|Cheese, Feta|feta cheese
+parmesan|Parmesan|grated|dairy|tablespoon,tablespoons|6.2|Cheese, Parmesan, dry grated|
+almonds|Almonds|small handful|nuts|handful,handfuls|28|Almonds, NFS|almond;nuts
+walnuts|Walnuts|small handful|nuts|handful,handfuls|28|Walnuts, excluding honey roasted|
+cashews|Cashews|small handful|nuts|handful,handfuls|28|Cashews, NFS|
+peanuts|Peanuts|small handful|nuts|handful,handfuls|28|Peanuts, NFS|
+pistachios|Pistachios|small handful|nuts|handful,handfuls|28|Pistachio nuts, NFS|
+mixed-nuts|Mixed nuts|small handful|nuts|handful,handfuls|28|Mixed nuts, NFS|trail mix
+sunflower-seeds|Sunflower seeds|small handful|nuts|handful,handfuls|28|Sunflower seeds, NFS|
+chia-seeds|Chia seeds||nuts|spoon,spoons|9|Chia seeds|
+popcorn|Popcorn|air popped|grain|cup,cups|8|Popcorn, air-popped, no butter added|
+potato-chips|Potato chips||grain|small bag,small bags|28|Potato chips, NFS|chips
+tortilla-chips|Tortilla chips||grain|small bag,small bags|28|Tortilla chips, plain|
+pretzels|Pretzels||bread|small bag,small bags|28|Pretzels, hard, multigrain|
+crackers|Crackers||bread|cracker,crackers|3|Crackers, NFS|
+granola-bar|Granola bar||bar|bar,bars|43|Cereal or Granola bar, NFS|cereal bar
+protein-bar|Protein bar|average bar|bar|bar,bars|34|Nutrition bar or meal replacement bar, NFS|nutrition bar
+protein-shake|Protein shake|ready to drink|shake|cup,cups|256|Nutritional drink or shake, high protein, ready-to-drink, NFS|shake
+whey-protein|Whey protein|powder|shake|scoop,scoops|26|Nutritional powder mix, whey based, NFS|whey;protein powder
+chocolate-chip-cookie|Chocolate chip cookie||sweet|cookie,cookies|30|Cookie, chocolate chip|cookie;cookies
+brownie|Brownie||sweet|brownie,brownies|50|Cookie, brownie, NS as to icing|
+glazed-donut|Donut|glazed|sweet|donut,donuts|75|Doughnut, NFS|doughnut;glazed donut
+chocolate-cake|Chocolate cake|with icing|sweet|slice,slices|175|Cake or cupcake, chocolate with chocolate icing, bakery|cake
+cheesecake|Cheesecake||dairy|slice,slices|175|Cheesecake, plain|
+apple-pie|Apple pie||fruit|slice,slices|150|Pie, apple|pie
+ice-cream|Ice cream|vanilla|dairy|scoop,scoops|120|Ice cream, vanilla|
+dark-chocolate|Dark chocolate||sweet|piece,pieces|8|Dark chocolate candy|chocolate
+milk-chocolate|Milk chocolate||sweet|bar,bars|45|Chocolate candy|chocolate bar
+rice-pudding|Rice pudding||rice|half cup,half cups|130|Pudding, rice|kheer
+roti|Roti|medium|bread|roti,rotis|40|Bread, chappatti or roti|chapati;chapathi;rotli;phulka
+naan|Naan|quarter of a big one|bread|piece,pieces|44|Bread, naan|nan
+paratha|Paratha||bread|paratha,parathas|70|Bread, paratha|parotta
+puri|Puri||bread|puri,puris|36|Bread, puri|poori
+dal|Dal|cooked lentils|beans|cup,cups|240|Dal|daal;dhal
+rajma|Rajma|kidney bean curry|beans|cup,cups|~240|Kidney beans, from dried, no added fat@150 + Tomatoes, raw@50 + Onions, raw@30 + Vegetable oil, NFS@10|kidney bean curry
+chole|Chole|chickpea curry|beans|cup,cups|~240|Chickpeas, from dried, no added fat@150 + Tomatoes, raw@50 + Onions, raw@30 + Vegetable oil, NFS@10|chana masala;chana
+sambar|Sambar|lentils and vegetables|beans|cup,cups|~245|Lentils, from dried, no added fat@80 + Tomatoes, raw@40 + Onions, raw@30 + Carrots, raw@30 + Vegetable oil, NFS@5 + Water, tap@60|sambhar
+chicken-curry|Chicken curry||chicken|cup,cups|240|Chicken curry|
+vegetable-curry|Vegetable curry||veg|cup,cups|240|Vegetable curry|sabzi;sabji
+fish-curry|Fish curry||fish|cup,cups|240|Fish curry|
+egg-curry|Egg curry|2 eggs|egg|serving,servings|~200|Egg, whole, boiled or poached@100 + Tomatoes, raw@50 + Onions, raw@40 + Vegetable oil, NFS@10|
+chicken-biryani|Chicken biryani||rice|cup,cups|196|Biryani with chicken|biryani
+vegetable-biryani|Vegetable biryani||rice|cup,cups|172|Biryani with vegetables|veg biryani
+butter-chicken|Butter chicken||chicken|cup,cups|~240|Chicken thigh, baked, broiled, or roasted, skin not eaten, from raw@120 + Tomatoes, raw@70 + Cream, heavy@30 + Butter, NFS@10 + Onions, raw@10|
+chicken-tikka-masala|Chicken tikka masala||chicken|cup,cups|~240|Chicken breast, baked, broiled, or roasted, skin not eaten, from raw@120 + Tomatoes, raw@70 + Yogurt, whole milk, plain@20 + Cream, heavy@20 + Vegetable oil, NFS@10|tikka masala
+paneer|Paneer|like queso fresco|dairy|serving,servings|~100|Queso Fresco@100|
+palak-paneer|Palak paneer||veg|cup,cups|200|Palak Paneer|saag paneer
+paneer-curry|Paneer curry||dairy|cup,cups|~240|Queso Fresco@100 + Tomatoes, raw@80 + Onions, raw@40 + Vegetable oil, NFS@10 + Cream, heavy@10|paneer butter masala;paneer masala
+idli|Idli||rice|idli,idlis|38|Idli|idly
+dosa|Dosa|plain, medium|bread|dosa,dosas|80|Dosa, plain|dosai
+masala-dosa|Masala dosa|small, with filling|bread|dosa,dosas|113|Dosa, with filling|
+upma|Upma||grain|cup,cups|170|Upma|
+poha|Poha|flattened rice|rice|cup,cups|~168|Rice, white, cooked, no added fat@130 + Onions, raw@20 + Peanuts, NFS@10 + Vegetable oil, NFS@8|
+curd-rice|Curd rice||rice|cup,cups|~220|Rice, white, cooked, no added fat@120 + Yogurt, whole milk, plain@100|yogurt rice
+raita|Raita||dairy|half cup,half cups|~122|Yogurt, whole milk, plain@100 + Cucumber, raw@22|
+samosa|Samosa|large|bread|samosa,samosas|100|Samosa|
+mango-lassi|Mango lassi||fruit|glass,glasses|~250|Yogurt, whole milk, plain@130 + Mango, raw@80 + Milk, whole@30 + Sugar, white, granulated or lump@10|lassi

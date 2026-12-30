@@ -9,7 +9,7 @@ import { FoodProvider } from '../FoodProvider';
 import { useFood } from '../FoodContext';
 import { FoodLogTile } from '../components/FoodLogTile';
 import { examples } from '../components/VoiceSheet';
-import { catalog } from '../foods/catalog';
+import { everyday } from '../foods/catalog';
 import { understandFood, wordsFor } from '../logic/say';
 import { LifeFoodTile } from '../components/LifeFoodTile';
 import {
@@ -308,7 +308,7 @@ describe('the page', () => {
 
 describe('adding', () => {
   test('every example that POS shows is understood completely', () => {
-    const words = wordsFor(catalog);
+    const words = wordsFor(everyday);
     for (const text of Object.values(examples).flat()) {
       const { foods, unknown } = understandFood(text, words);
       expect([text, foods.length > 1, unknown]).toEqual([text, true, []]);
