@@ -1,7 +1,8 @@
 import type { DaylightIconName } from '@/design-system/daylight';
+import { FOOD_REMINDER_HIDDEN, foodReminderWords } from '@/features/food/logic/reminders';
 import type { Tone } from '@/features/workout/components/parts';
 
-export type KindId = 'tasks' | 'morning' | 'water' | 'training' | 'focus';
+export type KindId = 'tasks' | 'morning' | 'water' | 'food' | 'training' | 'focus';
 export type Kind = {
   id: KindId;
   icon: DaylightIconName;
@@ -44,6 +45,16 @@ export const kinds: readonly Kind[] = [
     title: 'Time for water',
     body: 'A cool glass would feel good now.',
     hidden: 'A small reminder from POS.',
+  },
+  {
+    id: 'food',
+    icon: 'meal',
+    tone: 'success',
+    label: 'Food',
+    when: foodReminderWords.dinner.when,
+    title: foodReminderWords.dinner.title,
+    body: foodReminderWords.dinner.body,
+    hidden: FOOD_REMINDER_HIDDEN,
   },
   {
     id: 'training',

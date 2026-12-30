@@ -12,10 +12,12 @@ export function goneTiles(summary: DeletionSummary | undefined): Tile[] {
   };
   if (summary) {
     const { tasks, workouts, water_days, focus_minutes, reviews, programs } = summary;
+    const food = summary.food_days ?? 0;
     const hours = Math.floor(focus_minutes / 60);
     add(tasks, 'check', s(tasks, 'task', 'tasks'));
     add(workouts, 'dumbbell', s(workouts, 'workout', 'workouts'));
     add(water_days, 'drop', s(water_days, 'day of water', 'days of water'));
+    add(food, 'meal', s(food, 'day of food', 'days of food'));
     add(focus_minutes, 'clock', 'of focus', hours > 0 ? `${hours} h` : `${focus_minutes} min`);
     add(reviews, 'bars', s(reviews, 'weekly review', 'weekly reviews'));
     add(programs, 'flag', s(programs, 'program', 'programs'));

@@ -6,6 +6,8 @@ import { ApiError } from '@/api';
 import { ThemeProvider } from '@/design-system/theme';
 import type { SessionState } from '@/features/auth/session';
 import { reminderSettings } from '@/features/reminders/settings';
+import { foodService } from '@/features/food/data/service';
+import { overviewFixture } from '@/features/food/testFixtures';
 import { waterPreferences } from '@/features/water/data/preferences';
 import { onboardingService } from './data/useOnboarding';
 import { OnboardingScreen } from './OnboardingScreen';
@@ -48,7 +50,7 @@ jest.mock('expo-router', () => {
   };
 });
 
-const flags = ['VOICE', 'PROFILE', 'REMINDERS', 'WATER', 'WORKOUT', 'FOCUS', 'REVIEW'].map(
+const flags = ['VOICE', 'PROFILE', 'REMINDERS', 'WATER', 'WORKOUT', 'FOCUS', 'REVIEW', 'FOOD'].map(
   (name) => `EXPO_PUBLIC_${name}_ENABLED`,
 );
 const get = jest.spyOn(onboardingService, 'get');
@@ -126,12 +128,97 @@ test.each(['light', 'dark'] as const)(
   },
 );
 
+describe('the food goals', () => {
+  const store = jest.spyOn(foodService, 'saveSettings');
+  const read = jest.spyOn(foodService, 'overview');
+  const open = async (...more: string[]) => {
+    at(...before, ...more);
+    saved = {
+      ...saved,
+      about_you: { chosen_parts: ['food'], weight_grams: 70_000, main_goal: 'build_muscle' },
+    } as unknown as OnboardingResource;
+    wrap(<OnboardingScreen />);
+  };
+  beforeEach(() => store.mockImplementation(async (_token, settings) => settings));
+
+  test('are the ones Food needs, with a first idea from the weight', async () => {
+    await open();
+    await page('Your food goals');
+    press('Continue');
+    expect(screen.getByText('Please check your goals above, or tap Skip.')).toBeTruthy();
+    expect(store).not.toHaveBeenCalled();
+    press('Use 2000 for calories');
+    press('Use 110 for protein');
+    press('Use 28 for fiber');
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Pork' }));
+    press('Continue');
+    await page('When does your day start and end?');
+    expect(store.mock.calls[0]![1]).toEqual({
+      calorie_goal: 2000,
+      protein_goal_grams: 110,
+      fiber_goal_grams: 28,
+      are_calories_hidden: false,
+      avoided: ['pork'],
+      favorites: [],
+    });
+    expect(saved.finished_steps).toContain('food');
+  });
+  test('stay on the page when they were not saved', async () => {
+    store.mockRejectedValue(new ApiError('network', 'x'));
+    await open();
+    await page('Your food goals');
+    press('Use 2000 for calories');
+    press('Use 110 for protein');
+    press('Use 28 for fiber');
+    press('Continue');
+    expect(await screen.findByText(/your answer is still here/)).toBeTruthy();
+    expect(saved.finished_steps).not.toContain('food');
+  });
+  test('nobody gets stuck when the server has Food switched off', async () => {
+    store.mockRejectedValue(new ApiError('http', 'x', { status: 404, code: 'food_not_enabled' }));
+    await open();
+    await page('Your food goals');
+    press('Use 2000 for calories');
+    press('Use 110 for protein');
+    press('Use 28 for fiber');
+    press('Continue');
+    await page('When does your day start and end?');
+  });
+  test('can be skipped, and are read again after POS was closed', async () => {
+    await open();
+    await page('Your food goals');
+    press('Skip');
+    await page('When does your day start and end?');
+    expect(store).not.toHaveBeenCalled();
+    screen.unmount();
+    client.clear();
+    read.mockResolvedValue(overviewFixture());
+    await open('food', 'hours', 'reminders');
+    expect(await screen.findByText('110 g protein a day')).toBeTruthy();
+  });
+  test('the tour shows how it works, and nothing is heard or saved', async () => {
+    at('welcome', 'use', 'today', 'plan', 'voice');
+    saved = {
+      ...saved,
+      about_you: { chosen_parts: ['day', 'food'] },
+    } as unknown as OnboardingResource;
+    wrap(<OnboardingScreen />);
+    await page('Take care of yourself too');
+    expect(screen.getByText('0 of 110 g')).toBeTruthy();
+    press('“Two eggs and toast”');
+    expect(screen.queryByText('0 of 110 g')).toBeNull();
+    expect(screen.getByText(/^2 eggs/)).toBeTruthy();
+    expect(screen.getByText(/^1 slice/)).toBeTruthy();
+    expect(store).not.toHaveBeenCalled();
+  });
+});
+
 test('reminders are all off, the phone asks only after a choice, and a no is fine', async () => {
   at(...before, 'hours');
   wrap(<OnboardingScreen />);
   await page('What should POS remind you of?');
   const switches = await screen.findAllByRole('switch');
-  expect(switches).toHaveLength(5);
+  expect(switches).toHaveLength(6);
   expect(switches.every((one) => one.props.accessibilityState.checked === false)).toBe(true);
   fireEvent.press(screen.getByRole('switch', { name: 'Water' }));
   expect(screen.getByLabelText(/Time for water/)).toBeTruthy();

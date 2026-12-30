@@ -96,6 +96,10 @@ export function Scaffold({
         <ScrollView
           ref={scroll}
           showsVerticalScrollIndicator={false}
+          // Number pads have no Done key: scrolling closes them, and a button works at once.
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             flexGrow: 1,
             paddingHorizontal: 22,

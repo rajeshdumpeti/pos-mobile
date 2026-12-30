@@ -13,9 +13,17 @@ export const knownTotals = (
     return eaten.length ? totalOf(portionsOf(eaten), nutrient) : undefined;
   });
 
-export function averageLine(totals: readonly (Total | undefined)[], unit: string): string {
+export function averageLine(
+  totals: readonly (Total | undefined)[],
+  unit: string,
+  /** Today is in the picture, but not in the average. */
+  withToday = true,
+): string {
   const known = totals.filter((total) => total !== undefined);
-  if (!known.length) return 'Your average shows here after your first day.';
+  if (!known.length)
+    return withToday
+      ? 'Your average shows here after your first day.'
+      : 'Nothing was logged in this week.';
   const average = known.reduce((sum, total) => sum + total.value, 0) / known.length;
-  return `Average ${known.some((total) => total.atLeast) ? 'at least ' : ''}${wholeNumber(average)} ${unit} from ${known.length} known ${known.length === 1 ? 'day' : 'days'} before today`;
+  return `Average ${known.some((total) => total.atLeast) ? 'at least ' : ''}${wholeNumber(average)} ${unit} from ${known.length} known ${known.length === 1 ? 'day' : 'days'}${withToday ? ' before today' : ''}`;
 }

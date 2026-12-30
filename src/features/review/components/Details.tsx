@@ -2,6 +2,11 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { DayText, GlassCard } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
+import { FoodRow } from '@/features/food/components/FoodRow';
+import { WeekChart } from '@/features/food/components/WeekChart';
+import { ESTIMATES } from '@/features/food/components/words';
+import { wholeNumber } from '@/features/food/logic/numbers';
+import { proteinDays, proteinSources } from '@/features/food/logic/weekFood';
 import { sunColors } from '@/features/today/board/art';
 import { friendlyTime } from '@/features/today/presentation';
 import { Action, Row, RowCard, SectionTitle } from '@/features/workout/components/parts';
@@ -29,6 +34,7 @@ import { Choice, Choices } from './parts';
 export type DetailActions = {
   openDay: (date: string) => void;
   openWater: (date: string) => void;
+  openFood: () => void;
   openWorkout: (id: string) => void;
   openExercise: (key: string) => void;
   openWin: (win: Win) => void;
@@ -343,6 +349,63 @@ export function TwoGlasses({
   );
 }
 
+function FoodCard({ facts, actions }: Props) {
+  const { food } = facts;
+  if (!food) return null;
+  const sources = proteinSources(food.entries);
+  const unknown = proteinDays(food).some((day, index) => !day && food.dates[index]! < food.today);
+  return (
+    <>
+      <WeekChart
+        title={food.dates.includes(food.today) ? 'This week' : 'The week'}
+        days={food.dates}
+        today={food.today}
+        entries={food.entries}
+        settings={food.settings}
+      />
+      {unknown ? (
+        <RowCard>
+          <Row
+            icon="info"
+            tone="quiet"
+            title="? means not logged"
+            line="I don’t count it as zero, and it is not in the average."
+            last
+          />
+        </RowCard>
+      ) : null}
+      {sources.length > 0 ? (
+        <>
+          <SectionTitle title="Most of your protein" />
+          <GlassCard radius={26} style={{ paddingHorizontal: 16, paddingVertical: 6 }}>
+            {sources.map(({ name, picture, times, grams }, index) => (
+              <FoodRow
+                key={name}
+                first={index === 0}
+                picture={picture}
+                title={name}
+                lines={[countOf(times, 'time')]}
+                spoken={`${name}, ${countOf(times, 'time')}, ${wholeNumber(grams)} grams of protein`}
+                trailing={
+                  <DayText
+                    variant="label"
+                    accessibilityElementsHidden
+                    importantForAccessibility="no"
+                  >{`${wholeNumber(grams)} g`}</DayText>
+                }
+              />
+            ))}
+          </GlassCard>
+        </>
+      ) : null}
+      <Action label="Open Food" onPress={actions.openFood} />
+      <DayText variant="support" color="textSecondary" style={{ textAlign: 'center' }}>
+        {ESTIMATES}
+      </DayText>
+    </>
+  );
+}
+
 function Focus({ facts }: Props) {
   const { focus } = facts;
   if (!focus) return null;
@@ -512,6 +575,7 @@ const views: Record<CardKind, (props: Props) => ReactNode> = {
   week: Week,
   training: Training,
   water: Water,
+  food: FoodCard,
   focus: Focus,
   time: Time,
   stuck: Stuck,

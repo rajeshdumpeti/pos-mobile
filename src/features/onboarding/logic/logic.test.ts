@@ -26,6 +26,7 @@ const all: Features = {
   workout: true,
   water: true,
   focus: true,
+  food: true,
   review: true,
   reminders: true,
 };
@@ -34,6 +35,7 @@ const none: Features = {
   workout: false,
   water: false,
   focus: false,
+  food: false,
   review: false,
   reminders: false,
 };
@@ -43,12 +45,24 @@ describe('pages', () => {
     expect(flowFor(all)).toHaveLength(12);
     expect(flowFor(none)).toEqual(['welcome', 'today', 'plan', 'body', 'goal', 'hours', 'ready']);
     expect(partsOf(none)).toEqual(['day']);
-    expect(partsOf(all)).toEqual(['day', 'workout', 'water', 'focus']);
+    expect(partsOf(all)).toEqual(['day', 'workout', 'food', 'water', 'focus']);
   });
   test('what was picked comes first', () => {
     expect(tourFor(all, ['focus'])).toEqual(['life', 'today', 'plan', 'voice', 'review']);
     expect(tourFor(all, ['day', 'focus'])[0]).toBe('today');
-    expect(lifePartsFor(all, ['focus'])).toEqual(['focus', 'workout', 'water']);
+    expect(lifePartsFor(all, ['focus'])).toEqual(['focus', 'workout', 'food', 'water']);
+  });
+  test('the food goals come only for people who picked Food, after weight and goal', () => {
+    expect(flowFor(all, ['day'])).not.toContain('food');
+    expect(flowFor(none, ['food'])).not.toContain('food');
+    const flow = flowFor(all, ['food']);
+    expect(flow.slice(flow.indexOf('goal'))).toEqual([
+      'goal',
+      'food',
+      'hours',
+      'reminders',
+      'ready',
+    ]);
   });
   test('it opens the first page that is not finished, also when a new page is added later', () => {
     const flow = flowFor(all);

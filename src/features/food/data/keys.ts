@@ -7,5 +7,6 @@ export const foodKeys = {
   /** Beside the others: what a package says does not change when food is added. */
   products: (account: string, text: string) =>
     [...planningRoot, account, 'food-products', text] as const,
+  week: (account: string, start: string) => [...foodKeys.all(account), 'week', start] as const,
   about: (account: string) => [...foodKeys.all(account), 'about'] as const,
 };

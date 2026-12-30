@@ -21,4 +21,6 @@ export type DeletionSummary = {
   focus_minutes: number;
   reviews: number;
   programs: number;
+  /** An older server does not count it. */
+  food_days?: number;
 };

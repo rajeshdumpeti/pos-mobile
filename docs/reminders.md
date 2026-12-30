@@ -117,6 +117,7 @@ adapters. If a module needs something the engine lacks, report it as a "LOGIC CH
 | `focus.timer` (`src/features/focus/logic/reminders.ts`)       | When a round ends and when its break ends. Taken back on pause and stop                                                                            | "Time is up" / "Well done. Take a short break." and "Your break is over" / "Ready for another round?". Private: "Your timer in POS has ended."                                                                 | `focus`      |
 | `workout.rest` (`src/features/workout/logic/restReminder.ts`) | When the rest between two sets is over. Not while the gym screen is open, and taken back on skip, pause and finish                                 | "Rest is over", and never what someone trains                                                                                                                                                                  | `training`   |
 | `workout.day` (`src/features/workout/logic/dayReminder.ts`)   | On each open training day of the next 7 days at the chosen time (5:30 PM at first). Off until turned on. Taken back when trained, moved or skipped | "Upper body today" / "About 30 min. Your numbers are ready." for the next one, "Training day" / "Your next workout is ready." for later ones. With the name hidden: "POS reminder" / "Open the app to see it." | `training`   |
+| `food.day` (`src/features/food/logic/reminders.ts`)           | Today and tomorrow, before dinner while protein is left, or after lunch when nothing is logged. Off until turned on                                | "Dinner is coming up" / "Dinner is a good moment for protein.", or "What did you have for lunch?" / "One sentence is enough." Never a number                                                                   | `food`       |
 
 All are user-timed, local and on by default, and all files are pure functions. The words of
 `focus.timer` never say what the focus is about, and those of `workout.rest` never what is trained. An item gets a
@@ -184,7 +185,7 @@ foreground handler, and any waiting `pos.v1:` reminders are cancelled once at si
 ## What the person chose (Profile)
 
 `src/features/reminders/settings.ts` keeps the main switch, "Hide names", Tasks, Good morning and its
-time, and Focus timer, per account and on this phone only. Water and Training keep their own choice in
+time, and Focus timer, per account and on this phone only. Water, Training and Food keep their own choice in
 their feature. The engine asks it before every plan (`createReminderSettingsReader`): a kind that is
 off takes back what is waiting, and hidden names use `privateBody`. An effect that plans reminders
 must depend on `useReminderRevision()`, so a change in Profile plans them again. Without

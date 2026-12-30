@@ -20,7 +20,7 @@ import type { KindId } from '../logic/kinds';
 export function NotificationsScreen() {
   const router = useRouter();
   const access = useNotificationAccess();
-  const { ready, on, hideNames, list, turnAll, hide, turn, setTime } = useKinds();
+  const { ready, on, hideNames, list, turnAll, hide, turn, setTime, otherOption } = useKinds();
   const [last, setLast] = useState<KindId>('tasks');
   const [picking, setPicking] = useState<KindState>();
   if (!ready || !access) return <Page title="Notifications">{null}</Page>;
@@ -90,6 +90,10 @@ export function NotificationsScreen() {
                   setLast(kind.id);
                   setPicking(kind);
                 }}
+                onOption={() => {
+                  setLast(kind.id);
+                  otherOption(kind.id);
+                }}
               />
             ))}
           </RowCard>
@@ -114,15 +118,22 @@ function KindLine({
   last,
   onTurn,
   onTime,
+  onOption,
 }: {
   kind: KindState;
   last: boolean;
   onTurn: (on: boolean) => void;
   onTime: () => void;
+  onOption: () => void;
 }) {
   const { daylight } = useTheme();
-  const { icon, tone, label, when, on, time, resting } = kind;
-  const timed = on && time !== undefined;
+  const { icon, tone, label, when, on, time, option, resting } = kind;
+  const more =
+    time !== undefined
+      ? { title: 'Time', value: clockLabel(time), onPress: onTime }
+      : option !== undefined
+        ? { title: 'Moment', value: option, onPress: onOption }
+        : undefined;
   return (
     <View>
       <SwitchLine
@@ -133,16 +144,16 @@ function KindLine({
         value={on}
         disabled={Boolean(resting)}
         onChange={onTurn}
-        last={last || timed}
+        last={last || Boolean(on && more)}
       />
-      {timed ? (
+      {on && more ? (
         <View style={{ paddingLeft: 50, marginTop: -8 }}>
           <Row
-            title="Time"
-            value={clockLabel(time)}
-            spoken={`${label} time, ${clockLabel(time)}`}
+            title={more.title}
+            value={more.value}
+            spoken={`${label} ${more.title.toLowerCase()}, ${more.value}`}
             last
-            onPress={onTime}
+            onPress={more.onPress}
           />
           {last ? null : (
             <View

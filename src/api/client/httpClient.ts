@@ -15,6 +15,9 @@ export type HttpRequest<TBody = never> = {
   query?: Readonly<{
     timezone?: string;
     selected_date?: string;
+    /** Only for reading the food of some days. */
+    start_date?: string;
+    end_date?: string;
     limit?: number;
     cursor?: string;
     source?: 'all' | 'today' | 'plan';
@@ -142,6 +145,7 @@ export function createHttpClient({
       const programs = input.path.startsWith('/api/v1/programs');
       const water = input.path === '/api/v1/water';
       const food = input.path === '/api/v1/food';
+      const foodDays = input.path === '/api/v1/food/entries' && input.method === 'GET';
       const workout = input.path === '/api/v1/workout';
       const focus = input.path === '/api/v1/focus';
       const review = input.path.startsWith('/api/v1/review/weeks/');
@@ -157,6 +161,7 @@ export function createHttpClient({
           !programs &&
           !water &&
           !food &&
+          !foodDays &&
           !workout &&
           !focus &&
           !review &&
@@ -182,13 +187,20 @@ export function createHttpClient({
                         ? ['timezone', 'expected_version']
                         : workoutList
                           ? ['limit', 'cursor']
-                          : ['timezone']
+                          : foodDays
+                            ? ['start_date', 'end_date']
+                            : ['timezone']
             ).includes(key),
         ) ||
         (!count &&
           !itemDelete &&
           !workoutList &&
+          !foodDays &&
           (typeof q.timezone !== 'string' || !q.timezone || q.timezone.length > 128)) ||
+        (foodDays &&
+          [q.start_date, q.end_date].some(
+            (day) => typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day),
+          )) ||
         (q.source !== undefined && !['all', 'today', 'plan'].includes(q.source)) ||
         (plan &&
           (typeof q.selected_date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(q.selected_date))) ||

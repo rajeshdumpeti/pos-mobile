@@ -1,5 +1,6 @@
 import {
   isFocusBuildEnabled,
+  isFoodBuildEnabled,
   isProfileBuildEnabled,
   isRemindersBuildEnabled,
   isReviewBuildEnabled,
@@ -15,6 +16,7 @@ export const buildFeatures = (): Features => ({
   workout: isWorkoutBuildEnabled(),
   water: isWaterBuildEnabled(),
   focus: isFocusBuildEnabled(),
+  food: isFoodBuildEnabled(),
   review: isReviewBuildEnabled(),
   // Without the Profile page nobody could change these choices later.
   reminders: isRemindersBuildEnabled() && isProfileBuildEnabled(),

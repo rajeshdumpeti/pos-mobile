@@ -17,6 +17,7 @@ import { useTheme } from '@/design-system/theme';
 import { ComingSoonScreen } from '@/features/app-shell/ShellScreens';
 import { ShellHeader } from '@/features/app-shell/ShellHeader';
 import { TabScreen } from '@/features/app-shell/TabScreen';
+import { foodRoutes } from '@/features/food/routes';
 import { usePlanAction } from '@/features/today/usePlanAction';
 import { Appear } from '@/features/workout/components/Appear';
 import { Touch } from '@/features/workout/components/Touch';
@@ -120,6 +121,7 @@ export function ReviewScreen() {
       setSheet(
         facts && canCorrect(date, facts.today) ? { kind: 'water', date } : { kind: 'day', date },
       ),
+    openFood: () => router.navigate(foodRoutes.home),
     openWorkout,
     openExercise: (key) => router.navigate({ pathname: workoutRoutes.exercise, params: { key } }),
     openWin: (win) =>
@@ -380,6 +382,7 @@ export function ReviewScreen() {
             facts={facts}
             onTasks={() => setSheet({ kind: 'day', date: facts.today })}
             onWater={() => setSheet({ kind: 'water', date: facts.today })}
+            onFood={details.openFood}
             onWorkout={openWorkout}
           />
           <NoteButton note={note} onPress={() => setSheet({ kind: 'dayNote' })} />

@@ -62,7 +62,7 @@ export const partWords = {
   water: { label: 'Water', line: 'Eight glasses a day', icon: 'drop', tone: 'success' },
   focus: { label: 'Focus', line: 'A timer, phone away', icon: 'clock', tone: 'dusk' },
   goals: { label: 'Goals', line: 'Small steps every week', icon: 'target', tone: 'success' },
-  food: { label: 'Food', line: 'What you eat', icon: 'meal', tone: 'success' },
+  food: { label: 'Food', line: 'Say what you ate', icon: 'meal', tone: 'success' },
 } as const satisfies Record<AppPart, { label: string; line: string; icon: string; tone: string }>;
 
 export const goalWords = {

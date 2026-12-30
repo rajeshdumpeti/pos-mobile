@@ -4,6 +4,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ApiError } from '@/api';
 import { ThemeProvider } from '@/design-system/theme';
 import type { SessionState } from '@/features/auth/session';
+import { FoodState, type FoodContext } from '@/features/food/FoodContext';
+import { foodService } from '@/features/food/data/service';
+import { entryFixture, overviewFixture } from '@/features/food/testFixtures';
 import { PlanningProvider } from '@/features/today/PlanningProvider';
 import type { PlanningService } from '@/features/today/service';
 import type { PlanItem } from '@/features/today/types';
@@ -418,5 +421,74 @@ describe('the four pictures', () => {
     fireEvent.changeText(screen.getByLabelText('What got in the way?'), ' The line was busy ');
     await press('Save');
     expect(stored.review?.reason).toMatchObject({ code: null, text: 'The line was busy' });
+  });
+});
+
+describe('Food in Review', () => {
+  const eggs = (id: number, day: string, quantity = 4) =>
+    entryFixture(id, 'egg', 'lunch', { local_date: day, quantity });
+  const entries = [
+    eggs(1, '2027-01-18'),
+    eggs(2, '2027-01-19'),
+    eggs(3, '2027-01-21'),
+    eggs(4, '2027-01-24', 2),
+  ];
+  const older = jest.spyOn(foodService, 'entries');
+  const open = async (changes: Partial<FoodContext> = {}, mode?: 'light' | 'dark') => {
+    show(
+      <FoodState.Provider
+        value={
+          {
+            off: false,
+            offline: false,
+            today: '2027-01-24',
+            overview: overviewFixture(),
+            entries,
+            ...changes,
+          } as FoodContext
+        }
+      >
+        <ReviewScreen />
+      </FoodState.Provider>,
+      mode,
+    );
+    await waitFor(() => screen.getByText('Your week is ready'));
+    await settle();
+  };
+
+  it.each(['light', 'dark'] as const)('has a card with its details, in %s', async (mode) => {
+    await open({}, mode);
+    await press(/^Food\. \d+ grams of protein a day, from 3 known days/);
+    await settle();
+    expect(screen.getByText('Most of your protein')).toBeTruthy();
+    expect(screen.getByText('4 times')).toBeTruthy();
+    expect(screen.getByText('? means not logged')).toBeTruthy();
+    expect(older).not.toHaveBeenCalled();
+    await press('Open Food');
+    expect(mockNavigate).toHaveBeenCalledWith('/(app)/food');
+  });
+  it('shows today on its plate', async () => {
+    await open();
+    fireEvent.press(screen.getByRole('tab', { name: 'Today' }));
+    await settle();
+    expect(button(/^Food\. \d+ grams of protein, your goal is 110/)).toBeTruthy();
+  });
+  it('is not there when it is off or was never used', async () => {
+    await open({ entries: [] });
+    expect(screen.queryByText('Food')).toBeNull();
+    screen.unmount();
+    await open({ off: true, overview: undefined });
+    expect(screen.queryByText('Food')).toBeNull();
+  });
+  it('reads a week the phone does not have', async () => {
+    older.mockResolvedValue([eggs(9, '2027-01-05')]);
+    await open();
+    await press('Week before');
+    await settle();
+    expect(older).not.toHaveBeenCalled();
+    await press('Week before');
+    await settle();
+    expect(older.mock.calls[0]!.slice(0, 3)).toEqual(['token', '2027-01-04', '2027-01-10']);
+    expect(button('Food. 1 day logged')).toBeTruthy();
   });
 });

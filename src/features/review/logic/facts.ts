@@ -6,6 +6,7 @@ import { addDays, weekStart } from '@/features/workout/logic/dates';
 import type { Schedule } from '@/features/workout/logic/schedule';
 import { firstWeek, weekReport, type WeekReport } from '@/features/workout/logic/week';
 import type { WorkoutOverview } from '@/features/workout/types';
+import type { WeekFood } from '@/features/food/logic/weekFood';
 import type { ReviewWeek } from '../types';
 
 /** The chart colour of each part, the same as on Today. */
@@ -58,6 +59,7 @@ export type Facts = {
   training?: WeekReport;
   water?: WaterWeek;
   focus?: FocusWeek;
+  food?: WeekFood;
 };
 
 /** Moved once is life. Twice or more, and the coach asks. */
@@ -70,6 +72,7 @@ export function factsOf(
     showWater: boolean;
     showFocus: boolean;
     workout?: { overview: WorkoutOverview; schedule: Schedule };
+    food?: WeekFood;
   },
 ): Facts {
   const { week_start: start, week_end: end, local_date: today } = week;
@@ -107,6 +110,7 @@ export function factsOf(
     training: trainingOf(start, parts.workout),
     water: parts.showWater && week.water ? waterOf(week.water, dates, last) : undefined,
     focus: parts.showFocus && week.focus ? focusOf(week.focus, dates) : undefined,
+    food: parts.food,
   };
 }
 
@@ -158,7 +162,8 @@ export function knownDays(facts: Facts): number {
       finishedOn(facts, date).length > 0 ||
       workoutsOn(facts, date).length > 0 ||
       facts.water?.days.some((day) => day.date === date && day.count) ||
-      facts.focus?.days.some((day) => day.date === date && day.seconds > 0),
+      facts.focus?.days.some((day) => day.date === date && day.seconds > 0) ||
+      facts.food?.entries.some((entry) => entry.local_date === date),
   ).length;
 }
 /** Too little to say anything about. */
