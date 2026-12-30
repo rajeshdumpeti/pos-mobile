@@ -11,6 +11,9 @@ eslint.config.js
 jest.setup.js
 metro.config.js
 
+# Made by scripts/food/build-food-list.mjs, one food on each line.
+/src/features/food/foods/list.json
+
 # Archived QA run outputs; preserve recorded evidence.
 /qa-output/today-acceptance-2026-10-06/
 

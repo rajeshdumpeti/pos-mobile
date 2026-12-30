@@ -1,5 +1,6 @@
 import type { AppPart } from '@/features/onboarding/types';
 import type { DaylightIconName } from '@/design-system/daylight';
+import type { FoodToday } from '@/features/food/logic/today';
 import { glassesDue } from '@/features/water/logic/words';
 import type { TrainingToday } from '@/features/workout/logic/today';
 import { friendlyTime } from '../../presentation';
@@ -12,6 +13,8 @@ export type CoachAction =
   | { type: 'notNow'; id: string }
   | { type: 'tomorrow'; id: string }
   | { type: 'drink' }
+  /** Opens Food, ready to say or search what was eaten. */
+  | { type: 'eat'; meal?: 'lunch' }
   | { type: 'say' }
   | { type: 'write' }
   | { type: 'planTraining' }
@@ -27,7 +30,7 @@ export type CoachAction =
   | { type: 'seeTomorrow' };
 export type CoachButton = { label: string; action: CoachAction };
 export type CoachWords = {
-  /** The row this is about: a task id, `water` or `training`. */
+  /** The row this is about: a task id, `water`, `food` or `training`. */
   about?: string;
   label: string;
   icon: DaylightIconName;
@@ -47,6 +50,8 @@ export type CoachFacts = {
   items: readonly PlanItem[];
   /** Glasses today. Left out when Water is off or hidden. */
   water?: { count: number; goal: number };
+  /** Left out without goals, or when Food is off or hidden. */
+  food?: Pick<FoodToday, 'isLunchOpen' | 'left'>;
   /** What Workout knows about today. Left out without a plan, or when Training is hidden. */
   training?: TrainingToday;
   /** When the person usually trains: the time of the training reminder, when it is on. */
@@ -66,6 +71,8 @@ export type CoachFacts = {
 
 const EVENING = 20 * 60;
 const LATE_AFTERNOON = 17 * 60;
+/** Before this, protein that is left is only a normal day. */
+const FOOD_FROM = 16 * 60;
 /** Without a time of their own, nobody is sent to the gym after 9 PM. */
 const TOO_LATE = 21 * 60;
 /** A chosen time leads the day this long. Then training only waits in the list. */
@@ -76,12 +83,12 @@ const DONE_IS_NEWS_MS = 2 * 60 * 60_000;
 /**
  * One coach, fixed rules, the same answer for the same facts. The first rule that fits wins:
  * a workout that is going on, something with a time now, a priority, something whose time has
- * passed, the other tasks, water, training, the end of the day, and only then "you're free". When
+ * passed, the other tasks, food, water, training, the end of the day, and only then "you're free". When
  * the person chose a time to train, training counts as something with a time. Without one it comes
  * before the other tasks from 5 PM on. It never fills free time.
  */
 export function coach(facts: CoachFacts): CoachWords {
-  const { items, can, training, water, minutes } = facts;
+  const { items, can, training, water, food, minutes } = facts;
   const now = facts.now.getTime();
   const open = openInOrder(items);
   const ready = open.filter((item) => !facts.waiting(item.id));
@@ -244,6 +251,34 @@ export function coach(facts: CoachFacts): CoachWords {
       buttons: forTask(task),
     };
 
+  const canAskFood = minutes < EVENING && !facts.waiting('food');
+  if (food?.isLunchOpen && canAskFood)
+    return {
+      about: 'food',
+      label: 'Food',
+      icon: 'meal',
+      title: 'I don’t know about lunch',
+      text: 'Did you eat? One sentence is enough.',
+      why: 'You log your food, and there is nothing for lunch yet. It is fine to leave it open. Open means unknown, not zero.',
+      buttons: [
+        { label: 'Tell the coach', action: { type: 'eat', meal: 'lunch' } },
+        { label: 'Not today', action: { type: 'notNow', id: 'food' } },
+      ],
+    };
+  if (food?.left && minutes >= FOOD_FROM && canAskFood)
+    return {
+      about: 'food',
+      label: 'Food',
+      icon: 'meal',
+      title: `${food.left.grams} g protein to go`,
+      text: food.left.idea ?? 'Dinner is a good moment for it.',
+      why: 'It is your own goal minus what you logged today. This is an idea, not a diet plan. If you ate more than I know, just add it.',
+      buttons: [
+        { label: 'Add food', action: { type: 'eat' } },
+        { label: 'Not today', action: { type: 'notNow', id: 'food' } },
+      ],
+    };
+
   if (
     water &&
     water.count < Math.min(water.goal, glassesDue(minutes)) &&
@@ -278,7 +313,12 @@ export function coach(facts: CoachFacts): CoachWords {
       label: 'Done',
       icon: 'check',
       title: `${training.name} is done`,
-      text: training.note,
+      text: [
+        training.note,
+        food?.left && minutes < TOO_LATE ? 'Some protein with your next meal helps.' : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
       why: 'You finished your workout and nothing else is waiting. Rest is part of it.',
       buttons: [
         { label: 'See what I did', action: { type: 'seeWorkout', id: training.id } },

@@ -31,6 +31,14 @@ export function isProgramsBuildEnabled(): boolean {
 }
 
 /**
+ * Build-time switch for Food. Only the exact string "true" enables it. The server has its own
+ * switch, `FOOD_ENABLED`.
+ */
+export function isFoodBuildEnabled(): boolean {
+  return process.env.EXPO_PUBLIC_FOOD_ENABLED === 'true';
+}
+
+/**
  * Build-time switch for Water. Only the exact string "true" enables it; anything else, including a
  * missing variable, keeps it off. The server has its own switch, `WATER_ENABLED`.
  */

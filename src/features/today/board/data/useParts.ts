@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { isRemindersBuildEnabled, isWaterBuildEnabled, isWorkoutBuildEnabled } from '@/config/env';
+import { useOptionalFood } from '@/features/food/FoodContext';
+import { ofDay } from '@/features/food/logic/day';
+import { portionsOf, totalLabel, totalOf } from '@/features/food/logic/numbers';
+import { foodToday } from '@/features/food/logic/today';
 import { useWaterPreferences } from '@/features/water/data/preferences';
 import { useWaterDay } from '@/features/water/data/useWater';
 import { GLASS_COUNT } from '@/features/water/types';
@@ -11,15 +15,15 @@ import { trainingToday } from '@/features/workout/logic/today';
 import { extrasName, sessionLine } from '@/features/workout/logic/words';
 import { useTraining } from '@/features/workout/TrainingContext';
 import type { TodayBoard } from '../../types';
-import { tasksPart, trainingPart, waterPart, type SunDay } from '../logic/sun';
+import { foodPart, tasksPart, trainingPart, waterPart, type SunDay } from '../logic/sun';
 import { useTodayPreferences } from './preferences';
 
 /** Today waits this long for the other parts, so the coach does not change its mind on opening. */
 const SETTLE_MS = 1_500;
 
 /**
- * Everything around the tasks: Water and Workout. Each part can be off, hidden, still loading or
- * broken on its own, and never takes the others down. A new module (Food, Money) joins here.
+ * Everything around the tasks: Water, Workout and Food. Each part can be off, hidden, still loading or
+ * broken on its own, and never takes the others down. A new module (Money) joins here.
  */
 export function useParts(account: string) {
   const choices = useTodayPreferences(account);
@@ -38,10 +42,17 @@ export function useParts(account: string) {
   /** Added to a rest day by the person. */
   const extras = schedule?.extrasOn(workout.today) ?? [];
 
+  const food = useOptionalFood();
+  const foodOn = Boolean(food && !food.off && choices.ready && !choices.hideFood);
+  const foodGoals = foodOn ? food?.overview?.settings : undefined;
+  /** Added a moment ago and still on its way to the sun. */
+  const eaten = food?.entries.filter((entry) => !food.justAdded.includes(entry.id)) ?? [];
+
   const loading =
     !choices.ready ||
     !waterChoices.ready ||
     (waterOn && waterDay.loading) ||
+    (foodOn && Boolean(food?.loading)) ||
     (trainingOn && workout.loading);
   // Once settled, it stays settled: a later refresh never brings the loading picture back.
   const [settled, setSettled] = useState(false);
@@ -76,6 +87,22 @@ export function useParts(account: string) {
       waterDay.water?.has_history || waterDay.water?.days.some((day) => day.filled_count > 0),
     ),
     refreshWater: waterDay.refresh,
+    /** Only with goals: without them Food waits in Life and asks for nothing here. */
+    food:
+      food && foodGoals
+        ? foodToday({
+            entries: eaten,
+            settings: foodGoals,
+            today: food.today,
+            minute: food.now(),
+          })
+        : undefined,
+    foodFailed: foodOn && !food?.overview && food?.failure?.kind === 'other',
+    refreshFood: food?.refresh,
+    foodSwitch: food?.overview?.settings
+      ? { shown: !choices.hideFood, change: () => choices.change({ hideFood: !choices.hideFood }) }
+      : undefined,
+    foodUsed: Boolean(food?.entries.length),
     training: {
       finished,
       planned: planned
@@ -126,6 +153,9 @@ export function useParts(account: string) {
           parts: [
             tasksPart(day.item_count, day.completed_count),
             ...(glasses === undefined ? [] : [waterPart(glasses, GLASS_COUNT)]),
+            ...(foodGoals
+              ? [foodPartOn(ofDay(eaten, day.local_date), foodGoals.protein_goal_grams)]
+              : []),
             // Finished workouts only: a planned one is not a zero.
             ...(trained && !(today && isArriving)
               ? [trainingPart(trained.name, trained.entries.length)]
@@ -134,5 +164,14 @@ export function useParts(account: string) {
         };
       }),
   };
+}
+
+function foodPartOn(entries: ReturnType<typeof ofDay>, goal: number) {
+  const protein = totalOf(portionsOf(entries), 'protein');
+  return foodPart(
+    protein.value,
+    goal,
+    entries.length ? `${totalLabel(protein)} of ${goal} g protein` : 'Not logged yet',
+  );
 }
 export type Parts = ReturnType<typeof useParts>;

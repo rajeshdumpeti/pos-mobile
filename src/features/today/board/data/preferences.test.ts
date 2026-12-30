@@ -11,16 +11,21 @@ test('shows everything until told otherwise, also after unreadable storage', asy
   for (const saved of [undefined, 'not json', '{"hideSun":"yes"}']) {
     const { store } = setup(saved);
     await store.load('a');
-    expect(store.get('a')).toEqual({ hideSun: false, hideTraining: false, ready: true });
+    expect(store.get('a')).toEqual({
+      hideSun: false,
+      hideTraining: false,
+      hideFood: false,
+      ready: true,
+    });
   }
 });
-test('keeps two yes/no choices per account and nothing else', async () => {
+test('keeps yes/no choices per account and nothing else', async () => {
   const { store, storage } = setup('{"hideTraining":true}');
   await store.load('a');
   await store.change('a', { hideSun: true });
   expect(storage.setItem).toHaveBeenCalledWith(
     '@pos/today/v1/a',
-    '{"hideSun":true,"hideTraining":true}',
+    '{"hideSun":true,"hideTraining":true,"hideFood":false}',
   );
   expect(store.get('b').hideSun).toBe(false);
 });

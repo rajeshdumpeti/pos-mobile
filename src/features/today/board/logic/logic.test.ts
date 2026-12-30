@@ -4,7 +4,7 @@ import { changeBoard } from './change';
 import { coach, type CoachFacts } from './coach';
 import { momentOf, openInOrder } from './day';
 import { proposalFor } from './different';
-import { isUnknown, sunRays, tasksPart, trainingPart, waterPart } from './sun';
+import { foodPart, isUnknown, sunRays, tasksPart, trainingPart, waterPart } from './sun';
 
 const facts = (clock: string, over: Partial<CoachFacts> = {}): CoachFacts => {
   const [hour = 0, minute = 0] = clock.split(':').map(Number);
@@ -30,6 +30,52 @@ const planned = {
   line: '4 exercises, about 30 min',
   note: 'Bench press goes up: 42.5 kg × 10.',
 } as const;
+
+describe('food in the coach', () => {
+  const left = { grams: 35, idea: 'Salmon has 36 g.' };
+  const milk = task('Buy milk');
+  it('comes after the tasks and before water', () => {
+    const food = { isLunchOpen: false, left };
+    const water = { count: 0, goal: 8 };
+    expect(coach(facts('17:00', { food, water, items: [milk] })).about).toBe(milk.id);
+    const words = coach(facts('17:00', { food, water }));
+    expect(words).toMatchObject({
+      about: 'food',
+      title: '35 g protein to go',
+      text: 'Salmon has 36 g.',
+    });
+    expect(words.why).toContain('not a diet plan');
+  });
+  it('says nothing about protein before the late afternoon, and never in the evening', () => {
+    const food = { isLunchOpen: false, left };
+    for (const clock of ['12:00', '15:59', '20:00', '22:30'])
+      expect(coach(facts(clock, { food })).about).not.toBe('food');
+  });
+  it('asks about lunch, and “Not today” makes food quiet', () => {
+    const food = { isLunchOpen: true };
+    expect(coach(facts('15:00', { food })).title).toBe('I don’t know about lunch');
+    expect(coach(facts('15:00', { food, waiting: (id) => id === 'food' })).about).toBeUndefined();
+  });
+  it('mentions protein after a workout, but not late', () => {
+    const training = {
+      kind: 'done',
+      id: 'w',
+      name: 'Upper body',
+      note: 'Good work.',
+      finishedAt: new Date(at('12:00')).getTime(),
+    } as const;
+    const food = { isLunchOpen: false, left };
+    expect(coach(facts('12:30', { food, training })).text).toBe(
+      'Good work. Some protein with your next meal helps.',
+    );
+    expect(coach(facts('12:30', { training })).text).toBe('Good work.');
+  });
+  it('is one ray for 10 g, and never more than full', () => {
+    expect(foodPart(55, 110, '')).toMatchObject({ total: 11, done: 5.5 });
+    expect(foodPart(300, 110, '')).toMatchObject({ total: 11, done: 11 });
+    expect(isUnknown({ date: TODAY, parts: [foodPart(0, 110, '')] })).toBe(true);
+  });
+});
 
 describe('coach', () => {
   const report = task('Send the report', { is_priority: true });
