@@ -1,5 +1,10 @@
 import { useRef, type ReactNode } from 'react';
 import { View, useWindowDimensions } from 'react-native';
+import { Plate } from '@/features/food/components/Plate';
+import { ProteinWeek } from '@/features/food/components/ProteinWeek';
+import { ofDay } from '@/features/food/logic/day';
+import { totalLabel, totalSpoken, valueOf } from '@/features/food/logic/numbers';
+import { proteinOf, weekProtein } from '@/features/food/logic/weekFood';
 import { GLASS_COUNT } from '@/features/water/types';
 import { Appear } from '@/features/workout/components/Appear';
 import { listWords } from '@/features/workout/logic/dates';
@@ -19,12 +24,13 @@ import {
 } from './charts/Charts';
 import { Tile } from './parts';
 
-export type CardKind = 'week' | 'training' | 'water' | 'focus' | 'time' | 'stuck';
+export type CardKind = 'week' | 'training' | 'water' | 'food' | 'focus' | 'time' | 'stuck';
 export type Box = { x: number; y: number; width: number; height: number };
 export const cardTitles: Record<CardKind, string> = {
   week: 'My week',
   training: 'Training',
   water: 'Water',
+  food: 'Food',
   focus: 'Focus',
   time: 'Best time',
   stuck: 'Stuck',
@@ -112,7 +118,8 @@ export function WeekBoard({
       </Tile>
     ),
   });
-  const { training, water, focus, putOff } = facts;
+  const { training, water, focus, food, putOff } = facts;
+  const protein = food && weekProtein(food);
   const best = bestTime(facts);
   const isLeftOut = Boolean(best && leftOut.includes(best.part));
   const inner = half - 30;
@@ -120,6 +127,9 @@ export function WeekBoard({
   const missing = water?.days
     .filter((day) => day.count === undefined)
     .map((day) => weekdayOf(day.date));
+  // At most six cards. With every part switched on, Best time gives its place to Food. The coach
+  // still says it in his pictures when it is clear.
+  const isFull = Boolean(training && water && food && focus);
   const small = [
     ...(training
       ? [
@@ -151,6 +161,17 @@ export function WeekBoard({
           ),
         ]
       : []),
+    ...(food && protein
+      ? [
+          card(
+            'food',
+            protein.spoken,
+            <ProteinWeek food={food} width={Math.min(inner, 150)} />,
+            protein.number,
+            protein.line,
+          ),
+        ]
+      : []),
     ...(focus
       ? [
           card(
@@ -162,17 +183,25 @@ export function WeekBoard({
           ),
         ]
       : []),
-    card(
-      'time',
-      isLeftOut ? 'Left out, as you said' : best ? `${best.part}, ${best.line}` : 'Not clear yet',
-      <DayArc
-        minutes={facts.finished.map((one) => one.minute)}
-        isBest={(minute) => isIn(minute, best?.part)}
-        width={Math.min(inner, 150)}
-      />,
-      isLeftOut ? 'Left out' : best ? capital(best.part) : 'Not clear',
-      isLeftOut ? 'as you said' : best ? `${best.count} of ${best.of} things` : 'yet',
-    ),
+    ...(isFull
+      ? []
+      : [
+          card(
+            'time',
+            isLeftOut
+              ? 'Left out, as you said'
+              : best
+                ? `${best.part}, ${best.line}`
+                : 'Not clear yet',
+            <DayArc
+              minutes={facts.finished.map((one) => one.minute)}
+              isBest={(minute) => isIn(minute, best?.part)}
+              width={Math.min(inner, 150)}
+            />,
+            isLeftOut ? 'Left out' : best ? capital(best.part) : 'Not clear',
+            isLeftOut ? 'as you said' : best ? `${best.count} of ${best.of} things` : 'yet',
+          ),
+        ]),
     card(
       'stuck',
       stuck
@@ -236,10 +265,12 @@ export function DayBoard({
   onTasks,
   onWater,
   onWorkout,
+  onFood,
 }: {
   facts: Facts;
   onTasks: () => void;
   onWater: () => void;
+  onFood: () => void;
   onWorkout: (id: string) => void;
 }) {
   const { single } = useCardWidth();
@@ -250,6 +281,9 @@ export function DayBoard({
   const state = facts.training?.days.find((day) => day.date === today)?.state;
   const glasses = facts.water?.days.find((day) => day.date === today)?.count ?? undefined;
   const seconds = facts.focus?.days.find((day) => day.date === today)?.seconds ?? 0;
+  const eaten = facts.food ? ofDay(facts.food.entries, today) : [];
+  const protein = proteinOf(eaten);
+  const goal = facts.food?.settings.protein_goal_grams;
   const tiles = [
     {
       key: 'tasks',
@@ -278,6 +312,36 @@ export function DayBoard({
                 onPress={onWater}
               >
                 <Glass count={glasses} goal={GLASS_COUNT} width={46} />
+              </Tile>
+            ),
+          },
+        ]
+      : []),
+    ...(facts.food
+      ? [
+          {
+            key: 'food',
+            node: (
+              <Tile
+                title="Food"
+                spoken={
+                  eaten.length
+                    ? `${totalSpoken(protein, 'protein')} of protein, your goal is ${goal}`
+                    : 'Not logged yet'
+                }
+                number={eaten.length ? `${totalLabel(protein)} of ${goal}` : 'Not logged'}
+                line={eaten.length ? 'g protein' : 'Tap to add'}
+                onPress={onFood}
+              >
+                <Plate
+                  size={ROUND}
+                  goal={goal}
+                  slices={eaten.map(({ id, portion }) => ({
+                    id,
+                    picture: portion.picture,
+                    value: valueOf(portion, 'protein') ?? 0,
+                  }))}
+                />
               </Tile>
             ),
           },

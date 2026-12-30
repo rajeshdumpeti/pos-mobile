@@ -31,9 +31,12 @@ export function Bars({
   entries,
   nutrient,
   goal,
+  today = days.at(-1)!,
 }: {
-  /** Oldest first. The last one is today. */
+  /** Oldest first. */
   days: readonly string[];
+  /** The last day, when nothing else is said. Later days are still to come. */
+  today?: string;
   entries: readonly FoodEntry[];
   nutrient: Nutrient;
   goal?: number;
@@ -64,7 +67,30 @@ export function Bars({
         <View style={{ flexDirection: 'row', gap: 6 }}>
           {days.map((date, index) => {
             const total = totals[index];
-            const last = index === days.length - 1;
+            const last = date === today;
+            if (date > today)
+              return (
+                <View
+                  key={date}
+                  accessible
+                  accessibilityLabel={`${longDate(date)}: still to come`}
+                  style={{ flex: 1, alignItems: 'center', gap: 5 }}
+                >
+                  <View style={{ height: HEIGHT, justifyContent: 'flex-end' }}>
+                    <View
+                      style={{
+                        width: 24,
+                        height: 4,
+                        borderRadius: 2,
+                        backgroundColor: colors.track,
+                      }}
+                    />
+                  </View>
+                  <DayText variant="caption" color="textSecondary" maxFontSizeMultiplier={1.4}>
+                    {weekdayName(isoWeekday(date)).charAt(0)}
+                  </DayText>
+                </View>
+              );
             return (
               <Touch
                 key={date}
@@ -120,7 +146,11 @@ export function Bars({
       <DayText variant="support" color="textSecondary" accessibilityLiveRegion="polite">
         {chosen >= 0
           ? `${weekdayName(isoWeekday(days[chosen]!))}: ${said(totals[chosen], unit)}`
-          : averageLine(totals.slice(0, -1), unit)}
+          : averageLine(
+              totals.filter((_, index) => days[index]! < today),
+              unit,
+              days.includes(today),
+            )}
       </DayText>
     </View>
   );
@@ -130,8 +160,12 @@ export function WeekChart({
   days,
   entries,
   settings,
+  title = 'Last 7 days',
+  today,
 }: {
   days: readonly string[];
+  title?: string;
+  today?: string;
   entries: readonly FoodEntry[];
   settings: FoodSettings;
 }) {
@@ -143,7 +177,7 @@ export function WeekChart({
   return (
     <GlassCard style={{ padding: 16, gap: 14 }}>
       <DayText variant="rowTitle" accessibilityRole="header">
-        Last 7 days
+        {title}
       </DayText>
       <SegmentedControl
         options={choices.map((key) => ({ key, label: nutrientWords[key].name }))}
@@ -153,6 +187,7 @@ export function WeekChart({
       <Bars
         key={shown}
         days={days}
+        today={today}
         entries={entries}
         nutrient={shown}
         goal={goalOf(settings, shown)}

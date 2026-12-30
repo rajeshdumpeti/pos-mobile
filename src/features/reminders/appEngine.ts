@@ -2,6 +2,7 @@ import { createReminderEngine, type ReminderEngine } from '@/lib/reminders';
 import { ITEM_REMINDER_TYPE } from '@/features/plan/reminders';
 import { MORNING_REMINDER_TYPE } from '@/features/today/reminders';
 import { FOCUS_REMINDER_TYPE } from '@/features/focus/logic/reminders';
+import { FOOD_REMINDER_TYPE } from '@/features/food/logic/reminders';
 import { TRAINING_REMINDER_TYPE } from '@/features/workout/logic/dayReminder';
 import { REST_REMINDER_TYPE } from '@/features/workout/logic/restReminder';
 import { WATER_REMINDER_TYPE } from '@/features/water/logic/reminders';
@@ -39,6 +40,7 @@ export function getAppReminderEngine(): ReminderEngine {
       FOCUS_REMINDER_TYPE,
       REST_REMINDER_TYPE,
       TRAINING_REMINDER_TYPE,
+      FOOD_REMINDER_TYPE,
     ],
     getAccountId: () => account,
     now: () => Date.now(),

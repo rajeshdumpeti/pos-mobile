@@ -14,6 +14,10 @@ import { AuthSun } from '@/features/auth/components/AuthSun';
 import { Shake, useShake } from '@/features/auth/components/Shake';
 import { useAuthenticationCapabilities } from '@/features/auth/integration';
 import { useSession } from '@/features/auth/session';
+import { AvoidFields } from '@/features/food/components/AvoidFields';
+import { GoalFields as FoodGoalFields } from '@/features/food/components/GoalFields';
+import { SAFETY } from '@/features/food/components/words';
+import { suggestProtein } from '@/features/food/logic/goals';
 import { Appear } from '@/features/workout/components/Appear';
 import { Action, Row, RowCard } from '@/features/workout/components/parts';
 import { routes } from '@/navigation';
@@ -22,6 +26,7 @@ import { ReminderFields } from './components/ReminderFields';
 import { Said, Scaffold } from './components/Scaffold';
 import { TourPage, isTour, tourWords } from './components/tour';
 import { keepHours, useReminderStep } from './data/useReminderStep';
+import { useFoodStep } from './data/useFoodStep';
 import { useOnboarding } from './data/useOnboarding';
 import {
   bodyLine,
@@ -130,6 +135,7 @@ function Pages({
   const [missing, setMissing] = useState<string>();
   const [refused, setRefused] = useState(false);
   const { count, shake } = useShake(failure);
+  const food = useFoodStep(account, flow.includes('food') && saved.finished_steps.includes('food'));
   const reminders = useReminderStep(account);
   const { askToLeave, dialog } = useLeave();
   const at = Math.max(0, flow.indexOf(step));
@@ -311,11 +317,16 @@ function Pages({
           </Appear>
           {why ? (
             <Said
-              words={
+              words={[
                 features.workout
-                  ? 'Weight and age keep your first training weights from being too heavy. Height is for Food, when it comes.'
-                  : 'They are for Food, when it comes.'
-              }
+                  ? 'Weight and age keep your first training weights from being too heavy.'
+                  : '',
+                features.food
+                  ? 'Weight and height give you a first idea for your protein goal in Food.'
+                  : 'Height is for Food, when it comes.',
+              ]
+                .filter(Boolean)
+                .join(' ')}
               more="Other users can’t see it. Change or delete it any time in Profile."
             />
           ) : (
@@ -347,6 +358,44 @@ function Pages({
           <Shake count={count}>
             <GoalFields about={about} onChange={change} />
           </Shake>
+        </Scaffold>
+      );
+    case 'food':
+      return (
+        <Scaffold
+          {...frame}
+          title="Your food goals"
+          line="Then your plates know when they are full. You can change them any time in Food."
+          side={skip}
+          foot={
+            <>
+              {trouble}
+              {next(() => {
+                if (!food.check()) return need('Please check your goals above, or tap Skip.');
+                void attempt(food.save).then((works) => (works ? keep() : undefined));
+              })}
+            </>
+          }
+        >
+          <Shake count={count}>
+            <GlassCard radius={26} style={{ padding: 18, gap: 18 }}>
+              <FoodGoalFields
+                texts={food.texts}
+                problems={food.problems}
+                protein={suggestProtein(about)}
+                onChange={(key, text) => {
+                  setMissing(undefined);
+                  food.change(key, text);
+                }}
+              />
+            </GlassCard>
+          </Shake>
+          <GlassCard radius={26} style={{ padding: 18, gap: 12 }}>
+            <AvoidFields avoided={food.avoided} onChange={food.avoid} />
+          </GlassCard>
+          <DayText variant="support" color="textSecondary">
+            {SAFETY}
+          </DayText>
         </Scaffold>
       );
     case 'hours': {
@@ -435,7 +484,7 @@ function Pages({
     case 'ready': {
       const lines: {
         to: StepId;
-        icon: 'grid' | 'user' | 'target' | 'moon' | 'bell';
+        icon: 'grid' | 'user' | 'target' | 'meal' | 'moon' | 'bell';
         title: string;
         line: string;
       }[] = [
@@ -456,6 +505,12 @@ function Pages({
           icon: 'target',
           title: 'Your goal',
           line: about.main_goal ? goalWords[about.main_goal].label : 'Not chosen',
+        },
+        {
+          to: 'food',
+          icon: 'meal',
+          title: 'Food goals',
+          line: food.saved ? `${food.saved.protein_goal_grams} g protein a day` : 'Not set yet',
         },
         { to: 'hours', icon: 'moon', title: 'Your day', line: hoursLine(about) || 'Not set' },
         {

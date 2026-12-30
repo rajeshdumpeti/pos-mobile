@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ApiError } from '@/api';
 import { ThemeProvider } from '@/design-system/theme';
 import type { SessionState } from '@/features/auth/session';
+import { foodReminderChoice } from '@/features/food/data/reminderChoice';
 import { getAppReminderEngine } from '@/features/reminders/appEngine';
 import { reminderSettings } from '@/features/reminders/settings';
 import { PlanningProvider } from '@/features/today/PlanningProvider';
@@ -270,6 +271,26 @@ test('notifications: the picture follows the switches', async () => {
   await screen.findByLabelText('Your lock screen. POS stays quiet');
   expect(cancelAll).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('switch', { name: 'Tasks' })).toBeNull();
+});
+
+test('notifications: Food is off at first, and its moment can be changed', async () => {
+  process.env.EXPO_PUBLIC_FOOD_ENABLED = 'true';
+  try {
+    show(<NotificationsScreen />);
+    const food = await screen.findByRole('switch', { name: 'Food' });
+    expect(food.props.accessibilityState.checked).toBe(false);
+    expect(screen.queryByText('Before dinner')).toBeNull();
+    await act(async () => fireEvent.press(food));
+    await screen.findByLabelText(/Example: Dinner is coming up/);
+    await act(async () =>
+      fireEvent.press(screen.getByRole('button', { name: 'Food moment, Before dinner' })),
+    );
+    await screen.findByLabelText(/Example: What did you have for lunch/);
+    expect(screen.getByRole('button', { name: 'Food moment, After lunch' })).toBeTruthy();
+    expect(foodReminderChoice.get('account')).toMatchObject({ on: true, time: 'lunch' });
+  } finally {
+    delete process.env.EXPO_PUBLIC_FOOD_ENABLED;
+  }
 });
 
 test('never asked: turning it on opens the page that asks', async () => {

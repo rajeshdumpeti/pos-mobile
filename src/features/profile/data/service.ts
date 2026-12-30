@@ -22,6 +22,7 @@ const summary: z.ZodType<DeletionSummary> = z.object({
   focus_minutes: whole,
   reviews: whole,
   programs: whole,
+  food_days: whole.optional(),
 });
 function must<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);

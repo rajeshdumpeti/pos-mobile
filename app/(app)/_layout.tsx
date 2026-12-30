@@ -9,6 +9,7 @@ import { WaterRuntime } from '@/features/water/WaterRuntime';
 import { TrainingProvider } from '@/features/workout/TrainingProvider';
 import { TellCoachProvider } from '@/features/workout/tell/TellCoachProvider';
 import { WorkoutRuntime } from '@/features/workout/WorkoutRuntime';
+import { FoodReminders } from '@/features/food/FoodReminders';
 import { FoodProvider } from '@/features/food/FoodProvider';
 import { FocusProvider } from '@/features/focus/FocusProvider';
 import { RemindersProvider } from '@/features/reminders/RemindersProvider';
@@ -26,6 +27,7 @@ export default function AppLayout() {
         <WorkoutRuntime />
         <TrainingProvider>
           <FoodProvider>
+            <FoodReminders />
             <FocusProvider>
               <VoiceEntryProvider>
                 <TellCoachProvider>

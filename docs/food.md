@@ -78,6 +78,17 @@ first from what the person ate lately. Food is not part of "3 of 5 done": eating
 today" makes the Coach quiet about food until tomorrow, also after a restart, because somebody may
 not eat that day. Without goals Food is not on Today at all.
 
+## In the other parts
+
+- **Review:** a card for the week and one for today, see `docs/review.md`.
+- **Reminder** (`logic/reminders.ts`, `FoodReminders.tsx`): one a day at most, off until switched on in
+  Profile, Notifications. The person picks the moment. _Before dinner_: an hour before the usual
+  dinner, only while more than 15 g protein is left and no dinner is logged. _After lunch_: an hour
+  after the usual lunch, only on a day without any food. The time is learned from three days in the
+  last two weeks (6 PM and 2 PM before that). Never while asleep, never a number on the lock screen.
+- **Onboarding:** people who pick Food set the same goals there, or skip. The tour has an example.
+- **Profile:** five questions in Help, and the days with food in the summary before deleting.
+
 ## Voice
 
 The words are understood on the phone by `logic/say.ts` (fixed rules). They only fill the basket.

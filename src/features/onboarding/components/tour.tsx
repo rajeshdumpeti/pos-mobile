@@ -10,7 +10,11 @@ import {
   useReducedMotion,
 } from '@/design-system/daylight';
 import { useTheme } from '@/design-system/theme';
-import { Row } from '@/features/workout/components/parts';
+import { FoodRow } from '@/features/food/components/FoodRow';
+import { Plate } from '@/features/food/components/Plate';
+import { foodFor } from '@/features/food/foods/catalog';
+import { amountLabel, portionOf, valueOf, wholeNumber } from '@/features/food/logic/numbers';
+import { Action, Row } from '@/features/workout/components/parts';
 import { Touch } from '@/features/workout/components/Touch';
 import { WaterGlass } from '@/features/water/components/WaterGlass';
 import { GLASS_COUNT } from '@/features/water/types';
@@ -306,6 +310,7 @@ const lifts: { name: string; area: Area; load: Record<UnitSystem, string> }[] = 
 ];
 const where: Record<LifePart, string> = {
   workout: 'POS makes the plan, or you bring your own. You find it in Life.',
+  food: 'Say or search what you ate, then add it. You find it in Life.',
   water: 'Tap a glass, that’s all. You find it on Today.',
   focus: 'From 5 minutes to 2 hours, then a break. You find it in Life.',
 };
@@ -338,6 +343,8 @@ function LifeTour({ parts, unit }: { parts: readonly LifePart[]; unit: UnitSyste
               />
             ))}
           </View>
+        ) : open === 'food' ? (
+          <FoodExample />
         ) : open === 'water' ? (
           <View style={{ gap: 10 }}>
             <DayText variant="heading">{`${glasses} of ${GLASS_COUNT}`}</DayText>
@@ -364,6 +371,65 @@ function LifeTour({ parts, unit }: { parts: readonly LifePart[]; unit: UnitSyste
         </DayText>
       </ExampleCard>
     </>
+  );
+}
+
+const said = [
+  ['pos:egg', 2000],
+  ['pos:whole-wheat-toast', 1000],
+] as const;
+const PROTEIN_GOAL = 110;
+
+/** The same picture as in Food. The button only plays the example: nothing is heard. */
+function FoodExample() {
+  const [done, setDone] = useState(false);
+  const eaten = said.flatMap(([key, quantity]) => {
+    const food = foodFor(key);
+    return food ? [portionOf(food, quantity)] : [];
+  });
+  // Whole grams, so the example adds up.
+  const grams = (index: number) => Math.round(valueOf(eaten[index]!, 'protein') ?? 0);
+  const total = eaten.reduce((sum, _, index) => sum + grams(index), 0);
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Plate
+          size={92}
+          goal={PROTEIN_GOAL}
+          slices={
+            done
+              ? eaten.map(({ name, picture }, index) => ({
+                  id: name,
+                  picture,
+                  value: grams(index),
+                }))
+              : []
+          }
+        />
+        <View accessible accessibilityLiveRegion="polite" style={{ flex: 1, gap: 2 }}>
+          <DayText variant="heading">{`${done ? wholeNumber(total) : 0} of ${PROTEIN_GOAL} g`}</DayText>
+          <DayText color="textSecondary">protein today</DayText>
+        </View>
+      </View>
+      {done ? (
+        <View>
+          {eaten.map((portion, index) => (
+            <FoodRow
+              key={portion.name}
+              first={index === 0}
+              picture={portion.picture}
+              title={portion.name}
+              lines={[`${amountLabel(portion)} · ${wholeNumber(grams(index))} g protein`]}
+            />
+          ))}
+        </View>
+      ) : null}
+      <Action
+        icon={done ? undefined : 'mic'}
+        label={done ? 'Again' : '“Two eggs and toast”'}
+        onPress={() => setDone(!done)}
+      />
+    </View>
   );
 }
 

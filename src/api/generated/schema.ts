@@ -3991,6 +3991,8 @@ export interface components {
       reviews: number;
       /** Programs */
       programs: number;
+      /** Food Days */
+      food_days: number;
     };
     /** ChangeAccountPasswordRequest */
     ChangeAccountPasswordRequest: {

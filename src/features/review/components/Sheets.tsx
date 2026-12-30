@@ -1,3 +1,6 @@
+import { ofDay } from '@/features/food/logic/day';
+import { totalLabel } from '@/features/food/logic/numbers';
+import { proteinDays, proteinOf } from '@/features/food/logic/weekFood';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { BottomSheet, DayText, TextField } from '@/design-system/daylight';
@@ -156,6 +159,7 @@ export function DayRecords({
   const workouts = workoutsOn(facts, date);
   const water = facts.water?.days.find((day) => day.date === date);
   const focus = facts.focus?.days.find((day) => day.date === date)?.seconds ?? 0;
+  const eaten = facts.food ? ofDay(facts.food.entries, date) : [];
   const rows = [
     ...done.map(({ item }) => ({
       key: item.id,
@@ -214,6 +218,27 @@ export function DayRecords({
                 title="Water"
                 line={water.count ? countOf(water.count, 'glass') : 'Not logged'}
                 onPress={can ? onWater : undefined}
+                last
+              />
+            ),
+            action: null,
+          },
+        ]
+      : []),
+    ...(facts.food
+      ? [
+          {
+            key: 'food',
+            node: (
+              <Row
+                icon="meal"
+                tone={eaten.length ? 'success' : 'quiet'}
+                title="Food"
+                line={
+                  eaten.length
+                    ? `${countOf(eaten.length, 'food')}, ${totalLabel(proteinOf(eaten))} g protein`
+                    : 'Not logged'
+                }
                 last
               />
             ),
@@ -460,10 +485,16 @@ export function About({
   const missing =
     facts.water?.days.filter((day) => day.count === undefined).map((day) => weekdayOf(day.date)) ??
     [];
+  const noFood = facts.food
+    ? proteinDays(facts.food).flatMap((day, index) =>
+        day || facts.dates[index]! > facts.last ? [] : [weekdayOf(facts.dates[index]!)],
+      )
+    : [];
   const counted = [
     'tasks you marked as done',
     facts.training && 'finished workouts',
     facts.water && 'water',
+    facts.food && 'the food you logged',
     facts.focus && 'finished focus rounds',
   ].filter((one): one is string => Boolean(one));
   return (
@@ -484,8 +515,10 @@ export function About({
           tone="quiet"
           title="Missing"
           line={[
-            missing.length
-              ? `Water on ${listWords(missing)}. It is left out, never counted as zero.`
+            missing.length > 0 && `Water on ${listWords(missing)}.`,
+            noFood.length > 0 && `Food on ${listWords(noFood)}.`,
+            missing.length + noFood.length > 0
+              ? 'It is left out, never counted as zero.'
               : 'Nothing in this week.',
             taskCount > listed && `Only ${listed} of ${taskCount} tasks are shown.`,
           ]

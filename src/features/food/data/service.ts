@@ -49,6 +49,18 @@ export function createFoodService(request: Request) {
           expectedStatuses: [200],
         }),
       ),
+    /** Up to 31 days, also long ago. */
+    entries: async (credential: string, start: string, end: string, signal?: AbortSignal) =>
+      requireEntries(
+        await request<unknown>({
+          path: `${ROOT}/entries`,
+          method: 'GET',
+          query: { start_date: start, end_date: end },
+          credential,
+          signal,
+          expectedStatuses: [200],
+        }),
+      ),
     /** The phone chose the IDs, so the same food can be sent again without being stored twice. */
     saveEntries: async (credential: string, timezone: string, entries: FoodEntryChange[]) =>
       requireEntries(await put('/entries', credential, { timezone, entries })),

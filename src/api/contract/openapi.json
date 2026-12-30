@@ -21447,11 +21447,24 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Programs"
+          },
+          "food_days": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Food Days"
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": ["tasks", "workouts", "water_days", "focus_minutes", "reviews", "programs"],
+        "required": [
+          "tasks",
+          "workouts",
+          "water_days",
+          "focus_minutes",
+          "reviews",
+          "programs",
+          "food_days"
+        ],
         "title": "AccountDeletionSummaryResponse",
         "description": "Counts only, never a title."
       },

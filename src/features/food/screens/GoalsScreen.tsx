@@ -2,19 +2,12 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { Redirect } from 'expo-router';
-import {
-  Banner,
-  Chip,
-  DayScreen,
-  DayText,
-  GlassCard,
-  Icon,
-  SwitchRow,
-} from '@/design-system/daylight';
+import { Banner, DayScreen, DayText, GlassCard, Icon, SwitchRow } from '@/design-system/daylight';
 import { usePlanning } from '@/features/today/PlanningProvider';
 import { Action, BottomBar, PageHeader } from '@/features/workout/components/parts';
 import { routes, useSafeNavigation } from '@/navigation';
 import { useFood } from '../FoodContext';
+import { AvoidFields } from '../components/AvoidFields';
 import { GoalFields, type GoalTexts } from '../components/GoalFields';
 import { Plate } from '../components/Plate';
 import { ESTIMATES, SAFETY } from '../components/words';
@@ -23,16 +16,6 @@ import { foodService } from '../data/service';
 import { goalKeys, goalProblem, readGoal, suggestProtein, type GoalKey } from '../logic/goals';
 import type { Avoided } from '../types';
 
-const foods: readonly (readonly [Avoided, string])[] = [
-  ['meat', 'All meat'],
-  ['beef', 'Beef'],
-  ['pork', 'Pork'],
-  ['fish', 'Fish'],
-  ['eggs', 'Eggs'],
-  ['dairy', 'Dairy'],
-  ['nuts', 'Nuts'],
-  ['gluten', 'Gluten'],
-];
 /** Pictures only: what a filled plate looks like. */
 const examples = [
   { goal: 3, slices: ['egg', 'chicken'] },
@@ -158,29 +141,7 @@ function Goals() {
             />
           </GlassCard>
           <GlassCard style={{ padding: 18, gap: 12 }}>
-            <View style={{ gap: 2 }}>
-              <DayText variant="label" accessibilityRole="header">
-                What do you not eat?
-              </DayText>
-              <DayText variant="support" color="textSecondary">
-                Then the Coach does not suggest it. This is no allergy check.
-              </DayText>
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {foods.map(([key, label]) => (
-                <Chip
-                  key={key}
-                  role="checkbox"
-                  label={label}
-                  selected={avoided.includes(key)}
-                  onPress={() =>
-                    setAvoided((old) =>
-                      old.includes(key) ? old.filter((one) => one !== key) : [...old, key],
-                    )
-                  }
-                />
-              ))}
-            </View>
+            <AvoidFields avoided={avoided} onChange={setAvoided} />
           </GlassCard>
           <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 4 }}>
             <Icon name="info" size={18} color="textSecondary" />

@@ -15,8 +15,9 @@ are in the project document "PRD: Onboarding".
 | `today`, `plan`, `voice`, `life`, `review` | The tour: tap and try an example                    | the part is switched on               |
 | `body`                                     | kg or lb, height, weight, age                       | always                                |
 | `goal`                                     | Goal and how active                                 | always                                |
+| `food`                                     | Food goals and what they don't eat                  | they picked Food                      |
 | `hours`                                    | Wake-up and sleep time                              | always                                |
-| `reminders`                                | Five switches, all off                              | reminders and Profile are switched on |
+| `reminders`                                | One switch for each kind, all off                   | reminders and Profile are switched on |
 | `ready`                                    | Everything they set, each line can be changed       | always                                |
 
 Everything can be skipped. Only a unit is needed to finish; without an answer it is the one the
@@ -43,15 +44,16 @@ on Today and a place in Profile. Such a card can use `finished_steps` to appear 
 
 ## What the answers do
 
-| Answer           | Use                                                               |
-| ---------------- | ----------------------------------------------------------------- |
-| Parts            | Order of the tour, and the first card on Today does not ask again |
-| kg or lb         | Workout and Profile                                               |
-| Weight, age      | Lighter first training weights, never heavier (`bodyShare`)       |
-| Goal             | Already marked in the first training question                     |
-| Wake-up time     | Time of Good morning, unless the person chose another one         |
-| Sleep time       | No water reminder while asleep                                    |
-| Height, activity | Nothing yet. For Food. The page says so for height                |
+| Answer         | Use                                                               |
+| -------------- | ----------------------------------------------------------------- |
+| Parts          | Order of the tour, and the first card on Today does not ask again |
+| kg or lb       | Workout and Profile                                               |
+| Weight, age    | Lighter first training weights, never heavier (`bodyShare`)       |
+| Goal           | Already marked in the first training question                     |
+| Wake-up time   | Time of Good morning, unless the person chose another one         |
+| Sleep time     | No water or food reminder while asleep                            |
+| Height, weight | A first idea for the protein goal in Food                         |
+| Activity       | Nothing yet                                                       |
 
 Height, weight and age are health data: never logged, never in a route or a query key, never kept in
 the phone's own storage. They can be changed and deleted in Profile, About you, and go with the

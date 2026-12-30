@@ -63,6 +63,18 @@ test('uses only its own paths', async () => {
   ]);
 });
 
+test('reads the food of any week, with nothing else in the address', async () => {
+  const entries = [entryFixture(1, 'egg')];
+  const days = setup({ contract_version: '1.0', entries });
+  expect(await days.service.entries('token', '2026-11-02', '2026-11-08')).toEqual(entries);
+  expect(calls(days.fetchImpl)).toEqual([
+    ['GET', 'http://pos.test/api/v1/food/entries?start_date=2026-11-02&end_date=2026-11-08'],
+  ]);
+  await expect(days.service.entries('token', 'today', '2026-11-08')).rejects.toMatchObject({
+    category: 'configuration',
+  });
+});
+
 test('searches packaged foods without the words in the address', async () => {
   const products = [productFixture(), productFixture({ unit_milligrams: null })];
   const search = setup({ contract_version: '1.0', products });

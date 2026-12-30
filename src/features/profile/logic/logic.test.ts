@@ -4,6 +4,8 @@ import { ApiError } from '@/api';
 import { focusReminders } from '@/features/focus/logic/reminders';
 import { itemReminderRequest } from '@/features/plan/reminders';
 import { morningReminderRequest } from '@/features/today/reminders';
+import { foodReminders, foodReminderWords } from '@/features/food/logic/reminders';
+import { settingsFixture } from '@/features/food/testFixtures';
 import { waterReminders } from '@/features/water/logic/reminders';
 import { licenses } from '../data/licenses';
 import { forgetAccountOnPhone } from '../data/forgetPhone';
@@ -82,6 +84,18 @@ describe('the lock screen picture says what really comes', () => {
     )[0]!;
     expect([request.title, request.body, request.privateBody]).toEqual(words(kind('water')));
   });
+  test('food, for both moments', () => {
+    const at = (time: 'dinner' | 'lunch') =>
+      foodReminders(
+        { entries: [], settings: settingsFixture(), today: '2027-01-18' },
+        time,
+        'UTC',
+        Date.parse('2027-01-18T08:00:00Z'),
+      )[0]!;
+    const { title, body, privateBody } = at('dinner');
+    expect([title, body, privateBody]).toEqual(words(kind('food')));
+    expect(at('lunch').title).toBe(foodReminderWords.lunch.title);
+  });
   test('focus', () => {
     const source = fs.readFileSync(
       path.resolve(__dirname, '../../focus/logic/reminders.ts'),
@@ -128,6 +142,8 @@ describe('what will be gone', () => {
       'You name and email',
     ]);
     expect(said({ focus_minutes: 570 })[0]).toBe('9 h of focus');
+    // An older server does not know it.
+    expect(said({ food_days: 1 })[0]).toBe('1 day of food');
     expect(goneTiles(undefined)).toHaveLength(1);
   });
 });

@@ -42,9 +42,39 @@ const all: readonly Question[] = [
     needs: 'workout',
   },
   {
+    ask: 'Where do the food numbers come from?',
+    answer:
+      'From the U.S. Department of Agriculture and the makers’ labels. For some dishes, for example chole and rajma, we added up the ingredients ourselves. All of it is an estimate, never medical advice.',
+    needs: 'food',
+  },
+  {
+    ask: 'Why does a food number say “≥” or “?”?',
+    answer:
+      '“≥” means at least: one of your foods has a number that nobody knows. “?” means nothing was logged. POS never counts it as zero.',
+    needs: 'food',
+  },
+  {
+    ask: 'How is my protein goal made?',
+    answer:
+      'From your weight: 1.2 grams for each kilogram, or 1.6 if you want to lose weight or build muscle. It is a general estimate. With a kidney disease, a pregnancy or a diet from your doctor, ask them first. You can change it in Food, Goals.',
+    needs: 'food',
+  },
+  {
+    ask: 'How do I add my own food?',
+    answer:
+      'In Food, tap “Add food” and search. If it is not there, tap the button that adds it as your own food, and copy the label once. Leave empty what you don’t know.',
+    needs: 'food',
+  },
+  {
+    ask: 'The food numbers stress me. What can I do?',
+    answer:
+      'Switch off “Show calories” in Food, Goals. You can also hide Food on Today, or stop logging: nothing is lost and nobody counts days. If eating or your body worries you, talk to a doctor or somebody you trust. In the US, the National Alliance for Eating Disorders listens at 1-866-662-1235, Monday to Friday.',
+    needs: 'food',
+  },
+  {
     ask: 'Does POS work without internet?',
     answer:
-      'You need internet to add or change tasks. If it is gone, POS tells you and never pretends that something was saved.',
+      'Workouts, focus time and food wait on your phone and are sent later. To add or change tasks you need internet. If something could not be saved, POS tells you.',
   },
   {
     ask: 'Who can see my data?',

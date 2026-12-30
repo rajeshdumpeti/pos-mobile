@@ -14,6 +14,7 @@ import { weekStart } from '@/features/workout/logic/dates';
 import { defaultWeightUnit } from '@/features/workout/logic/units';
 import { factsOf } from '../logic/facts';
 import { reviewService } from './service';
+import { useWeekFood } from './useWeekFood';
 
 /** Under the planning root and the account, so signing out removes it with everything else. */
 export const reviewKeys = {
@@ -60,6 +61,7 @@ export function useReviewWeek(start: string, wanted = true) {
   const today = useTodayPreferences(planning.account);
   const workout = useWorkout();
   const showWorkout = today.ready && !today.hideTraining && !workout.off;
+  const food = useWeekFood(start, today.ready && !today.hideFood);
   const facts = useMemo(
     () =>
       query.data && zone
@@ -70,9 +72,10 @@ export function useReviewWeek(start: string, wanted = true) {
               showWorkout && workout.overview && workout.schedule
                 ? { overview: workout.overview, schedule: workout.schedule }
                 : undefined,
+            food,
           })
         : undefined,
-    [query.data, showWorkout, waterChoice.hidden, workout.overview, workout.schedule, zone],
+    [food, query.data, showWorkout, waterChoice.hidden, workout.overview, workout.schedule, zone],
   );
   const failure = query.error ? mapPlanningFailure(query.error) : undefined;
   const off =

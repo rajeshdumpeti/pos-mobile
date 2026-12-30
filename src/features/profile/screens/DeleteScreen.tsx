@@ -34,7 +34,7 @@ export function DeleteScreen() {
         <GoneTiles tiles={goneTiles(summary)} />
       ) : (
         // Without the numbers the person can still decide.
-        <DayText>Your plans, workouts, water, focus time, reviews, name and email.</DayText>
+        <DayText>Your plans, workouts, water, food, focus time, reviews, name and email.</DayText>
       )}
       <Action
         kind="primary"

@@ -15,19 +15,20 @@ export type StepId =
   | 'review'
   | 'body'
   | 'goal'
+  | 'food'
   | 'hours'
   | 'reminders'
   | 'ready';
 
 export type Features = Record<
-  'voice' | 'workout' | 'water' | 'focus' | 'review' | 'reminders',
+  'voice' | 'workout' | 'water' | 'focus' | 'food' | 'review' | 'reminders',
   boolean
 >;
-export type LifePart = 'workout' | 'water' | 'focus';
+export type LifePart = 'workout' | 'food' | 'water' | 'focus';
 
-const lifeParts: readonly LifePart[] = ['workout', 'water', 'focus'];
+const lifeParts: readonly LifePart[] = ['workout', 'food', 'water', 'focus'];
 
-/** Only what this build really has. Goals and Food join when they exist. */
+/** Only what this build really has. Goals join when they exist. */
 export const partsOf = (features: Features): AppPart[] => [
   'day',
   ...lifeParts.filter((part) => features[part]),
@@ -61,6 +62,8 @@ export function flowFor(features: Features, chosen: readonly AppPart[] = []): St
     ...tourFor(features, chosen),
     'body',
     'goal',
+    // Its protein goal needs the weight and the goal from the pages before.
+    ...(features.food && chosen.includes('food') ? (['food'] as const) : []),
     'hours',
     ...(features.reminders ? (['reminders'] as const) : []),
     'ready',

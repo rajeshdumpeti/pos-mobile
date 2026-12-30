@@ -31,10 +31,15 @@ Both must be on. With either one off the tab shows "Coming soon" as before.
   `review-pictures`). They are always the dark coach stage, in light mode too.
 - `data/`: the API, the week, every change, the short message.
 
-## A new part (Food, Money)
+## A new part (Money)
 
 Add its facts in `logic/facts.ts`, a chart, one entry in `Board.tsx` and one view in `Details.tsx`. The
-rows arrange themselves. At most six cards on the board.
+rows arrange themselves. At most six cards on the board: with every part switched on, Best time gives
+its place to Food, and the coach still says it in his pictures.
+
+**Food** comes from Food itself (`data/useWeekFood.ts`): the last two weeks are on the phone, older ones
+are read. The card needs goals and food in this week. It shows protein a day from three days that are
+over, and before that only how many days are logged. Hidden on Today means hidden here.
 
 ## Rules
 
