@@ -19,7 +19,8 @@ import { voiceCopy } from '@/features/voice/copy';
 import { useToday } from './useToday';
 import { FailureNotice } from './PlanItemPage';
 import { mapPlanningFailure } from './failure';
-import { isWaterBuildEnabled } from '@/config/env';
+import { isFoodBuildEnabled, isWaterBuildEnabled } from '@/config/env';
+import { FoodLogTile } from '@/features/food/components/FoodLogTile';
 import { FocusCard } from '@/features/focus/components/FocusRows';
 import { WaterLogTile } from '@/features/water/components/WaterLogTile';
 
@@ -214,13 +215,15 @@ export function QuickActionsScreen() {
               Log something
             </DayText>
             <DayText variant="caption" color="textSecondary">
-              {isWaterBuildEnabled() ? 'More coming soon' : 'Coming soon'}
+              {isWaterBuildEnabled() || isFoodBuildEnabled() ? 'More coming soon' : 'Coming soon'}
             </DayText>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {logTiles.map((tile) =>
               tile.label === 'Water' ? (
                 <WaterLogTile key={tile.label} soon={<LogTile {...tile} />} />
+              ) : tile.label === 'Nutrition' ? (
+                <FoodLogTile key={tile.label} soon={<LogTile {...tile} />} />
               ) : (
                 <LogTile key={tile.label} {...tile} />
               ),
