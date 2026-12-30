@@ -1,7 +1,8 @@
 import { createAuthorizedHttpClient } from '@/api';
 import type { HttpRequest } from '@/api/client';
 import { appConfig } from '@/config/env';
-import { createOnboardingService } from '@/features/onboarding/service';
+import { createOnboardingService } from '@/features/onboarding/data/service';
+import type { AboutYou } from '@/features/onboarding/types';
 import type {
   DayChange,
   NextTargetValues,
@@ -26,6 +27,9 @@ export function createWorkoutService(request: Request) {
       if (!unit.confirmed || !unit.value) return null;
       return unit.value === 'imperial' ? 'lb' : 'kg';
     },
+    /** What was told in onboarding: goal, weight, age and what they want to use. */
+    aboutYou: async (credential: string, signal?: AbortSignal): Promise<AboutYou> =>
+      (await onboarding.get(credential, signal)).about_you,
     overview: async (credential: string, timezone: string, signal?: AbortSignal) =>
       requireOverview(
         await request<unknown>({

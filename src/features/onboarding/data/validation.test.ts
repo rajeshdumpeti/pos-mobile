@@ -9,6 +9,8 @@ const valid = {
   goals: {},
   integration_preferences: {},
   notification_preferences: {},
+  about_you: {},
+  finished_steps: ['welcome'],
   completed_at: null,
   configuration: {
     priority_life_areas: ['health'],
@@ -29,6 +31,8 @@ test.each([
   { ...valid, version: -1 },
   { ...valid, status: 'done' },
   { ...valid, priority_life_areas: 'health' },
+  { ...valid, about_you: undefined },
+  { ...valid, finished_steps: 'welcome' },
 ])('rejects malformed success without accepting query state', (value) =>
   expect(() => requireOnboardingResource(value)).toThrow('Invalid onboarding response'),
 );

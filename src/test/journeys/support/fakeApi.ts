@@ -103,6 +103,8 @@ export function createFakeApi(options: FakeApiOptions = {}) {
       currencyConfirmed: false,
       integrations: {} as Record<string, string>,
       notifications: {} as Record<string, string>,
+      about: {} as Record<string, unknown>,
+      steps: [] as string[],
     },
   };
   /** Every request the app made, as "METHOD /path" plus its parsed body and headers. */
@@ -336,7 +338,7 @@ export function createFakeApi(options: FakeApiOptions = {}) {
   function onboardingResource() {
     const o = state.onboarding;
     const areasOk = o.areas.length > 0;
-    const ready = areasOk && o.unitConfirmed && o.currencyConfirmed;
+    const ready = o.unitConfirmed;
     const completed = o.status === 'completed';
     return {
       status: o.status,
@@ -348,6 +350,8 @@ export function createFakeApi(options: FakeApiOptions = {}) {
       goals: {},
       integration_preferences: o.integrations,
       notification_preferences: o.notifications,
+      about_you: o.about,
+      finished_steps: o.steps,
       requirements: {
         priority_life_areas_satisfied: areasOk,
         unit_system_satisfied: o.unitConfirmed,
@@ -356,13 +360,9 @@ export function createFakeApi(options: FakeApiOptions = {}) {
       },
       recommended_next_action: completed
         ? 'onboarding_completed'
-        : !areasOk
-          ? 'select_priority_life_areas'
-          : !o.unitConfirmed
-            ? 'confirm_unit_system'
-            : !o.currencyConfirmed
-              ? 'confirm_currency'
-              : 'complete_onboarding',
+        : ready
+          ? 'complete_onboarding'
+          : 'confirm_unit_system',
       completed_at: completed ? stamp() : null,
       configuration: onboardingConfiguration(),
     };
@@ -536,6 +536,14 @@ export function createFakeApi(options: FakeApiOptions = {}) {
       const o = state.onboarding;
       if (body?.expected_version !== o.version) return error(409, 'version_conflict', 'Changed.');
       if (Array.isArray(body?.priority_life_areas)) o.areas = body!.priority_life_areas as string[];
+      if (body?.about_you)
+        o.about = Object.fromEntries(
+          Object.entries({ ...o.about, ...(body.about_you as Json) }).filter(
+            ([, value]) => value !== null,
+          ),
+        );
+      if (Array.isArray(body?.finished_steps))
+        o.steps = [...new Set([...o.steps, ...(body!.finished_steps as string[])])];
       if (body?.unit_system) o.unit = body.unit_system as string;
       if (body?.unit_system_confirmed) o.unitConfirmed = true;
       if (body?.currency) o.currency = body.currency as string;
@@ -551,6 +559,7 @@ export function createFakeApi(options: FakeApiOptions = {}) {
     if (method === 'POST' && path === '/api/v1/onboarding/complete') {
       const o = state.onboarding;
       if (body?.expected_version !== o.version) return error(409, 'version_conflict', 'Changed.');
+      if (!o.unitConfirmed) return error(409, 'onboarding_incomplete', 'Not ready.');
       o.status = 'completed';
       o.version += 1;
       state.onboardingRequired = false;

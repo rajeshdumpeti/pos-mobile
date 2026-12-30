@@ -1,431 +1,510 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useMemo, useState } from 'react';
+import { Linking, View } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import {
   Banner,
-  Button,
-  Chip,
-  CoachCard,
-  DayPressable,
-  RestoringScreen,
-  Skeleton,
   DayText,
+  GlassCard,
+  RestoringScreen,
   SunArcMark,
+  useConfirm,
 } from '@/design-system/daylight';
-import { useTheme } from '@/design-system/theme';
+import { AuthSun } from '@/features/auth/components/AuthSun';
+import { Shake, useShake } from '@/features/auth/components/Shake';
+import { useAuthenticationCapabilities } from '@/features/auth/integration';
+import { useSession } from '@/features/auth/session';
+import { Appear } from '@/features/workout/components/Appear';
+import { Action, Row, RowCard } from '@/features/workout/components/parts';
 import { routes } from '@/navigation';
-import { useOnboarding } from './useOnboarding';
-import type { Currency, Priority, UnitSystem } from './types';
-import { GoalsFields } from './GoalsFields';
-import { goalDraftFromResource, serializeGoals, type GoalDraft, type GoalErrors } from './goals';
-import { authoritativeResumeStep, nextActiveStep, onboardingTitles as titles } from './workflow';
+import { BodyFields, GoalFields, HoursFields, PartPicker, UnitChoice } from './components/fields';
+import { ReminderFields } from './components/ReminderFields';
+import { Said, Scaffold } from './components/Scaffold';
+import { TourPage, isTour, tourWords } from './components/tour';
+import { keepHours, useReminderStep } from './data/useReminderStep';
+import { useOnboarding } from './data/useOnboarding';
+import {
+  bodyLine,
+  defaultUnitSystem,
+  goalWords,
+  hoursLine,
+  partWords,
+  sleepScale,
+  wakeScale,
+} from './logic/about';
+import { buildFeatures } from './logic/features';
+import { flowFor, lifePartsFor, openStep, partsOf, tourFor, type StepId } from './logic/steps';
+import type { AboutYou, AboutYouChange, OnboardingResource, UnitSystem } from './types';
 
-const copy = [
-  'We help you become your best self.',
-  'Everything connects. Not just another tracker.',
-  'Select at least one area.',
-  'Choose preferences only. Connections come later.',
-  'Set optional targets and confirm your measurement preferences.',
-  'Choose what matters. Device permission is never requested here.',
-  'POS learns only from real information you choose to provide.',
-  'Your Personal Operating System is ready.',
-];
-const label = (value: string) =>
-  value.replaceAll('_', ' ').replace(/\b\w/g, (x) => x.toUpperCase());
+/** From the first sign-in to Today. The server remembers every finished page. */
 export function OnboardingScreen() {
-  const submitting = useRef(false);
-  const hydrated = useRef(false);
-  const { daylight } = useTheme(),
-    router = useRouter(),
-    { query, save, complete, failure, reviewRequired, acknowledgeReview } = useOnboarding();
-  const [step, setStep] = useState(0);
-  const [priorities, setPriorities] = useState<Priority[]>([]);
-  const [unit, setUnit] = useState<UnitSystem | null>(null);
-  const [currency, setCurrency] = useState<Currency | null>(null);
-  const [goalDraft, setGoalDraft] = useState<GoalDraft>({});
-  const [goalErrors, setGoalErrors] = useState<GoalErrors>({});
-  const [integrations, setIntegrations] = useState<
-    Record<string, 'interested' | 'not_interested' | 'deferred'>
-  >({});
-  const [notifications, setNotifications] = useState<
-    Record<string, 'enabled' | 'disabled' | 'deferred'>
-  >({});
-  useEffect(() => {
-    if (query.data) {
-      if (reviewRequired && hydrated.current) {
-        setPriorities((current) =>
-          current.filter((value) => query.data!.configuration.priority_life_areas.includes(value)),
-        );
-        setGoalDraft((current) =>
-          Object.fromEntries(
-            Object.entries(current).filter(([field]) =>
-              query.data!.configuration.optional_goal_fields.includes(field as never),
-            ),
-          ),
-        );
-        setIntegrations((current) =>
-          Object.fromEntries(
-            Object.entries(current).filter(([key]) =>
-              query.data!.configuration.integration_identifiers.includes(key as never),
-            ),
-          ),
-        );
-        setNotifications((current) =>
-          Object.fromEntries(
-            Object.entries(current).filter(([key]) =>
-              query.data!.configuration.notification_identifiers.includes(key as never),
-            ),
-          ),
-        );
-        if (unit && !query.data.configuration.unit_systems.includes(unit)) setUnit(null);
-        if (currency && !query.data.configuration.currencies.includes(currency)) setCurrency(null);
-        if (!query.data.requirements.ready_to_complete) {
-          if (query.data.recommended_next_action === 'select_priority_life_areas') setStep(2);
-          if (
-            query.data.recommended_next_action === 'confirm_unit_system' ||
-            query.data.recommended_next_action === 'confirm_currency'
-          )
-            setStep(4);
-        }
-        return;
-      }
-      if (hydrated.current) return;
-      setPriorities(query.data.priority_life_areas);
-      setUnit(query.data.unit_preference.value);
-      setCurrency(query.data.currency_preference.value);
-      setGoalDraft(goalDraftFromResource(query.data.goals));
-      setGoalErrors({});
-      setIntegrations(
-        Object.fromEntries(
-          Object.entries(query.data.integration_preferences).filter((entry) => entry[1] !== null),
-        ) as Record<string, 'interested' | 'not_interested' | 'deferred'>,
-      );
-      setNotifications(
-        Object.fromEntries(
-          Object.entries(query.data.notification_preferences).filter((entry) => entry[1] !== null),
-        ) as Record<string, 'enabled' | 'disabled' | 'deferred'>,
-      );
-      hydrated.current = true;
-      setStep(authoritativeResumeStep(query.data));
-    }
-  }, [query.data, reviewRequired]);
-  useEffect(() => {
-    if (failure?.kind === 'validation' && failure.fields)
-      setGoalErrors((current) => ({ ...current, ...failure.fields }));
-  }, [failure]);
-  useEffect(() => {
-    void AccessibilityInfo.announceForAccessibility(`${titles[step]}. Step ${step + 1} of 8`);
-  }, [step]);
-  if (query.isPending)
+  const session = useSession();
+  const onboarding = useOnboarding(session.status === 'signedIn');
+  const { data, broken, offline, refresh } = onboarding;
+  const { askToLeave, dialog } = useLeave();
+  if (session.status !== 'signedIn') return null;
+  if (data)
     return (
-      <RestoringScreen accessibilityLabel="Restoring your setup" text="Restoring your setup…">
-        <View style={[styles.progress]}>
-          {titles.map((_, i) => (
-            <Skeleton key={i} height={4} radius="chip" style={{ flex: 1 }} />
-          ))}
-        </View>
-        <Skeleton height={28} width="70%" radius="chip" />
-        <Skeleton height={64} radius="card" />
-        <Skeleton height={64} radius="card" />
-        <Skeleton height={64} radius="card" />
-      </RestoringScreen>
+      <Pages
+        saved={data}
+        onboarding={onboarding}
+        account={session.account.accountId}
+        name={session.account.displayName?.trim().split(/\s+/)[0]}
+      />
     );
-  if (query.isError || !query.data)
-    return (
-      <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1 }}>
-        <View style={{ padding: 22, gap: 14, flex: 1, justifyContent: 'center' }}>
-          <SunArcMark width={96} />
-          <DayText variant="title" accessibilityRole="header">
-            Setup is temporarily unavailable
-          </DayText>
-          <DayText color="textSecondary">Your choices remain unchanged.</DayText>
-          <Button label="Try again" onPress={() => query.refetch()} />
-        </View>
-      </SafeAreaView>
-    );
-  const data = query.data,
-    busy = save.isPending || complete.isPending;
-  const toggle = (p: Priority) =>
-    setPriorities((v) => (v.includes(p) ? v.filter((x) => x !== p) : [...v, p]));
-  const next = async () => {
-    if (submitting.current) return;
-    submitting.current = true;
-    try {
-      if (step === 2) {
-        if (!priorities.length) return;
-        await save.mutateAsync({ priority_life_areas: priorities });
-      }
-      if (step === 4) {
-        if (!unit || !currency) return;
-        const parsed = serializeGoals(
-          goalDraft,
-          data.configuration.optional_goal_fields,
-          unit,
-          currency,
-        );
-        setGoalErrors(parsed.errors);
-        if (Object.keys(parsed.errors).length) return;
-        await save.mutateAsync({
-          unit_system: unit,
-          unit_system_confirmed: true,
-          currency,
-          currency_confirmed: true,
-          ...(Object.keys(parsed.goals).length ? { goals: parsed.goals } : {}),
-        });
-      }
-      if (step === 3) await save.mutateAsync({ integration_preferences: integrations });
-      if (step === 5) await save.mutateAsync({ notification_preferences: notifications });
-      if (step === 7) {
-        const result = await complete.mutateAsync();
-        if (result.status === 'completed') router.replace(routes.app.index);
-        return;
-      }
-      setStep(nextActiveStep);
-    } catch {
-      // The mutation state renders a fixed safe error; drafts remain in memory.
-    } finally {
-      submitting.current = false;
-    }
-  };
-  const skip = async () => {
-    if (submitting.current || (step !== 3 && step !== 5)) return;
-    submitting.current = true;
-    try {
-      if (step === 3) {
-        const deferred = Object.fromEntries(
-          data.configuration.integration_identifiers.map((identifier) => [identifier, 'deferred']),
-        ) as Record<string, 'deferred'>;
-        await save.mutateAsync({ integration_preferences: deferred });
-        setIntegrations(deferred);
-      } else {
-        const deferred = Object.fromEntries(
-          data.configuration.notification_identifiers.map((identifier) => [identifier, 'deferred']),
-        ) as Record<string, 'deferred'>;
-        await save.mutateAsync({ notification_preferences: deferred });
-        setNotifications(deferred);
-      }
-      setStep(nextActiveStep);
-    } catch {
-      // The shared mutation state retains the current screen and renders safe recovery.
-    } finally {
-      submitting.current = false;
-    }
-  };
-  const options =
-    step === 2
-      ? data.configuration.priority_life_areas
-      : step === 4
-        ? []
-        : step === 3
-          ? data.configuration.integration_identifiers
-          : step === 5
-            ? data.configuration.notification_identifiers
-            : [];
+  if (!broken)
+    return <RestoringScreen accessibilityLabel="Opening your setup" text="One moment…" />;
   return (
-    <SafeAreaView edges={['top', 'bottom']} testID="onboarding-screen" style={{ flex: 1 }}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' && step === 4 ? 'padding' : undefined}
-      >
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingBottom: 24, gap: 14 }}
-        >
-          <View
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel={`Step ${step + 1} of 8`}
-            accessibilityValue={{ min: 1, max: 8, now: step + 1, text: `Step ${step + 1} of 8` }}
-            style={[styles.progress, { marginTop: 12 }]}
-          >
-            {titles.map((_, i) => (
-              <View
-                key={i}
-                style={[
-                  styles.segment,
-                  { backgroundColor: i <= step ? daylight.colors.accent : daylight.colors.track },
-                ]}
-              />
-            ))}
-          </View>
-          {(step === 0 || step === 7) && (
-            <View style={{ alignItems: 'center', paddingTop: 24 }}>
-              <SunArcMark width={step === 0 ? 170 : 140} sunAt={step === 0 ? 0.3 : 0.5} />
-            </View>
-          )}
-          <View
-            style={[
-              styles.heading,
-              { alignItems: step === 0 || step === 7 ? 'center' : 'flex-start' },
-            ]}
-          >
-            <DayText
-              variant="title"
-              accessibilityRole="header"
-              style={{ textAlign: step === 0 || step === 7 ? 'center' : 'left' }}
-            >
-              {titles[step]}
-            </DayText>
-            {step === 6 ? null : (
-              <DayText
-                variant="bodyLarge"
-                color="textSecondary"
-                style={{ textAlign: step === 0 || step === 7 ? 'center' : 'left' }}
-              >
-                {copy[step]}
-              </DayText>
-            )}
-          </View>
-          {step === 6 && <CoachCard variant="learning" headline={copy[6] ?? ''} reason="" />}
-          {options.map((value) => {
-            const selected =
-              step === 2
-                ? priorities.includes(value as Priority)
-                : step === 3
-                  ? integrations[value] === 'interested'
-                  : notifications[value] === 'enabled';
-            return (
-              <DayPressable
-                key={value}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: selected }}
-                onPress={() => {
-                  if (step === 2) toggle(value as Priority);
-                  if (step === 3)
-                    setIntegrations((current) => ({
-                      ...current,
-                      [value]: selected ? 'deferred' : 'interested',
-                    }));
-                  if (step === 5)
-                    setNotifications((current) => ({
-                      ...current,
-                      [value]: selected ? 'deferred' : 'enabled',
-                    }));
-                }}
-                style={({ pressed }) => ({
-                  minHeight: 64,
-                  justifyContent: 'center',
-                  paddingHorizontal: 16,
-                  paddingVertical: 12,
-                  borderRadius: daylight.radii.card,
-                  borderWidth: selected ? 2 : 1,
-                  borderColor: selected ? daylight.colors.ink : daylight.colors.border,
-                  backgroundColor: selected ? daylight.colors.accentSoft : daylight.colors.surface,
-                  opacity: pressed ? 0.85 : 1,
-                })}
-              >
-                <View style={styles.row}>
-                  <DayText variant="label">{label(value)}</DayText>
-                  <DayText variant="caption" color={selected ? 'accentStrong' : 'textTertiary'}>
-                    {selected ? 'Selected' : 'Optional'}
-                  </DayText>
-                </View>
-              </DayPressable>
-            );
-          })}
-          {step === 4 && (
-            <>
-              <DayText variant="label">Unit system</DayText>
-              <View style={styles.wrap}>
-                {data.configuration.unit_systems.map((v) => (
-                  <Chip key={v} label={label(v)} selected={unit === v} onPress={() => setUnit(v)} />
-                ))}
-              </View>
-              <DayText variant="label">Currency</DayText>
-              <View style={styles.wrap}>
-                {data.configuration.currencies.map((v) => (
-                  <Chip
-                    key={v}
-                    label={v}
-                    selected={currency === v}
-                    onPress={() => setCurrency(v)}
-                  />
-                ))}
-              </View>
-              <DayText color="textSecondary">Goals are optional and can be added later.</DayText>
-              <DayText color="textSecondary">
-                These are targets you define, not medical or financial advice.
-              </DayText>
-              {unit && currency && (
-                <GoalsFields
-                  supported={data.configuration.optional_goal_fields}
-                  draft={goalDraft}
-                  errors={goalErrors}
-                  unit={unit}
-                  currency={currency}
-                  disabled={busy}
-                  onChange={(field, value) => {
-                    setGoalDraft((current) => ({ ...current, [field]: value }));
-                    setGoalErrors((current) => ({ ...current, [field]: undefined }));
-                  }}
-                />
-              )}
-            </>
-          )}
-          <View style={styles.spacer} />
-          {failure && (
-            <View style={{ gap: 8 }}>
-              <Banner variant="error" alert message={failure.message} />
-              {failure.retryAfterSeconds ? (
-                <DayText color="textSecondary">
-                  Try again in about {failure.retryAfterSeconds} seconds.
-                </DayText>
-              ) : null}
-              {reviewRequired && (
-                <Button
-                  label="I reviewed the refreshed setup"
-                  variant="secondary"
-                  onPress={acknowledgeReview}
-                />
-              )}
-            </View>
-          )}
-          <Button
-            label={step === 7 ? 'Enter POS' : 'Continue'}
-            loading={busy}
-            disabled={
-              (step === 2 && !priorities.length) ||
-              (step === 4 && (!unit || !currency)) ||
-              failure?.kind === 'forbidden' ||
-              (step === 7 && !data.requirements.ready_to_complete)
-            }
-            onPress={() => void next()}
-          />
-          {(step === 3 || step === 5) && (
-            <Button
-              label="Skip for now"
-              variant="text"
-              disabled={busy}
-              onPress={() => void skip()}
-            />
-          )}
-          {step > 0 && step < 7 && (
-            <Button
-              label="Back"
-              variant="text"
-              disabled={busy}
-              onPress={() => setStep((v) => v - 1)}
-            />
-          )}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <Scaffold
+      page="broken"
+      centered
+      art={<SunArcMark width={150} sunAt={0.2} />}
+      title={offline ? 'You’re offline' : 'This is on our side'}
+      line={
+        offline
+          ? 'We go on as soon as you’re back. Your answers are safe.'
+          : 'Your answers are safe. Please try again in a moment.'
+      }
+      at={1}
+      of={1}
+      foot={
+        <>
+          <Action kind="primary" label="Try again" onPress={refresh} />
+          <Action label="Log out" onPress={askToLeave} />
+          {dialog}
+        </>
+      }
+    />
   );
 }
-const styles = StyleSheet.create({
-  progress: { flexDirection: 'row', gap: 4 },
-  segment: { height: 4, flex: 1, borderRadius: 99 },
-  heading: { gap: 10, marginVertical: 12 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  spacer: { flex: 1, minHeight: 24 },
-});
+
+/** For somebody who used the wrong account. */
+function useLeave() {
+  const { session } = useAuthenticationCapabilities();
+  const client = useQueryClient();
+  const { ask, dialog } = useConfirm();
+  return {
+    dialog,
+    askToLeave: () =>
+      ask({
+        title: 'Log out here?',
+        body: 'Sign in again and you go on at the same place.',
+        action: 'Log out',
+        keep: 'Stay here',
+        icon: 'out',
+        // The page goes away with the session. Its safe storage may not answer: it is over anyway.
+        run: () =>
+          session
+            .logout()
+            .catch(() => undefined)
+            .then(() => client.clear()),
+      }),
+  };
+}
+
+function Pages({
+  saved,
+  onboarding,
+  account,
+  name,
+}: {
+  saved: OnboardingResource;
+  onboarding: ReturnType<typeof useOnboarding>;
+  account: string;
+  name?: string;
+}) {
+  const router = useRouter();
+  const { save, complete, attempt, busy, failure, forgive } = onboarding;
+  const features = useMemo(buildFeatures, []);
+  // What the person sees and changes. It is filled once; after that only taps change it.
+  const [about, setAbout] = useState<Partial<AboutYou>>(saved.about_you);
+  const [unit, setUnit] = useState<UnitSystem>(
+    () => saved.unit_preference.value ?? defaultUnitSystem(),
+  );
+  const chosen = about.chosen_parts ?? [];
+  const flow = flowFor(features, chosen);
+  const [step, setStep] = useState<StepId>(() => openStep(flow, saved.finished_steps));
+  /** Opened from the last page to change one thing, so it goes back there. */
+  const [single, setSingle] = useState(false);
+  const [why, setWhy] = useState(false);
+  const [missing, setMissing] = useState<string>();
+  const [refused, setRefused] = useState(false);
+  const { count, shake } = useShake(failure);
+  const reminders = useReminderStep(account);
+  const { askToLeave, dialog } = useLeave();
+  const at = Math.max(0, flow.indexOf(step));
+
+  const show = (next: StepId) => {
+    forgive();
+    setMissing(undefined);
+    setWhy(false);
+    setRefused(false);
+    setStep(next);
+  };
+  const goOn = () => {
+    show(single ? 'ready' : (flow[at + 1] ?? 'ready'));
+    setSingle(false);
+  };
+  const back = () => {
+    show(single ? 'ready' : (flow[at - 1] ?? 'welcome'));
+    setSingle(false);
+  };
+  const change = (answer: AboutYouChange) => {
+    setMissing(undefined);
+    setAbout((now) => ({ ...now, ...answer }) as Partial<AboutYou>);
+  };
+  /** The page is saved first. If that fails, it stays and says why. */
+  const keep = async (answer?: AboutYouChange, more: object = {}) => {
+    const works = await attempt(() =>
+      save({ finished_steps: [step], ...(answer ? { about_you: answer } : {}), ...more }),
+    );
+    if (works) goOn();
+  };
+  /**
+   * Pages without an answer never make anybody wait. A save that fails here costs nothing: the
+   * page would only be shown once more.
+   */
+  const pass = (steps: StepId[] = [step], next?: StepId) => {
+    void save({ finished_steps: steps }).catch(() => undefined);
+    if (next) show(next);
+    else goOn();
+  };
+  const need = (words: string) => {
+    setMissing(words);
+    shake();
+  };
+  const finish = async () => {
+    const done = await attempt(async () => {
+      await save({
+        finished_steps: flow,
+        // Whoever skipped the question gets what the phone's region uses.
+        ...(saved.unit_preference.confirmed
+          ? {}
+          : { unit_system: unit, unit_system_confirmed: true }),
+      });
+      await complete();
+    });
+    if (done) router.replace(routes.app.index);
+  };
+
+  const trouble = missing ? (
+    <Banner variant="error" alert message={missing} />
+  ) : failure ? (
+    <Banner
+      variant={failure.kind === 'offline' ? 'notice' : 'error'}
+      alert
+      message={failure.message}
+    />
+  ) : null;
+  const next = (onPress: () => void, label = 'Continue') => (
+    <Action kind="primary" label={failure ? 'Try again' : label} busy={busy} onPress={onPress} />
+  );
+  const frame = {
+    page: step,
+    at: at + 1,
+    of: flow.length,
+    onBack: at > 0 && !busy ? back : undefined,
+  };
+  const skip = { label: 'Skip', disabled: busy, onPress: () => void pass() };
+
+  if (isTour(step))
+    return (
+      <Scaffold
+        {...frame}
+        {...tourWords[step]}
+        side={{
+          label: 'Skip tour',
+          onPress: () => pass(tourFor(features, chosen), 'body'),
+        }}
+        foot={next(() => pass(), flow[at + 1] === 'body' ? 'Set it up for me' : 'Continue')}
+      >
+        <TourPage page={step} parts={lifePartsFor(features, chosen)} unit={unit} />
+      </Scaffold>
+    );
+
+  switch (step) {
+    case 'welcome':
+      return (
+        <Scaffold
+          {...frame}
+          centered
+          art={<AuthSun from={0} to={0.5} width={190} />}
+          title="Your whole day in one app"
+          line={`Welcome${name ? `, ${name}` : ''}. Your plans and what is good for you live here together. POS remembers them for you.`}
+          side={{ label: 'Log out', onPress: askToLeave }}
+          foot={
+            <>
+              {next(() => pass(), 'Let’s start')}
+              <DayText variant="support" color="textSecondary" style={{ textAlign: 'center' }}>
+                About 2 minutes. You can skip anything.
+              </DayText>
+              {dialog}
+            </>
+          }
+        />
+      );
+    case 'use':
+      return (
+        <Scaffold
+          {...frame}
+          title="What do you want to use?"
+          line="I show you these first. Everything else is still there when you need it."
+          side={skip}
+          foot={
+            <>
+              {trouble}
+              {next(() =>
+                chosen.length
+                  ? void keep({ chosen_parts: chosen })
+                  : need('Pick at least one, or tap Skip.'),
+              )}
+            </>
+          }
+        >
+          <Shake count={count}>
+            <PartPicker
+              parts={partsOf(features)}
+              chosen={chosen}
+              onChange={(parts) => change({ chosen_parts: parts })}
+            />
+          </Shake>
+        </Scaffold>
+      );
+    case 'body':
+      return (
+        <Scaffold
+          {...frame}
+          title="A little about you"
+          line="So the numbers in POS fit you, not somebody else."
+          side={skip}
+          foot={
+            <>
+              {trouble}
+              {next(
+                () =>
+                  void keep(
+                    {
+                      height_mm: about.height_mm,
+                      weight_grams: about.weight_grams,
+                      birth_year: about.birth_year,
+                    },
+                    { unit_system: unit, unit_system_confirmed: true },
+                  ),
+              )}
+              <Action
+                label="I’d rather not say"
+                disabled={busy}
+                onPress={() => {
+                  const none = { height_mm: null, weight_grams: null, birth_year: null };
+                  change(none);
+                  void keep(none, { unit_system: unit, unit_system_confirmed: true });
+                }}
+              />
+            </>
+          }
+        >
+          <Appear order={2}>
+            <GlassCard radius={26} style={{ padding: 16, gap: 22 }}>
+              <UnitChoice unit={unit} onChange={setUnit} />
+              <BodyFields about={about} unit={unit} onChange={change} />
+            </GlassCard>
+          </Appear>
+          {why ? (
+            <Said
+              words={
+                features.workout
+                  ? 'Weight and age keep your first training weights from being too heavy. Height is for Food, when it comes.'
+                  : 'They are for Food, when it comes.'
+              }
+              more="Other users can’t see it. Change or delete it any time in Profile."
+            />
+          ) : (
+            <Action label="Why do you ask?" onPress={() => setWhy(true)} />
+          )}
+        </Scaffold>
+      );
+    case 'goal':
+      return (
+        <Scaffold
+          {...frame}
+          title="What is your goal?"
+          line="Pick the one that matters most right now."
+          side={skip}
+          foot={
+            <>
+              {trouble}
+              {next(() =>
+                about.main_goal || about.activity_level
+                  ? void keep({
+                      main_goal: about.main_goal,
+                      activity_level: about.activity_level,
+                    })
+                  : need('Pick one, or tap Skip.'),
+              )}
+            </>
+          }
+        >
+          <Shake count={count}>
+            <GoalFields about={about} onChange={change} />
+          </Shake>
+        </Scaffold>
+      );
+    case 'hours': {
+      const wake = about.wake_minute ?? wakeScale.start;
+      const sleep = about.sleep_minute ?? sleepScale.start;
+      return (
+        <Scaffold
+          {...frame}
+          title="When does your day start and end?"
+          line="Good morning comes when you wake up, and POS never reminds you of water while you sleep."
+          side={skip}
+          foot={
+            <>
+              {trouble}
+              {next(() => {
+                change({ wake_minute: wake, sleep_minute: sleep });
+                void keepHours(account, wake, sleep, saved.about_you.wake_minute);
+                void keep({ wake_minute: wake, sleep_minute: sleep });
+              })}
+            </>
+          }
+        >
+          <View style={{ alignItems: 'center', paddingVertical: 8 }}>
+            <AuthSun to={Math.min(0.95, Math.max(0.05, wake / 1440))} width={150} />
+          </View>
+          <Appear order={2}>
+            <GlassCard radius={26} style={{ padding: 16 }}>
+              {/* Shown as they are saved: most people only tap Continue here. */}
+              <HoursFields about={{ wake_minute: wake, sleep_minute: sleep }} onChange={change} />
+            </GlassCard>
+          </Appear>
+        </Scaffold>
+      );
+    }
+    case 'reminders': {
+      const { on, blocked } = reminders;
+      const words = on.length ? `Continue with ${on.length}` : 'Continue without reminders';
+      return (
+        <Scaffold
+          {...frame}
+          title="What should POS remind you of?"
+          line="You decide. Switch on only what helps you."
+          side={skip}
+          foot={
+            <>
+              {trouble}
+              {refused ? (
+                <Banner
+                  variant="notice"
+                  icon="bell"
+                  message="That’s okay. POS works without reminders."
+                  detail="To switch them on later: Profile, Notifications."
+                />
+              ) : null}
+              {next(
+                () => {
+                  if (refused) return void keep();
+                  void reminders.keep().then((allowed) => (allowed ? keep() : setRefused(true)));
+                },
+                refused ? 'Continue' : words,
+              )}
+            </>
+          }
+        >
+          {blocked ? (
+            <Banner
+              variant="notice"
+              icon="bell"
+              message="Your phone blocks messages from POS."
+              actionLabel="Settings"
+              onAction={() => void Linking.openSettings().catch(() => undefined)}
+            />
+          ) : null}
+          {reminders.ready ? (
+            <ReminderFields
+              kinds={reminders.kinds}
+              on={on}
+              shown={reminders.shown}
+              onTurn={reminders.turn}
+              onAll={reminders.all}
+            />
+          ) : null}
+        </Scaffold>
+      );
+    }
+    case 'ready': {
+      const lines: {
+        to: StepId;
+        icon: 'grid' | 'user' | 'target' | 'moon' | 'bell';
+        title: string;
+        line: string;
+      }[] = [
+        {
+          to: 'use',
+          icon: 'grid',
+          title: 'What you use',
+          line: chosen.map((part) => partWords[part].label).join(', ') || 'Everything',
+        },
+        {
+          to: 'body',
+          icon: 'user',
+          title: 'About you',
+          line: bodyLine(about, unit, new Date()) || 'Not given',
+        },
+        {
+          to: 'goal',
+          icon: 'target',
+          title: 'Your goal',
+          line: about.main_goal ? goalWords[about.main_goal].label : 'Not chosen',
+        },
+        { to: 'hours', icon: 'moon', title: 'Your day', line: hoursLine(about) || 'Not set' },
+        {
+          to: 'reminders',
+          icon: 'bell',
+          title: 'Reminders',
+          line: !reminders.on.length
+            ? 'See and change them'
+            : reminders.silent
+              ? 'Your phone blocks them'
+              : `${reminders.on.length} on`,
+        },
+      ];
+      const shown = lines.filter(({ to }) => flow.includes(to));
+      return (
+        <Scaffold
+          {...frame}
+          title={name ? `${name}, POS is ready` : 'POS is ready'}
+          line="This is how you set it up. Tap a line to change it."
+          art={<AuthSun from={0.1} to={0.5} width={140} />}
+          foot={
+            <>
+              {trouble}
+              {next(() => void finish(), 'Open my day')}
+            </>
+          }
+        >
+          <Appear order={2}>
+            <RowCard>
+              {shown.map(({ to, icon, title, line }, index) => (
+                <Row
+                  key={to}
+                  icon={icon}
+                  title={title}
+                  line={line}
+                  last={index === shown.length - 1}
+                  onPress={() => {
+                    show(to);
+                    setSingle(true);
+                  }}
+                />
+              ))}
+            </RowCard>
+          </Appear>
+          <DayText variant="support" color="textSecondary" style={{ textAlign: 'center' }}>
+            You find it again in Profile.
+          </DayText>
+        </Scaffold>
+      );
+    }
+  }
+}

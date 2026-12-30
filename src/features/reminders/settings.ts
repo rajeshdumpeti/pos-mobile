@@ -19,6 +19,8 @@ export type ReminderSettings = {
   /** "08:00" on the phone's clock. */
   morningTime: string;
   focus: boolean;
+  /** When the person sleeps, "23:00" to "07:00". Water stays quiet then. */
+  sleep?: { from: string; to: string };
 };
 export const defaultReminderSettings: ReminderSettings = {
   on: true,
@@ -35,8 +37,9 @@ const isTime = (value: unknown): value is string =>
 /** Anything unreadable falls back to its default. */
 function read(value: unknown): ReminderSettings {
   const saved = (value ?? {}) as Partial<Record<keyof ReminderSettings, unknown>>;
-  const flag = (key: Exclude<keyof ReminderSettings, 'morningTime'>) =>
+  const flag = (key: Exclude<keyof ReminderSettings, 'morningTime' | 'sleep'>) =>
     typeof saved[key] === 'boolean' ? saved[key] : defaultReminderSettings[key];
+  const sleep = (saved.sleep ?? {}) as { from?: unknown; to?: unknown };
   return {
     on: flag('on'),
     hideNames: flag('hideNames'),
@@ -46,6 +49,9 @@ function read(value: unknown): ReminderSettings {
       ? saved.morningTime
       : defaultReminderSettings.morningTime,
     focus: flag('focus'),
+    ...(isTime(sleep.from) && isTime(sleep.to)
+      ? { sleep: { from: sleep.from, to: sleep.to } }
+      : {}),
   };
 }
 

@@ -126,10 +126,27 @@ export function startLoad(
   key: string,
   experience: keyof typeof share | null,
   unit: WeightUnit,
+  /** From `bodyShare`. */
+  body = 1,
 ): number | null {
   const start = byKey.get(key)?.startKg;
   if (!start) return null;
-  return roundToStep(toGrams(start * share[experience ?? 'some'], 'kg'), loadStep(key, unit), unit);
+  const load = start * share[experience ?? 'some'] * body;
+  return roundToStep(toGrams(load, 'kg'), loadStep(key, unit), unit);
+}
+
+/**
+ * Lighter first weights for a lighter person and from 60 years on. Never heavier: a big person can
+ * be new too, and the coach raises the weight anyway when it was easy.
+ */
+export function bodyShare(
+  about: { weight_grams?: number | null; birth_year?: number | null } | undefined,
+  year: number,
+): number {
+  const { weight_grams: weight, birth_year: born } = about ?? {};
+  const byWeight = weight ? Math.min(1, weight / 70_000) : 1;
+  const byAge = born && year - born >= 60 ? 0.8 : 1;
+  return Math.max(0.5, byWeight * byAge);
 }
 
 /** Is there already an exercise with this name? Then nobody needs to write it again. */

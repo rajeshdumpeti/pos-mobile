@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api';
 import { isWorkoutBuildEnabled } from '@/config/env';
 import { useAuthenticationConnectivity } from '@/features/auth/integration/useConnectivity';
+import { onboardingKey } from '@/features/onboarding/data/keys';
+import type { AboutYou, OnboardingResource } from '@/features/onboarding/types';
 import { usePlanning } from '@/features/today/PlanningProvider';
 import { boundaryMarker, localDate, resolveTimeZone } from '@/features/today/time';
 import { buildSchedule, type Schedule } from '../logic/schedule';
@@ -102,6 +104,26 @@ export function useFirstUnit(needed = true): WeightUnit {
     queryFn: ({ signal }) => workoutService.signUpUnit(planning.credential(), signal),
   });
   return query.data ?? defaultWeightUnit();
+}
+
+/** What was told in onboarding. Undefined until it is known, and when it can't be read. */
+export function useAboutYou(needed = true): AboutYou | undefined {
+  const { planning, offline } = useScope();
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: [...workoutKeys.all(planning.account), 'about-you'],
+    enabled: needed && !offline,
+    retry: false,
+    // It can be changed in Profile at any time.
+    staleTime: 0,
+    networkMode: 'always',
+    refetchOnWindowFocus: false,
+    // Right after onboarding it is already on the phone.
+    initialData: () =>
+      client.getQueryData<OnboardingResource>(onboardingKey(planning.account))?.about_you,
+    queryFn: ({ signal }) => workoutService.aboutYou(planning.credential(), signal),
+  });
+  return needed ? query.data : undefined;
 }
 
 type Operation =

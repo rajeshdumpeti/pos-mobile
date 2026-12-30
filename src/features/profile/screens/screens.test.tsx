@@ -12,6 +12,9 @@ import { PlanningProvider } from '@/features/today/PlanningProvider';
 import { AccountDeletedOverlay } from '../components/AccountDeletedOverlay';
 import { farewell } from '../data/farewell';
 import { profileService } from '../data/service';
+import { onboardingService } from '@/features/onboarding/data/useOnboarding';
+import type { OnboardingResource } from '@/features/onboarding/types';
+import { AboutYouScreen } from './AboutYouScreen';
 import { AppSettingsScreen } from './AppSettingsScreen';
 import { DeleteConfirmScreen } from './DeleteConfirmScreen';
 import { DeleteScreen } from './DeleteScreen';
@@ -407,3 +410,84 @@ test('somebody who joined with Google has no password row, and Google confirms t
   expect(spies.remove).toHaveBeenLastCalledWith('token', { google_id_token: 'proof' });
   expect(mockSession.clear).toHaveBeenCalledTimes(1);
 }, 12_000);
+
+describe('about you', () => {
+  const saved = {
+    version: 3,
+    unit_preference: { value: 'metric', confirmed: true },
+    about_you: { height_mm: 1800, wake_minute: 420, sleep_minute: 1380 },
+    finished_steps: [],
+  } as unknown as OnboardingResource;
+  const get = jest.spyOn(onboardingService, 'get');
+  const patch = jest.spyOn(onboardingService, 'patch');
+  beforeEach(() => {
+    get.mockResolvedValue(saved);
+    patch.mockImplementation(async (_token, { about_you }) => ({
+      ...saved,
+      version: 4,
+      about_you: { ...saved.about_you, ...about_you } as OnboardingResource['about_you'],
+    }));
+  });
+
+  test('only what was changed is sent, and cancel keeps nothing', async () => {
+    show(<AboutYouScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: /180 cm/ }));
+    press('More, Height');
+    press('Cancel');
+    expect(patch).not.toHaveBeenCalled();
+    press(/^Height, weight and age/);
+    press('More, Weight');
+    press('Save');
+    await screen.findByRole('button', { name: /180 cm, 71 kg/ });
+    expect(patch).toHaveBeenCalledWith('token', {
+      about_you: { weight_grams: 71_000 },
+      expected_version: 3,
+    });
+  });
+
+  test('a new wake-up time moves Good morning, but never a time somebody chose', async () => {
+    await reminderSettings.change('account', { morningTime: '07:00' });
+    show(<AboutYouScreen />);
+    await screen.findByRole('button', { name: /180 cm/ });
+    press(/^Your day/);
+    press('More, I wake up');
+    press('Save');
+    await waitFor(() =>
+      expect(reminderSettings.get('account')).toMatchObject({
+        morningTime: '07:30',
+        sleep: { from: '23:00', to: '07:30' },
+      }),
+    );
+    await reminderSettings.change('account', { morningTime: '09:15' });
+    press(/^Your day/);
+    press('More, I wake up');
+    press('Save');
+    await waitFor(() => expect(reminderSettings.get('account')?.sleep?.to).toBe('08:00'));
+    expect(reminderSettings.get('account')?.morningTime).toBe('09:15');
+  });
+
+  test('deleting asks first and takes everything away', async () => {
+    show(<AboutYouScreen />);
+    await screen.findByRole('button', { name: /180 cm/ });
+    press('Delete these answers');
+    expect(patch).not.toHaveBeenCalled();
+    press('Delete');
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    const sent = patch.mock.calls[0]![1].about_you!;
+    expect(Object.values(sent).every((value) => value === null)).toBe(true);
+    expect(sent).not.toHaveProperty('chosen_parts');
+    expect(reminderSettings.get('account')?.sleep).toBeUndefined();
+  });
+});
+
+test('Help opens the tour and answers one question at a time, only about what exists', () => {
+  delete process.env.EXPO_PUBLIC_WORKOUT_ENABLED;
+  show(<HelpScreen />);
+  press(/^Show me the tour again/);
+  expect(mockRouter.navigate).toHaveBeenCalledWith('/(app)/settings/tour');
+  expect(screen.queryByText('Can I bring my own workout plan?')).toBeNull();
+  press('Who can see my data?, closed');
+  expect(screen.getByText(/never sold/)).toBeTruthy();
+  press('How do I delete my account?, closed');
+  expect(screen.queryByText(/never sold/)).toBeNull();
+});

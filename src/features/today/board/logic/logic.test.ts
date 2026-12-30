@@ -41,6 +41,15 @@ describe('coach', () => {
     expect(words.title).toBe('What do you want help with first?');
     expect(labels(words)).toEqual(['My training', 'Just my day']);
   });
+  it('does not ask again what was already picked in onboarding', () => {
+    const first = { firstDay: true, canPlanTraining: true };
+    const training = coach(facts('08:00', { ...first, chosen: ['day', 'workout'] }));
+    expect(labels(training)).toEqual(['Make my plan', 'Just my day']);
+    const day = coach(facts('08:00', { ...first, chosen: ['day'] }));
+    expect(day.title).not.toMatch(/help with first|training plan/);
+    const skipped = coach(facts('08:00', { ...first, chosen: null }));
+    expect(skipped.title).toBe('What do you want help with first?');
+  });
   it('puts a thing with a time before a priority, from 10 minutes before', () => {
     const items = [report, mom];
     expect(coach(facts('19:49', { items })).about).toBe(report.id);

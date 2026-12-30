@@ -1,6 +1,6 @@
 import type { HttpRequest } from '@/api/client';
 import type { components } from '@/api/generated/schema';
-import type { OnboardingPatch } from './types';
+import type { OnboardingPatch } from '../types';
 import { requireOnboardingResource } from './validation';
 type Request = <R, B = never>(input: HttpRequest<B>) => Promise<R>;
 export function createOnboardingService(request: Request) {

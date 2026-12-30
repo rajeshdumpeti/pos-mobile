@@ -4,6 +4,8 @@ import type { Href } from 'expo-router';
 export const profileRoutes = {
   home: '/(app)/settings',
   you: '/(app)/settings/you',
+  about: '/(app)/settings/about',
+  tour: '/(app)/settings/tour',
   password: '/(app)/settings/password',
   notifications: '/(app)/settings/notifications',
   app: '/(app)/settings/app',

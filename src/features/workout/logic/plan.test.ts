@@ -9,8 +9,15 @@ import {
   planProblem,
   toggleWeekday,
 } from './draft';
-import { exercises, findExercise, ownExercise, searchExercises, startLoad } from './exercises';
-import { commonPlans, makePlan, ownPlan, questions, type Answers } from './planMaker';
+import {
+  bodyShare,
+  exercises,
+  findExercise,
+  ownExercise,
+  searchExercises,
+  startLoad,
+} from './exercises';
+import { commonPlans, goalFrom, makePlan, ownPlan, questions, type Answers } from './planMaker';
 import { loadLabel, shownLoad, toGrams, weightUnitFor } from './units';
 
 const goals = questions[0].options.map((option) => option.value);
@@ -140,4 +147,31 @@ describe('units', () => {
     ['es-Latn-US', 'lb'],
     [undefined, 'kg'],
   ])('guesses the unit for %s', (locale, unit) => expect(weightUnitFor(locale)).toBe(unit));
+});
+
+describe('what was told in onboarding', () => {
+  test('a lighter or an older person starts lighter, and nobody starts heavier', () => {
+    expect(bodyShare(undefined, 2026)).toBe(1);
+    expect(bodyShare({ weight_grams: 120_000, birth_year: 1996 }, 2026)).toBe(1);
+    expect(bodyShare({ weight_grams: 56_000 }, 2026)).toBe(0.8);
+    expect(bodyShare({ birth_year: 1960 }, 2026)).toBe(0.8);
+    expect(bodyShare({ weight_grams: 30_000, birth_year: 1940 }, 2026)).toBe(0.5);
+    expect(startLoad('bench_press', 'some', 'kg', 0.8)).toBe(32_500);
+    expect(startLoad('push_up', 'some', 'kg', 0.8)).toBeNull();
+  });
+  test('the plan uses it, and the goal is known', () => {
+    const answers: Answers = {
+      goal: 'build_muscle',
+      days: 3,
+      place: 'gym',
+      experience: 'some',
+    };
+    const loads = (body?: number) =>
+      makePlan(answers, 'kg', body).sessions[0]!.exercises.map((one) => one.loadGrams);
+    expect(loads()[0]).toBe(40_000);
+    expect(loads(0.8)[0]).toBe(32_500);
+    expect(goalFrom('stay_fit')).toBe('stay_healthy');
+    expect(goalFrom('get_more_done')).toBeUndefined();
+    expect(goalFrom(null)).toBeUndefined();
+  });
 });

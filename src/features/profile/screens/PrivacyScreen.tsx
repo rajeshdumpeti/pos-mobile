@@ -23,6 +23,11 @@ export function PrivacyScreen() {
           title="Your days"
           line="Kept with your account. Other users can’t see them"
         />
+        <Row
+          icon="user"
+          title="About you"
+          line="Height, weight and age, only if you gave them. Delete them in Profile, About you"
+        />
         {isWorkoutBuildEnabled() ? (
           <Row
             icon="phone"

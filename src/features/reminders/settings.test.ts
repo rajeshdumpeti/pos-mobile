@@ -97,3 +97,12 @@ test('strange values fall back one by one', async () => {
   );
   expect(await store.load('a')).toEqual({ ...defaultReminderSettings, tasks: false });
 });
+
+test('the sleeping hours are kept, and half of them counts as none', async () => {
+  const sleep = { from: '23:00', to: '07:00' };
+  expect((await createReminderSettings(phone(JSON.stringify({ sleep }))).load('a')).sleep).toEqual(
+    sleep,
+  );
+  const half = createReminderSettings(phone(JSON.stringify({ sleep: { from: '23:00' } })));
+  expect(await half.load('a')).toEqual(defaultReminderSettings);
+});

@@ -11,6 +11,8 @@ test('uses the authoritative onboarding methods, paths, and flat expected versio
     goals: {},
     integration_preferences: {},
     notification_preferences: {},
+    about_you: {},
+    finished_steps: [],
     completed_at: null,
     configuration: {
       priority_life_areas: [],
@@ -24,7 +26,7 @@ test('uses the authoritative onboarding methods, paths, and flat expected versio
   });
   const service = createOnboardingService(request);
   await service.get('credential');
-  await service.patch('credential', { expected_version: 3, priority_life_areas: ['health'] });
+  await service.patch('credential', { expected_version: 3, finished_steps: ['welcome'] });
   await service.complete('credential', 4);
   expect(request.mock.calls.map(([value]) => [value.method, value.path])).toEqual([
     ['GET', '/api/v1/onboarding'],
@@ -33,7 +35,7 @@ test('uses the authoritative onboarding methods, paths, and flat expected versio
   ]);
   expect(request.mock.calls[1][0].body).toEqual({
     expected_version: 3,
-    priority_life_areas: ['health'],
+    finished_steps: ['welcome'],
   });
   expect(request.mock.calls[2][0].body).toEqual({ expected_version: 4 });
 });

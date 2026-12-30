@@ -15358,6 +15358,34 @@
               }
             ],
             "title": "Notification Preferences"
+          },
+          "about_you": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AboutYou"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finished_steps": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,31}$"
+                },
+                "type": "array",
+                "maxItems": 40,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished Steps",
+            "description": "Pages finished now. They are added to the ones already finished."
           }
         },
         "additionalProperties": false,
@@ -15432,6 +15460,16 @@
           },
           "configuration": {
             "$ref": "#/components/schemas/OnboardingConfigurationResponse"
+          },
+          "about_you": {
+            "$ref": "#/components/schemas/AboutYouResponse"
+          },
+          "finished_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Finished Steps"
           }
         },
         "additionalProperties": false,
@@ -15449,7 +15487,9 @@
           "requirements",
           "recommended_next_action",
           "completed_at",
-          "configuration"
+          "configuration",
+          "about_you",
+          "finished_steps"
         ],
         "title": "OnboardingResponse"
       },
@@ -20044,6 +20084,220 @@
         "type": "object",
         "required": ["id_token"],
         "title": "GoogleSignInRequest"
+      },
+      "AboutYou": {
+        "properties": {
+          "chosen_parts": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": ["day", "workout", "water", "focus", "goals", "food"]
+                },
+                "type": "array",
+                "maxItems": 6
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen Parts"
+          },
+          "height_mm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2500.0,
+                "minimum": 1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Mm"
+          },
+          "weight_grams": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 350000.0,
+                "minimum": 25000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Grams"
+          },
+          "birth_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2100.0,
+                "minimum": 1900.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Year"
+          },
+          "main_goal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["lose_weight", "build_muscle", "stay_fit", "get_more_done"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Goal"
+          },
+          "activity_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["low", "medium", "high"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Level"
+          },
+          "wake_minute": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1439.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wake Minute"
+          },
+          "sleep_minute": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1439.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Minute"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AboutYou",
+        "description": "Only the fields that are sent change. null takes an answer away again."
+      },
+      "AboutYouResponse": {
+        "properties": {
+          "chosen_parts": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": ["day", "workout", "water", "focus", "goals", "food"]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen Parts"
+          },
+          "height_mm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Mm"
+          },
+          "weight_grams": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Grams"
+          },
+          "birth_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Year"
+          },
+          "main_goal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["lose_weight", "build_muscle", "stay_fit", "get_more_done"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Goal"
+          },
+          "activity_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["low", "medium", "high"]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Level"
+          },
+          "wake_minute": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wake Minute"
+          },
+          "sleep_minute": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Minute"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AboutYouResponse"
       }
     },
     "securitySchemes": {

@@ -1,3 +1,4 @@
+import type { MainGoal } from '@/features/onboarding/types';
 import type { Experience, Goal, WeightUnit } from '../types';
 import type { DaylightIconName } from '@/design-system/daylight';
 import type { ExerciseDraft, PlanDraft, SessionDraft } from './draft';
@@ -152,6 +153,7 @@ export function exerciseDraft(
     target?: number;
     experience?: Experience | null;
     unit: WeightUnit;
+    body?: number;
   },
 ): ExerciseDraft {
   const { key, measure } = exercise;
@@ -162,7 +164,7 @@ export function exerciseDraft(
     measure,
     sets: options.sets ?? (isOneGo(measure) ? 1 : 3),
     target: options.target ?? FIRST_AMOUNTS[measure],
-    loadGrams: startLoad(key, options.experience ?? null, options.unit),
+    loadGrams: startLoad(key, options.experience ?? null, options.unit, options.body),
     isGuess: true,
   };
 }
@@ -175,8 +177,16 @@ function session(code: Code, keys: readonly string[], build: (key: string) => Ex
   } satisfies SessionDraft;
 }
 
+/** The goal from onboarding, as the first training question knows it. */
+export const goalFrom = (goal: MainGoal | null | undefined): Answers['goal'] | undefined =>
+  goal === 'lose_weight' || goal === 'build_muscle'
+    ? goal
+    : goal === 'stay_fit'
+      ? 'stay_healthy'
+      : undefined;
+
 /** The coach's plan from four answers. Fixed rules, so the same answers give the same plan. */
-export function makePlan(answers: Answers, unit: WeightUnit): PlanDraft {
+export function makePlan(answers: Answers, unit: WeightUnit, body = 1): PlanDraft {
   const { goal, days, place, experience } = answers;
   const target = goal === 'get_stronger' ? 8 : 12;
   const sets = goal === 'stay_healthy' ? 2 : 3;
@@ -194,6 +204,7 @@ export function makePlan(answers: Answers, unit: WeightUnit): PlanDraft {
       target: measure === 'seconds' ? 30 : HEAVY.has(key) ? Math.min(target, 10) : target,
       experience,
       unit,
+      body,
     });
   };
   const cardio =

@@ -1,3 +1,4 @@
+import type { AppPart } from '@/features/onboarding/types';
 import type { DaylightIconName } from '@/design-system/daylight';
 import { glassesDue } from '@/features/water/logic/words';
 import type { TrainingToday } from '@/features/workout/logic/today';
@@ -52,6 +53,8 @@ export type CoachFacts = {
   trainingAt?: { minutes: number; label: string };
   /** Nothing was ever planned or logged. */
   firstDay: boolean;
+  /** What was picked in onboarding. Nothing when it was skipped or is not known. */
+  chosen?: readonly AppPart[] | null;
   canPlanTraining: boolean;
   /** "Not now" was tapped and the hour is not over. */
   waiting: (about: string) => boolean;
@@ -103,7 +106,20 @@ export function coach(facts: CoachFacts): CoachWords {
       : { label: 'Not now', action: { type: 'notNow', id: item.id } },
   ];
 
-  if (facts.firstDay && facts.canPlanTraining && can.create)
+  if (facts.firstDay && facts.canPlanTraining && facts.chosen?.includes('workout'))
+    return {
+      label: 'Welcome',
+      icon: 'dumbbell',
+      title: 'Shall we make your training plan?',
+      text: 'Four short questions. It takes a minute.',
+      why: 'You said you want to use Workout, and there is no plan yet.',
+      buttons: [
+        { label: 'Make my plan', action: { type: 'planTraining' } },
+        ...(can.create ? [{ label: 'Just my day', action: { type: 'write' as const } }] : []),
+      ],
+    };
+  // Whoever already said what they want is not asked again.
+  if (facts.firstDay && facts.canPlanTraining && can.create && !facts.chosen?.length)
     return {
       label: 'Welcome',
       icon: 'sun',

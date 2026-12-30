@@ -44,11 +44,14 @@ export function waterReminders(
   today: { local_date: string; count: number },
   zone: string,
   now: number,
+  /** True for a minute of the day at which the person sleeps. */
+  asleep: (minute: number) => boolean = () => false,
 ): ReminderRequest[] {
   return Array.from({ length: DAYS_AHEAD }, (_, offset) => offset).flatMap((offset) => {
     const date = nextDate(today.local_date, offset);
     const count = offset === 0 ? today.count : 0;
     return nudges.flatMap(({ hour, body }) => {
+      if (asleep(hour * 60)) return [];
       if (count >= GLASS_COUNT || count >= glassesDue(hour * 60)) return [];
       const instant = wallTimeCandidates(date, `${hour}:00`, zone)[0];
       if (!instant || Date.parse(instant) <= now) return [];
