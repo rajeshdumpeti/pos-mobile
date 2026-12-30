@@ -106,3 +106,13 @@ describe('reminders', () => {
     expect(`${first!.title}${first!.body}${first!.privateBody}`).not.toMatch(/\d/);
   });
 });
+
+test('no reminder comes while the person sleeps', () => {
+  const now = Date.parse('2027-01-18T06:00:00Z');
+  const today = { local_date: '2027-01-18', count: 0 };
+  const hours = (asleep?: (minute: number) => boolean) =>
+    waterReminders(today, 'UTC', now, asleep).map(({ entityId }) => entityId.split('.')[1]);
+  expect(new Set(hours())).toEqual(new Set(['11', '14', '17']));
+  // Works at night, sleeps from 8 AM to 4 PM.
+  expect(new Set(hours((minute) => minute >= 480 && minute < 960))).toEqual(new Set(['17']));
+});

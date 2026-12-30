@@ -1,181 +1,211 @@
-import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ApiError } from '@/api';
 import { ThemeProvider } from '@/design-system/theme';
-const mockSave = { isPending: false, isError: false, mutateAsync: jest.fn().mockResolvedValue({}) };
-const mockComplete = { isPending: false, isError: false, mutateAsync: jest.fn() };
-const mockData = {
-  status: 'not_started',
-  contract_version: '1.0',
-  version: 0,
-  priority_life_areas: [],
-  unit_preference: { value: null, confirmed: false },
-  currency_preference: { value: null, confirmed: false },
-  goals: {},
-  integration_preferences: {},
-  notification_preferences: {},
-  requirements: {
-    priority_life_areas_satisfied: false,
-    unit_system_satisfied: false,
-    currency_satisfied: false,
-    ready_to_complete: false,
-  },
-  recommended_next_action: 'select_priority_life_areas',
-  completed_at: null,
-  configuration: {
-    priority_life_areas: ['health'],
-    unit_systems: ['metric'],
-    currencies: ['USD'],
-    optional_goal_fields: [],
-    integration_identifiers: ['calendar'],
-    integration_preference_values: ['interested', 'not_interested', 'deferred'],
-    notification_identifiers: ['water'],
-    notification_preference_values: ['enabled', 'disabled', 'deferred'],
-    routine_creation_supported: false,
-  },
+import type { SessionState } from '@/features/auth/session';
+import { reminderSettings } from '@/features/reminders/settings';
+import { waterPreferences } from '@/features/water/data/preferences';
+import { onboardingService } from './data/useOnboarding';
+import { OnboardingScreen } from './OnboardingScreen';
+import { TourScreen } from './TourScreen';
+import type { OnboardingResource } from './types';
+
+const mockSession = {
+  getState: (): SessionState => ({
+    status: 'signedIn',
+    account: { accountId: 'new', onboardingRequired: true, displayName: 'Maya Rao' },
+  }),
+  logout: jest.fn(async () => undefined),
+  refresh: jest.fn(),
 };
-jest.mock('./useOnboarding', () => ({
-  useOnboarding: () => ({
-    query: { data: mockData, isPending: false, isError: false, refetch: jest.fn() },
-    save: mockSave,
-    complete: mockComplete,
-    failure: undefined,
-    reviewRequired: false,
-    acknowledgeReview: jest.fn(),
+jest.mock('@/features/auth/integration', () => ({
+  useAuthenticationCapabilities: () => ({
+    session: mockSession,
+    getAccessCredential: () => 'token',
   }),
 }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn() }) }));
-import { OnboardingScreen } from './OnboardingScreen';
-const metrics = {
-  frame: { x: 0, y: 0, width: 390, height: 844 },
-  insets: { top: 0, right: 0, bottom: 0, left: 0 },
-};
-const view = () =>
-  render(
-    <SafeAreaProvider initialMetrics={metrics}>
-      <ThemeProvider preference="light">
-        <OnboardingScreen />
-      </ThemeProvider>
-    </SafeAreaProvider>,
-  );
-beforeEach(() => {
-  jest.clearAllMocks();
-  Object.assign(mockData, {
-    status: 'not_started',
-    version: 0,
-    recommended_next_action: 'select_priority_life_areas',
+jest.mock('@/features/auth/session', () => ({ useSession: () => mockSession.getState() }));
+let mockConnectivity = 'online';
+jest.mock('@/features/auth/integration/useConnectivity', () => ({
+  useAuthenticationConnectivity: () => mockConnectivity,
+}));
+let mockAuthorization = 'notDetermined';
+const mockRequest = jest.fn(async () => ({ authorization: 'denied', canAskAgain: false }));
+jest.mock('@/features/notification-permission/platform', () => ({
+  notificationPermissionAdapter: {
+    check: async () => ({ authorization: mockAuthorization, canAskAgain: true }),
+    request: () => mockRequest(),
+  },
+}));
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual('react');
+  return {
+    useRouter: () => ({ replace: jest.fn() }),
+    usePathname: () => '/',
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
+});
+
+const flags = ['VOICE', 'PROFILE', 'REMINDERS', 'WATER', 'WORKOUT', 'FOCUS', 'REVIEW'].map(
+  (name) => `EXPO_PUBLIC_${name}_ENABLED`,
+);
+const get = jest.spyOn(onboardingService, 'get');
+const patch = jest.spyOn(onboardingService, 'patch');
+let saved: OnboardingResource;
+let client: QueryClient;
+const at = (...finished_steps: string[]) => {
+  saved = {
+    status: 'in_progress',
+    version: 1,
     unit_preference: { value: null, confirmed: false },
-    currency_preference: { value: null, confirmed: false },
+    about_you: {},
+    finished_steps,
+  } as unknown as OnboardingResource;
+};
+const tree = (page: React.ReactNode, mode: 'light' | 'dark') => (
+  <SafeAreaProvider
+    initialMetrics={{
+      frame: { x: 0, y: 0, width: 390, height: 844 },
+      insets: { top: 47, right: 0, bottom: 34, left: 0 },
+    }}
+  >
+    <ThemeProvider preference={mode}>
+      <QueryClientProvider client={client}>{page}</QueryClientProvider>
+    </ThemeProvider>
+  </SafeAreaProvider>
+);
+const wrap = (page: React.ReactNode, mode: 'light' | 'dark' = 'light') => render(tree(page, mode));
+const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+const page = (name: string) => screen.findByRole('header', { name });
+const before = ['welcome', 'use', 'today', 'plan', 'voice', 'life', 'review', 'body', 'goal'];
+
+beforeEach(async () => {
+  jest.clearAllMocks();
+  mockConnectivity = 'online';
+  mockAuthorization = 'notDetermined';
+  for (const flag of flags) process.env[flag] = 'true';
+  client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+  get.mockImplementation(async () => saved);
+  patch.mockImplementation(async (_token, change) => {
+    saved = {
+      ...saved,
+      version: saved.version + 1,
+      about_you: { ...saved.about_you, ...change.about_you } as OnboardingResource['about_you'],
+      finished_steps: [...new Set([...saved.finished_steps, ...(change.finished_steps ?? [])])],
+    };
+    return saved;
   });
-  Object.assign(mockData.requirements, { ready_to_complete: false });
+  await AsyncStorage.clear();
 });
-test('educational screens advance without mutation and progress is accessible', () => {
-  const screen = view();
-  expect(screen.getByRole('header', { name: 'The POS Promise' })).toBeTruthy();
-  expect(
-    screen.getByRole('progressbar', { name: 'Step 1 of 8' }).props.accessibilityValue,
-  ).toMatchObject({ now: 1, max: 8 });
-  fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-  expect(screen.getByRole('header', { name: 'How POS Works' })).toBeTruthy();
-  expect(mockSave.mutateAsync).not.toHaveBeenCalled();
-  fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-  expect(screen.getByRole('header', { name: 'What do you want to improve?' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Skip for now' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Continue' }).props.accessibilityState.disabled).toBe(
-    true,
+afterEach(() => {
+  client.clear();
+  for (const flag of flags) delete process.env[flag];
+});
+
+test.each(['light', 'dark'] as const)(
+  'what somebody picks comes first in the tour, in %s',
+  async (mode) => {
+    at('welcome');
+    wrap(<OnboardingScreen />, mode);
+    await page('What do you want to use?');
+    press('Continue');
+    expect(screen.getByText('Pick at least one, or tap Skip.')).toBeTruthy();
+    fireEvent.press(screen.getByRole('checkbox', { name: /^Water/ }));
+    press('Continue');
+    await page('Take care of yourself too');
+    expect(screen.getByRole('tab', { name: 'Water' }).props.accessibilityState.selected).toBe(true);
+    press('Glass 5');
+    expect(screen.getByText('5 of 8')).toBeTruthy();
+    expect(patch.mock.calls[0]![1]).toEqual({
+      expected_version: 1,
+      finished_steps: ['use'],
+      about_you: { chosen_parts: ['water'] },
+    });
+  },
+);
+
+test('reminders are all off, the phone asks only after a choice, and a no is fine', async () => {
+  at(...before, 'hours');
+  wrap(<OnboardingScreen />);
+  await page('What should POS remind you of?');
+  const switches = await screen.findAllByRole('switch');
+  expect(switches).toHaveLength(5);
+  expect(switches.every((one) => one.props.accessibilityState.checked === false)).toBe(true);
+  fireEvent.press(screen.getByRole('switch', { name: 'Water' }));
+  expect(screen.getByLabelText(/Time for water/)).toBeTruthy();
+  expect(mockRequest).not.toHaveBeenCalled();
+  press('Continue with 1');
+  expect(await screen.findByText('That’s okay. POS works without reminders.')).toBeTruthy();
+  expect(mockRequest).toHaveBeenCalledTimes(1);
+  expect(waterPreferences.get('new').reminders).toBe('on');
+  await waitFor(() =>
+    expect(reminderSettings.get('new')).toMatchObject({
+      tasks: false,
+      morning: false,
+      focus: false,
+    }),
   );
+  press('Continue');
+  await page('Maya, POS is ready');
+  expect(screen.getByText('Your phone blocks them')).toBeTruthy();
+  expect(mockRequest).toHaveBeenCalledTimes(1);
 });
 
-test('priority success advances to integrations and selected integration advances to Goals', async () => {
-  const screen = view();
-  fireEvent.press(screen.getByLabelText('Continue'));
-  fireEvent.press(screen.getByLabelText('Continue'));
-  const health = screen.getByRole('checkbox');
-  expect(health.props.accessibilityState.checked).toBe(false);
-  fireEvent.press(health);
-  expect(screen.getByRole('checkbox').props.accessibilityState.checked).toBe(true);
-  fireEvent.press(screen.getByLabelText('Continue'));
-  await screen.findByRole('header', { name: 'Connect your life' });
-  expect(mockSave.mutateAsync).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole('button', { name: 'Skip for now' })).toBeTruthy();
-  fireEvent.press(screen.getByRole('checkbox'));
-  fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-  await screen.findByRole('header', { name: 'Your goals' });
-  expect(mockSave.mutateAsync).toHaveBeenLastCalledWith({
-    integration_preferences: { calendar: 'interested' },
-  });
+test('without a choice the phone is never asked', async () => {
+  at(...before, 'hours');
+  wrap(<OnboardingScreen />);
+  await screen.findAllByRole('switch');
+  press('Continue without reminders');
+  await page('Maya, POS is ready');
+  expect(mockRequest).not.toHaveBeenCalled();
 });
 
-test('integration Skip persists deferred intent before Goals', async () => {
-  const screen = view();
-  fireEvent.press(screen.getByLabelText('Continue'));
-  fireEvent.press(screen.getByLabelText('Continue'));
-  fireEvent.press(screen.getByRole('checkbox'));
-  fireEvent.press(screen.getByLabelText('Continue'));
-  await screen.findByRole('header', { name: 'Connect your life' });
-  fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
-  await screen.findByRole('header', { name: 'Your goals' });
-  expect(mockSave.mutateAsync).toHaveBeenLastCalledWith({
-    integration_preferences: { calendar: 'deferred' },
+test('the hours decide when Good morning comes', async () => {
+  at(...before);
+  wrap(<OnboardingScreen />);
+  await page('When does your day start and end?');
+  press('Less, I wake up');
+  press('Continue');
+  await page('What should POS remind you of?');
+  expect(reminderSettings.get('new')).toMatchObject({
+    morningTime: '06:30',
+    sleep: { from: '23:00', to: '06:30' },
   });
 });
 
-test('goals, notification preferences, and intelligence preserve optional behavior', async () => {
-  Object.assign(mockData, {
-    status: 'in_progress',
-    version: 3,
-    recommended_next_action: 'confirm_unit_system',
-  });
-  const screen = view();
-  expect(screen.getByRole('header', { name: 'Your goals' })).toBeTruthy();
-  fireEvent.press(screen.getByRole('button', { name: 'Metric' }));
-  fireEvent.press(screen.getByRole('button', { name: 'USD' }));
-  mockSave.mutateAsync.mockImplementationOnce(async () => {
-    mockData.recommended_next_action = 'complete_onboarding';
-    mockData.requirements.ready_to_complete = true;
-    mockData.version = 4;
-    return mockData;
-  });
-  fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-  await screen.findByRole('header', { name: 'Smart notifications that work for you' });
-  expect(mockSave.mutateAsync).toHaveBeenCalledTimes(1);
-  fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
-  await screen.findByRole('header', { name: 'Meet POS Intelligence' });
-  expect(mockSave.mutateAsync).toHaveBeenLastCalledWith({
-    notification_preferences: { water: 'deferred' },
-  });
-  expect(screen.queryByText(/estimated|recommendation|analyzed you/i)).toBeNull();
+test('offline at the start it says so, and goes on by itself', async () => {
+  at();
+  mockConnectivity = 'offline';
+  get.mockRejectedValueOnce(new ApiError('network', 'Lost'));
+  const { rerender } = wrap(<OnboardingScreen />);
+  await page('You’re offline');
+  mockConnectivity = 'online';
+  rerender(tree(<OnboardingScreen />, 'light'));
+  await page('Your whole day in one app');
 });
 
-test('selected notification persists and advances to Intelligence', async () => {
-  Object.assign(mockData, {
-    status: 'in_progress',
-    version: 3,
-    recommended_next_action: 'confirm_currency',
-  });
-  const screen = view();
-  fireEvent.press(screen.getByRole('button', { name: 'Metric' }));
-  fireEvent.press(screen.getByRole('button', { name: 'USD' }));
-  fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-  await screen.findByRole('header', { name: 'Smart notifications that work for you' });
-  fireEvent.press(screen.getByRole('checkbox'));
-  fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-  await screen.findByRole('header', { name: 'Meet POS Intelligence' });
-  expect(mockSave.mutateAsync).toHaveBeenLastCalledWith({
-    notification_preferences: { water: 'enabled' },
-  });
+test('the wrong account can leave, after one question', async () => {
+  at();
+  wrap(<OnboardingScreen />);
+  await page('Your whole day in one app');
+  press('Log out');
+  expect(mockSession.logout).not.toHaveBeenCalled();
+  await act(async () =>
+    fireEvent.press(screen.getAllByRole('button', { name: 'Log out' }).at(-1)!),
+  );
+  expect(mockSession.logout).toHaveBeenCalledTimes(1);
 });
 
-test('Ready is authoritative and completion occurs only after explicit Enter POS', () => {
-  Object.assign(mockData, {
-    status: 'in_progress',
-    version: 4,
-    recommended_next_action: 'complete_onboarding',
-  });
-  Object.assign(mockData.requirements, { ready_to_complete: true });
-  const screen = view();
-  expect(screen.getByRole('header', { name: 'You’re Ready' })).toBeTruthy();
-  expect(mockComplete.mutateAsync).not.toHaveBeenCalled();
-  fireEvent.press(screen.getByRole('button', { name: 'Enter POS' }));
-  expect(mockComplete.mutateAsync).toHaveBeenCalledTimes(1);
+test('the tour again asks nothing, sends nothing and ends where it began', async () => {
+  const close = jest.fn();
+  wrap(<TourScreen onClose={close} />);
+  await page('Start here every morning');
+  for (let pages = 0; pages < 4; pages += 1) press('Continue');
+  await page('See how your week went');
+  press('Done');
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(get).not.toHaveBeenCalled();
+  expect(patch).not.toHaveBeenCalled();
 });

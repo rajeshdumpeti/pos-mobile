@@ -15,8 +15,10 @@ export type KindState = Kind & {
 };
 
 /** Every kind this build can send, with one answer each, wherever that answer is kept. */
-export function useKinds() {
-  const { account } = usePlanning();
+export const useKinds = () => useKindsFor(usePlanning().account);
+
+/** The same for onboarding, which comes before the signed-in screens. */
+export function useKindsFor(account: string) {
   const settings = useReminderSettings(account);
   const water = useWaterPreferences(account);
   const training = useReminderChoice(account);

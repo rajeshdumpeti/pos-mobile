@@ -1,5 +1,5 @@
 export const contractMetadata = {
-  backendCommit: 'e3b0cafa334f462c073e624729d3ca2380c5f336',
+  backendCommit: '7c079b2ed56a605721e6a76badc64f86f2f6cb71',
   apiTitle: 'POS Local Mock API',
   apiVersion: '0.1.0',
   authenticationContractVersion: '1.2.0',

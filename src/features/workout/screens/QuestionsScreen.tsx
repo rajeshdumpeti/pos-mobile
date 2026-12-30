@@ -16,8 +16,9 @@ import { Appear } from '../components/Appear';
 import { PageHeader, Tile, type Tone } from '../components/parts';
 import { Touch } from '../components/Touch';
 import { WeekStrip } from '../components/WeekStrip';
-import { useFirstUnit, useWorkout } from '../data/useWorkout';
-import { makePlan, questions, trainingDays, type Answers } from '../logic/planMaker';
+import { useAboutYou, useFirstUnit, useWorkout } from '../data/useWorkout';
+import { bodyShare } from '../logic/exercises';
+import { goalFrom, makePlan, questions, trainingDays, type Answers } from '../logic/planMaker';
 import { workoutRoutes } from '../routes';
 
 const SEEN_MS = 320;
@@ -28,11 +29,14 @@ export function QuestionsScreen() {
   const navigation = useSafeNavigation();
   const { overview } = useWorkout();
   const firstUnit = useFirstUnit(!overview?.plan);
+  const about = useAboutYou();
   const { begin } = usePlanDraft();
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Partial<Answers>>({});
   const question = questions[step]!;
-  const chosen = answers[question.key];
+  // The goal from onboarding is already marked, and one tap says yes to it.
+  const chosen =
+    answers[question.key] ?? (question.key === 'goal' ? goalFrom(about?.main_goal) : undefined);
   const last = step === questions.length - 1;
   const { fontScale } = useWindowDimensions();
   // Four short answers stand in two rows. Three get the whole width, and so does large text.
@@ -47,7 +51,11 @@ export function QuestionsScreen() {
     wait.current = setTimeout(() => {
       if (!last) return setStep(step + 1);
       const plan = overview?.plan;
-      const made = makePlan(next as Answers, plan?.weight_unit ?? firstUnit);
+      const made = makePlan(
+        next as Answers,
+        plan?.weight_unit ?? firstUnit,
+        bodyShare(about, new Date().getFullYear()),
+      );
       begin(plan ? { ...made, mode: 'again', version: plan.version } : made);
       router.navigate(workoutRoutes.plan);
     }, SEEN_MS);

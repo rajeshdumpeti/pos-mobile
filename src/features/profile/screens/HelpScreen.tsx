@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Linking, Platform } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Banner, DayPressable, DayText } from '@/design-system/daylight';
+import { Banner, DayPressable, DayText, Icon } from '@/design-system/daylight';
 import { APP_NAME } from '@/config/appName';
 import { supportEmail } from '@/config/env';
-import { Row, RowCard } from '@/features/workout/components/parts';
+import { buildFeatures } from '@/features/onboarding/logic/features';
+import { Row, RowCard, SectionTitle } from '@/features/workout/components/parts';
 import { Page, Small } from '../components/Page';
 import { mailLink } from '../logic/mail';
+import { questionsFor } from '../logic/questions';
 import { profileRoutes } from '../routes';
 
 const topics = [
@@ -16,11 +18,13 @@ const topics = [
   { title: 'I have an idea', icon: 'sun', tone: 'success' },
 ] as const;
 
-/** Writing to us, and the version. */
+/** The tour again, common questions, writing to us, and the version. */
 export function HelpScreen() {
   const router = useRouter();
   const address = supportEmail();
   const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState<string>();
+  const [questions] = useState(() => questionsFor(buildFeatures()));
   const version = Constants.expoConfig?.version ?? '–';
   const write = async (topic: string) => {
     if (!address) return;
@@ -34,8 +38,46 @@ export function HelpScreen() {
   };
   return (
     <Page title="Help and about" testID="profile-help">
+      <RowCard>
+        <Row
+          icon="sunrise"
+          title="Show me the tour again"
+          line="How POS works, in a minute"
+          last
+          onPress={() => router.navigate(profileRoutes.tour)}
+        />
+      </RowCard>
+      <SectionTitle title="Questions people ask" />
+      <RowCard>
+        {questions.map(({ ask, answer }, index) => {
+          const shown = open === ask;
+          const last = index === questions.length - 1;
+          return (
+            <View key={ask}>
+              <Row
+                title={ask}
+                spoken={shown ? `${ask}, open` : `${ask}, closed`}
+                trailing={
+                  <Icon name={shown ? 'chevUp' : 'chevDown'} size={16} color="textSecondary" />
+                }
+                last={last || shown}
+                onPress={() => setOpen(shown ? undefined : ask)}
+              />
+              {shown ? (
+                <View
+                  accessibilityLiveRegion="polite"
+                  style={{ paddingHorizontal: 16, paddingBottom: 14 }}
+                >
+                  <DayText color="textSecondary">{answer}</DayText>
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
+      </RowCard>
       {address ? (
         <>
+          <SectionTitle title="Write to us" />
           <RowCard>
             {topics.map(({ title, icon, tone }, index) => (
               <Row

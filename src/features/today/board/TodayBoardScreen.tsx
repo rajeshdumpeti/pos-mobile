@@ -39,7 +39,7 @@ import { DaySheet as TrainingDaySheet } from '@/features/workout/components/DayS
 import { FeelSheet } from '@/features/workout/components/RestDay';
 import { useDayChoices } from '@/features/workout/data/useDayChoices';
 import { useStart } from '@/features/workout/data/useStart';
-import { usePlanActions } from '@/features/workout/data/useWorkout';
+import { useAboutYou, usePlanActions } from '@/features/workout/data/useWorkout';
 import { goingLine } from '@/features/workout/logic/words';
 import type { DayChange, RestFeeling } from '@/features/workout/types';
 import { useTraining } from '@/features/workout/TrainingContext';
@@ -372,6 +372,7 @@ export function TodayBoardScreen() {
     view: Boolean(board?.actions.includes('plan_item.view')),
   };
   const { water, training } = parts;
+  const aboutYou = useAboutYou(Boolean(training.canPlan && board?.earlier_count === 0));
   const waterDone = Boolean(water && water.count >= GLASS_COUNT);
   const trainedToday = training.finished && !isArriving ? 1 : 0;
   const done = (board?.completed_count ?? 0) + (waterDone ? 1 : 0) + trainedToday;
@@ -387,6 +388,7 @@ export function TodayBoardScreen() {
         trainingAt: training.at,
         firstDay: board.earlier_count === 0 && !parts.waterUsed && days.every(isUnknown),
         canPlanTraining: training.canPlan,
+        chosen: aboutYou?.chosen_parts,
         waiting: (id) => (asleep[id] ?? 0) > now.getTime(),
         done,
         total,

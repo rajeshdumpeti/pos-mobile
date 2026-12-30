@@ -66,6 +66,12 @@ export function ProfileHomeScreen() {
         </Touch>
       </GlassCard>
       <RowCard>
+        <Row
+          icon="heart"
+          tone="success"
+          title="About you"
+          onPress={() => open(profileRoutes.about)}
+        />
         {isRemindersBuildEnabled() ? (
           <NotificationsRow onPress={() => open(profileRoutes.notifications)} />
         ) : null}

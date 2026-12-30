@@ -2024,6 +2024,12 @@ export interface components {
       notification_preferences?: {
         [key: string]: 'enabled' | 'disabled' | 'deferred';
       } | null;
+      about_you?: components['schemas']['AboutYou'] | null;
+      /**
+       * Finished Steps
+       * @description Pages finished now. They are added to the ones already finished.
+       */
+      finished_steps?: string[] | null;
     };
     /** OnboardingResponse */
     OnboardingResponse: {
@@ -2062,6 +2068,9 @@ export interface components {
       /** Completed At */
       completed_at: string | null;
       configuration: components['schemas']['OnboardingConfigurationResponse'];
+      about_you: components['schemas']['AboutYouResponse'];
+      /** Finished Steps */
+      finished_steps: string[];
     };
     /** PasswordResetAcceptedResponse */
     PasswordResetAcceptedResponse: {
@@ -3951,6 +3960,47 @@ export interface components {
       terms_version?: string | null;
       /** Privacy Version */
       privacy_version?: string | null;
+    };
+    /**
+     * AboutYou
+     * @description Only the fields that are sent change. null takes an answer away again.
+     */
+    AboutYou: {
+      /** Chosen Parts */
+      chosen_parts?: ('day' | 'workout' | 'water' | 'focus' | 'goals' | 'food')[] | null;
+      /** Height Mm */
+      height_mm?: number | null;
+      /** Weight Grams */
+      weight_grams?: number | null;
+      /** Birth Year */
+      birth_year?: number | null;
+      /** Main Goal */
+      main_goal?: ('lose_weight' | 'build_muscle' | 'stay_fit' | 'get_more_done') | null;
+      /** Activity Level */
+      activity_level?: ('low' | 'medium' | 'high') | null;
+      /** Wake Minute */
+      wake_minute?: number | null;
+      /** Sleep Minute */
+      sleep_minute?: number | null;
+    };
+    /** AboutYouResponse */
+    AboutYouResponse: {
+      /** Chosen Parts */
+      chosen_parts?: ('day' | 'workout' | 'water' | 'focus' | 'goals' | 'food')[] | null;
+      /** Height Mm */
+      height_mm?: number | null;
+      /** Weight Grams */
+      weight_grams?: number | null;
+      /** Birth Year */
+      birth_year?: number | null;
+      /** Main Goal */
+      main_goal?: ('lose_weight' | 'build_muscle' | 'stay_fit' | 'get_more_done') | null;
+      /** Activity Level */
+      activity_level?: ('low' | 'medium' | 'high') | null;
+      /** Wake Minute */
+      wake_minute?: number | null;
+      /** Sleep Minute */
+      sleep_minute?: number | null;
     };
   };
   responses: never;

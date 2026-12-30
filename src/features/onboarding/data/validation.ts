@@ -1,5 +1,5 @@
 import { ApiError } from '@/api';
-import type { OnboardingResource } from './types';
+import type { OnboardingResource } from '../types';
 export function requireOnboardingResource(value: unknown): OnboardingResource {
   if (!value || typeof value !== 'object')
     throw new ApiError('invalidResponse', 'Invalid onboarding response.');
@@ -32,6 +32,8 @@ export function requireOnboardingResource(value: unknown): OnboardingResource {
     !object(v.goals) ||
     !object(v.integration_preferences) ||
     !object(v.notification_preferences) ||
+    !object(v.about_you) ||
+    !Array.isArray(v.finished_steps) ||
     !(v.completed_at === null || typeof v.completed_at === 'string')
   )
     throw new ApiError('invalidResponse', 'Invalid onboarding response.');
