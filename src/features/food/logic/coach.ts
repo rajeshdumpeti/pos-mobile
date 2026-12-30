@@ -30,6 +30,25 @@ const ideas: Record<'protein' | 'fiber', [reference: string, ...has: Avoided[]][
 const LATE = 21 * 60;
 const NOT_A_PLAN = 'These are ideas, not a diet plan. Check the label if you have an allergy.';
 
+/** Two foods that come closest to what is left, never one that was eaten today or is not eaten. */
+export function ideasFor(
+  about: 'protein' | 'fiber',
+  eatenToday: readonly FoodEntry[],
+  settings: FoodSettings,
+  left: number,
+): Food[] {
+  const eaten = new Set(eatenToday.map((entry) => entry.portion.food_reference));
+  const amount = (food: Food) =>
+    valueOf({ nutrients: food.nutrients, quantity_milli: 1000 }, about) ?? 0;
+  return ideas[about]
+    .filter(
+      ([reference, ...has]) => !eaten.has(reference) && !has.some((one) => avoids(settings, one)),
+    )
+    .flatMap(([reference]) => foodFor(reference) ?? [])
+    .sort((a, b) => Math.abs(amount(a) - left) - Math.abs(amount(b) - left))
+    .slice(0, 2);
+}
+
 export function foodCoach({
   entries,
   settings,
@@ -75,16 +94,7 @@ export function foodCoach({
       ? 'fiber'
       : 'protein';
   const left = about === 'fiber' ? fiberLeft : proteinLeft;
-  const eaten = new Set(entries.map((entry) => entry.portion.food_reference));
-  const amount = (food: Food) =>
-    valueOf({ nutrients: food.nutrients, quantity_milli: 1000 }, about) ?? 0;
-  const fits = ideas[about]
-    .filter(
-      ([reference, ...has]) => !eaten.has(reference) && !has.some((one) => avoids(settings, one)),
-    )
-    .flatMap(([reference]) => foodFor(reference) ?? [])
-    .sort((a, b) => Math.abs(amount(a) - left) - Math.abs(amount(b) - left))
-    .slice(0, 2);
+  const fits = ideasFor(about, entries, settings, left);
   return {
     line: `${wholeNumber(left)} g ${about} to go.${fits.length ? ' This would help:' : ''}`,
     why: `Your ${about} goal is ${

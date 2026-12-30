@@ -1,6 +1,6 @@
 /**
  * Chart colours for the sun. One colour means one thing everywhere. Both sets were checked for
- * colour blindness and for contrast on the card. Food keeps its colour for when Food is built.
+ * colour blindness and for contrast on the card.
  */
 export type SunKind = 'tasks' | 'water' | 'food' | 'training';
 export const sunColors: Record<'light' | 'dark', Record<SunKind, string>> = {

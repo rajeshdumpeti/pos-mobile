@@ -11,7 +11,7 @@ import type { Area } from '@/features/workout/types';
 import type { DaylightIconName } from '@/design-system/daylight';
 import { timeRange } from '../../presentation';
 import type { PlanItem } from '../../types';
-import { sunColors } from '../art';
+import { sunColors, type SunKind } from '../art';
 import { Pill } from './Pill';
 
 /** The one list of the day. Every row does its main thing with one tap. */
@@ -266,7 +266,7 @@ function Check({
   );
 }
 
-/** Water, a workout, or a part that could not load. */
+/** Water, food, a workout, or a part that could not load. */
 export function PartRow({
   icon,
   tone,
@@ -275,6 +275,7 @@ export function PartRow({
   about = false,
   done = false,
   progress,
+  progressKind = 'water',
   onPress,
   areas,
   leadRef,
@@ -286,8 +287,9 @@ export function PartRow({
   line: string;
   about?: boolean;
   done?: boolean;
-  /** 0 to 1, in the colour Water has in the sun. The line says the same in words. */
+  /** 0 to 1, in the colour this part has in the sun. The line says the same in words. */
   progress?: number;
+  progressKind?: SunKind;
   onPress?: () => void;
   /** The parts of the body a workout trains, in place of the icon. */
   areas?: readonly Area[];
@@ -337,7 +339,7 @@ export function PartRow({
                 height: 6,
                 borderRadius: 3,
                 width: `${Math.round(progress * 100)}%`,
-                backgroundColor: sunColors[daylight.mode].water,
+                backgroundColor: sunColors[daylight.mode][progressKind],
               }}
             />
           </View>

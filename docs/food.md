@@ -57,6 +57,14 @@ node scripts/food/build-food-list.mjs <folder with food.csv>
   the same in every release. `logic/coach.ts` uses some `pos:` keys, so keep them.
 - The long list is only prepared once somebody searches.
 
+## On Today
+
+`logic/today.ts` gives Today one line, one ray for each 10 g of protein, and two things for the Coach:
+lunch that nobody logged (from 2:30 PM), and protein that is left (4 PM to 8 PM), with one idea,
+first from what the person ate lately. Food is not part of "3 of 5 done": eating is no task. "Not
+today" makes the Coach quiet about food until tomorrow, also after a restart, because somebody may
+not eat that day. Without goals Food is not on Today at all.
+
 ## Voice
 
 The words are understood on the phone by `logic/say.ts` (fixed rules). They only fill the basket.

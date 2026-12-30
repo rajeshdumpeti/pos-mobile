@@ -6,6 +6,13 @@ import { ThemeProvider } from '@/design-system/theme';
 import type { SessionState } from '@/features/auth/session';
 import { FocusProvider, useFocus } from '@/features/focus/FocusProvider';
 import { focusFixture } from '@/features/focus/testFixtures';
+import { FoodState, type FoodContext } from '@/features/food/FoodContext';
+import {
+  entryFixture,
+  overviewFixture as foodFixture,
+  settingsFixture,
+  YESTERDAY,
+} from '@/features/food/testFixtures';
 import { waterFixture } from '@/features/water/testFixtures';
 import { waterPreferences } from '@/features/water/data/preferences';
 import { TrainingProvider } from '@/features/workout/TrainingProvider';
@@ -81,6 +88,7 @@ jest.mock('@/features/workout/data/service', () => ({
   },
 }));
 
+let mockFood: FoodContext | undefined;
 const mockFocus = { get: jest.fn(), save: jest.fn() };
 jest.mock('@/features/focus/data/service', () => ({
   get focusService() {
@@ -157,7 +165,9 @@ async function open(fake: ReturnType<typeof server>, mode: 'light' | 'dark' = 'l
             <TrainingProvider>
               <FocusProvider>
                 <Timer />
-                <TodayBoardScreen />
+                <FoodState.Provider value={mockFood}>
+                  <TodayBoardScreen />
+                </FoodState.Provider>
               </FocusProvider>
             </TrainingProvider>
           </PlanningProvider>
@@ -180,6 +190,7 @@ const list = () => within(screen.getByTestId('my-day'));
 let account = 0;
 beforeEach(() => {
   jest.clearAllMocks();
+  mockFood = undefined;
   account += 1;
   mockAccount = `account-${account}`;
   mockConnectivity = 'online';
@@ -198,6 +209,84 @@ afterEach(() => {
   jest.useRealTimers();
   delete process.env.EXPO_PUBLIC_WATER_ENABLED;
   delete process.env.EXPO_PUBLIC_WORKOUT_ENABLED;
+});
+
+describe('food on Today', () => {
+  const food = (over: Partial<FoodContext> = {}): FoodContext => ({
+    off: false,
+    overview: foodFixture(),
+    today: TODAY,
+    zone: ZONE,
+    now: () => 17 * 60,
+    entries: [
+      entryFixture(1, 'greek-yogurt', 'lunch', { eaten_minute: 750 }),
+      entryFixture(2, 'chicken-breast', 'dinner', { local_date: YESTERDAY }),
+    ],
+    waiting: { entries: [], deleted: [] },
+    loading: false,
+    offline: false,
+    phoneFull: false,
+    refresh: jest.fn(),
+    add: jest.fn(),
+    change: jest.fn(),
+    remove: jest.fn(),
+    retry: jest.fn(),
+    saveSettings: jest.fn(),
+    saveOwnFood: jest.fn(),
+    deleteOwnFood: jest.fn(),
+    saveMeal: jest.fn(),
+    deleteMeal: jest.fn(),
+    justAdded: [],
+    shown: jest.fn(),
+    ...over,
+  });
+  it('is a row, rays in the sun and a word from the coach', async () => {
+    jest.setSystemTime(new Date(at('17:00')));
+    mockFood = food();
+    await open(server([]));
+    expect(stage().getByText('85 g protein to go')).toBeTruthy();
+    expect(list().getByText('25 of 110 g protein')).toBeTruthy();
+    expect(screen.getByLabelText(/^Your sun\..*Food: 25 of 110 g protein/)).toBeTruthy();
+    await press('Add food');
+    expect(mockNavigate).toHaveBeenLastCalledWith({
+      pathname: '/(app)/food/add',
+      params: { say: '1' },
+    });
+  });
+  it('is quiet for the whole day after “Not today”, also after a restart', async () => {
+    jest.setSystemTime(new Date(at('17:00')));
+    mockFood = food();
+    const fake = server([]);
+    const { unmount } = await open(fake);
+    await press('Not today');
+    expect(stage().queryByText('85 g protein to go')).toBeNull();
+    expect(todayPreferences.get(mockAccount).quietFoodOn).toBe(TODAY);
+    unmount();
+    await open(fake);
+    expect(stage().queryByText('85 g protein to go')).toBeNull();
+  });
+  it('is not there without goals, and can be hidden', async () => {
+    mockFood = food({ overview: foodFixture({ settings: null }) });
+    const { unmount } = await open(server([]));
+    expect(screen.queryByText('Food')).toBeNull();
+    unmount();
+    mockFood = food({ overview: foodFixture({ settings: settingsFixture() }) });
+    await open(server([]));
+    expect(list().getByText('Food')).toBeTruthy();
+    await act(async () => void (await todayPreferences.change(mockAccount, { hideFood: true })));
+    expect(list().queryByText('Food')).toBeNull();
+  });
+  it('lands what was just added, once, with Undo', async () => {
+    const entry = entryFixture(3, 'egg', 'lunch');
+    mockFood = food({ entries: [entry], justAdded: [entry.id] });
+    await open(server([]));
+    expect(list().getByText('Nothing logged yet', { exact: true })).toBeTruthy();
+    await pass(800);
+    expect(mockFood.shown).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Added to lunch')).toBeTruthy();
+    await press('Undo');
+    expect(mockFood.remove).toHaveBeenCalledWith(entry.id);
+  });
 });
 
 describe('the new Today', () => {

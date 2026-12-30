@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { RefreshControl, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Banner,
@@ -30,6 +30,9 @@ import { useFocus } from '@/features/focus/FocusProvider';
 import { focusRoutes } from '@/features/focus/routes';
 import { TodayProgramCard } from '@/features/programs/components/ProgramCards';
 import { useVoiceEntryAction } from '@/features/voice/VoiceEntryButton';
+import { useOptionalFood } from '@/features/food/FoodContext';
+import { mealNames } from '@/features/food/logic/day';
+import { foodRoutes } from '@/features/food/routes';
 import { WaterGlasses } from '@/features/water/components/WaterCard';
 import { kindWord } from './logic/kindWords';
 import { compliment } from '@/features/water/logic/words';
@@ -183,6 +186,29 @@ export function TodayBoardScreen() {
     }, [say]),
   );
 
+  /** Coming back from adding food: it flies into the sun too. */
+  const food = useOptionalFood();
+  const foodSpot = useRef<View>(null);
+  const focused = useIsFocused();
+  const added = food?.justAdded;
+  const latestFood = useRef(food);
+  latestFood.current = food;
+  useEffect(() => {
+    if (!focused || !added?.length) return;
+    const timer = setTimeout(() => {
+      const meal = latestFood.current?.entries.find((entry) => entry.id === added[0])?.meal;
+      latestFly.current(foodSpot);
+      latestFood.current?.shown();
+      if (meal)
+        say(`Added to ${mealNames[meal].toLowerCase()}`, () =>
+          added.forEach((id) => latestFood.current?.remove(id)),
+        );
+    }, ARRIVAL_MS);
+    return () => clearTimeout(timer);
+  }, [added, focused, say]);
+  const eat = (meal?: 'lunch') =>
+    router.navigate({ pathname: foodRoutes.add, params: { say: '1', ...(meal ? { meal } : {}) } });
+
   /* ---------- what a tap does ---------- */
   const reopen = async (item: PlanItem, priority: boolean) => {
     setArriveIn(0);
@@ -247,6 +273,15 @@ export function TodayBoardScreen() {
       }),
     );
   const notNow = (id: string) => {
+    if (id === 'food') {
+      // Kept on the phone: someone who is not eating today is not asked again after a restart.
+      parts.choices.change({ quietFoodOn: board?.local_date });
+      return say(
+        'Okay. No more food questions today',
+        () => parts.choices.change({ quietFoodOn: undefined }),
+        'clock',
+      );
+    }
     const once = id === 'missed' || id === 'rest';
     setAsleep((map) => ({ ...map, [id]: Date.now() + (once ? TOMORROW_MS : NOT_NOW_MS) }));
     say(
@@ -358,6 +393,7 @@ export function TodayBoardScreen() {
     setPulling(true);
     try {
       parts.training.refresh();
+      if (!offline) void parts.refreshFood?.();
       await Promise.all([refresh(), offline ? undefined : parts.refreshWater()]);
     } finally {
       setPulling(false);
@@ -384,12 +420,16 @@ export function TodayBoardScreen() {
         minutes: minutesInZone(now, board.timezone),
         items: board.items,
         water: water && { count: water.count, goal: GLASS_COUNT },
+        food: parts.food,
         training: training.today,
         trainingAt: training.at,
-        firstDay: board.earlier_count === 0 && !parts.waterUsed && days.every(isUnknown),
+        firstDay:
+          board.earlier_count === 0 && !parts.waterUsed && !parts.foodUsed && days.every(isUnknown),
         canPlanTraining: training.canPlan,
         chosen: aboutYou?.chosen_parts,
-        waiting: (id) => (asleep[id] ?? 0) > now.getTime(),
+        waiting: (id) =>
+          (asleep[id] ?? 0) > now.getTime() ||
+          (id === 'food' && parts.choices.quietFoodOn === board.local_date),
         done,
         total,
         can: { ...can, say: voice.available },
@@ -409,6 +449,8 @@ export function TodayBoardScreen() {
         return item && tomorrow(item);
       case 'drink':
         return drink(stage);
+      case 'eat':
+        return eat(action.meal);
       case 'say':
         return voice.open();
       case 'write':
@@ -481,6 +523,26 @@ export function TodayBoardScreen() {
       />
     ),
   };
+  const foodRow = parts.food && {
+    key: 'food',
+    node: (
+      <PartRow
+        key="food"
+        icon="meal"
+        tone="success"
+        leadRef={foodSpot}
+        title="Food"
+        line={parts.food.line}
+        about={about === 'food'}
+        progress={
+          parts.food.isKnown ? Math.min(1, parts.food.protein.value / parts.food.goal) : undefined
+        }
+        progressKind="food"
+        onPress={() => router.navigate(foodRoutes.home)}
+        action={{ icon: 'mic', spoken: 'Say what you ate', onPress: () => eat() }}
+      />
+    ),
+  };
   const session = training.finished
     ? { name: training.finished.name, line: 'Done', areas: undefined }
     : training.planned;
@@ -532,10 +594,12 @@ export function TodayBoardScreen() {
     ...(goingRow ? [goingRow] : []),
     ...(focusOn ? [{ key: 'focus', node: <FocusNowRow key="focus" /> }] : []),
     ...open.filter((item) => item.id === about).map(taskRow),
+    ...(about === 'food' && foodRow ? [foodRow] : []),
     ...(about === 'water' && waterRow ? [waterRow] : []),
     ...(about === 'training' && trainingRow ? [trainingRow] : []),
     ...open.filter((item) => item.id !== about).map(taskRow),
     ...(trainingRow && !training.finished && !going && about !== 'training' ? [trainingRow] : []),
+    ...(foodRow && about !== 'food' ? [foodRow] : []),
     ...(waterRow && about !== 'water' && !waterDone ? [waterRow] : []),
     ...(waterRow && waterDone ? [waterRow] : []),
     ...(trainingRow && training.finished ? [trainingRow] : []),
@@ -548,6 +612,11 @@ export function TodayBoardScreen() {
       key: 'Water',
       icon: 'drop' as const,
       again: () => void parts.refreshWater(),
+    },
+    parts.foodFailed && {
+      key: 'Food',
+      icon: 'meal' as const,
+      again: () => void parts.refreshFood?.(),
     },
     training.failed && { key: 'Training', icon: 'dumbbell' as const, again: training.refresh },
   ].filter((one) => one !== false);
@@ -562,11 +631,13 @@ export function TodayBoardScreen() {
       change: () => parts.choices.change({ hideSun: !parts.choices.hideSun }),
     },
     ...(parts.waterSwitch ? [{ key: 'water', label: 'Water', ...parts.waterSwitch }] : []),
+    ...(parts.foodSwitch ? [{ key: 'food', label: 'Food', ...parts.foodSwitch }] : []),
     ...(training.switch ? [{ key: 'training', label: 'Training', ...training.switch }] : []),
   ];
   const openPart = (kind: SunKind) => {
     if (kind === 'water') return setSheet({ kind: 'water' });
     if (kind === 'training') return router.navigate(workoutRoutes.home);
+    if (kind === 'food') return router.navigate(foodRoutes.home);
     return openTab({
       pathname: routes.app.plan,
       params: { selectedDate: board!.local_date, jump: String(Date.now()) },

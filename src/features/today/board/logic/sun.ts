@@ -86,3 +86,11 @@ export const trainingPart = (name: string, exercises: number): SunPart => ({
   total: Math.max(1, exercises),
   done: Math.max(1, exercises),
 });
+/** One ray is 10 g of protein. */
+export const foodPart = (grams: number, goal: number, line: string): SunPart => ({
+  kind: 'food',
+  name: 'Food',
+  line,
+  total: Math.max(1, Math.round(goal / 10)),
+  done: Math.min(goal, grams) / (goal / Math.max(1, Math.round(goal / 10))),
+});

@@ -68,7 +68,7 @@ export function SunCard({
               collapsable={false}
               accessible
               accessibilityRole="image"
-              accessibilityLabel={`Your sun. ${done} of ${total} done. ${parts
+              accessibilityLabel={`Your sun. ${total > 0 ? `${done} of ${total} done. ` : ''}${parts
                 .map((part) => `${part.name}: ${part.line}`)
                 .join('. ')}`}
               style={{
@@ -81,19 +81,23 @@ export function SunCard({
               <View style={{ position: 'absolute' }}>
                 <SunChart parts={parts} size={size} delay={arriveIn} />
               </View>
-              <DayText
-                variant="metric"
-                maxFontSizeMultiplier={1.2}
-                style={{ fontSize: size * 0.2, lineHeight: size * 0.22 }}
-              >
-                {shown}
-              </DayText>
-              <DayText variant="caption" color="textSecondary" maxFontSizeMultiplier={1.1}>
-                {`of ${total}`}
-              </DayText>
-              <DayText variant="caption" color="textSecondary" maxFontSizeMultiplier={1.1}>
-                done
-              </DayText>
+              {total > 0 ? (
+                <>
+                  <DayText
+                    variant="metric"
+                    maxFontSizeMultiplier={1.2}
+                    style={{ fontSize: size * 0.2, lineHeight: size * 0.22 }}
+                  >
+                    {shown}
+                  </DayText>
+                  <DayText variant="caption" color="textSecondary" maxFontSizeMultiplier={1.1}>
+                    {`of ${total}`}
+                  </DayText>
+                  <DayText variant="caption" color="textSecondary" maxFontSizeMultiplier={1.1}>
+                    done
+                  </DayText>
+                </>
+              ) : null}
             </View>
             <View style={stacked ? { alignSelf: 'stretch' } : { flex: 1 }}>
               {parts.map((part) => (

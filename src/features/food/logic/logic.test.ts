@@ -27,6 +27,7 @@ import {
 } from './numbers';
 import { piecesOf, wedge } from './plate';
 import { recentFoods } from './recent';
+import { foodToday } from './today';
 import { understandFood, wordsFor } from './say';
 import { indexOf, searchFoods } from './search';
 import { addToWaiting, deleteInWaiting, withWaiting } from './waiting';
@@ -244,6 +245,34 @@ describe('the coach', () => {
       ideas: [],
       line: expect.stringContaining('Nice day'),
     });
+  });
+});
+
+describe('food on Today', () => {
+  const ask = (
+    entries: ReturnType<typeof entryFixture>[],
+    minute: number,
+    avoided: 'meat'[] = [],
+  ) => foodToday({ entries, settings: settingsFixture({ avoided }), today: TODAY, minute });
+  const chicken = entryFixture(9, 'chicken-breast', 'dinner', { local_date: YESTERDAY });
+  test('suggests what this person ate lately', () => {
+    const { left, line } = ask([entryFixture(1, 'greek-yogurt', 'lunch'), chicken], 1000);
+    expect(line).toBe('25 of 110 g protein');
+    expect(left).toEqual({ grams: 85, idea: 'Chicken breast, like the other day, has 36 g.' });
+  });
+  test('with something avoided it only uses ideas that POS knows', () => {
+    const { left } = ask([entryFixture(1, 'greek-yogurt', 'lunch'), chicken], 1000, ['meat']);
+    expect(left!.idea).toMatch(/^Salmon has/);
+  });
+  test('asks about lunch only when this person logs food and nothing is there', () => {
+    expect(ask([chicken], 870).isLunchOpen).toBe(true);
+    expect(ask([chicken], 869).isLunchOpen).toBe(false);
+    expect(ask([], 900).isLunchOpen).toBe(false);
+    expect(ask([chicken, entryFixture(1, 'egg', 'lunch')], 900).isLunchOpen).toBe(false);
+    expect(ask([chicken, entryFixture(1, 'egg', 'breakfast')], 900).isLunchOpen).toBe(true);
+  });
+  test('an empty day says so, and nothing is left over', () => {
+    expect(ask([chicken], 1000)).toMatchObject({ line: 'Nothing logged yet', left: undefined });
   });
 });
 
