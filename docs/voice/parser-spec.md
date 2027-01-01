@@ -164,3 +164,9 @@ A proposal with one or more clarifications is not ready; the review card (M4) mu
 - "Remind me to call mom at 5 pm" → "Call mom", 17:00.
 - "Finish report tomorrow" → proposal, "Finish report", 2026-11-19 (not a rejection).
 - DST: timezone America/New_York, contextDate 2027-03-14, now 2027-03-13T12:00-05:00, "Flight check-in at 2:30 am" → time_nonexistent. contextDate 2027-11-07, "Call at 1:30 am" → time_ambiguous_offset (-04:00 / -05:00).
+
+## Changes after the approval
+
+- **1.1.0 (2027-01-01, founder's bug list):** "o'clock" makes a number a time, also without "at"
+  ("tomorrow 9 o'clock pool game" asks AM or PM). A bare number is still no time. "It's a priority",
+  "it's important" and similar remarks leave the title completely.

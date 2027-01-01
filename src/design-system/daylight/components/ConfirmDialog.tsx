@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, View } from 'react-native';
 
 import { useTheme } from '@/design-system/theme';
 
 import { Icon, type DaylightIconName } from '../icons';
-import { useReducedMotion } from '../motion/hooks';
 import { Banner } from './Banner';
+import { BottomSheet } from './BottomSheet';
 import { DayPressable } from './DayPressable';
 import { DayText } from './DayText';
-import { useRegisterOpenSheet } from './openSheets';
 
 type Outcome = void | string | false | undefined;
 /** iOS cannot open or leave a page while the pop-up is still leaving. */
-const POP_UP_LEAVES_MS = 350;
+const POP_UP_LEAVES_MS = 450;
 
 export type Question = {
   /** For example "Delete “Call mom”?". */
@@ -33,7 +32,7 @@ export type Question = {
 };
 
 /**
- * Asks before something is deleted. Every delete in POS uses this one pop-up:
+ * Asks before something is deleted, in a sheet from the bottom. Every delete in POS uses this one:
  * `const { ask, dialog } = useConfirm()`, then `ask({...})` and draw `{dialog}` once on the page.
  * iOS can't open it while a sheet is leaving, so a sheet is closed first (`useAfterSheet`).
  */
@@ -104,9 +103,7 @@ function ConfirmDialog({
   onYes: () => void;
   onKeep: () => void;
 }) {
-  const { colors, elevation } = useTheme().daylight;
-  const reduced = useReducedMotion();
-  useRegisterOpenSheet(visible);
+  const { colors } = useTheme().daylight;
   if (!question) return null;
   const button = (label: string, danger: boolean, onPress: () => void) => (
     <DayPressable
@@ -137,68 +134,47 @@ function ConfirmDialog({
     </DayPressable>
   );
   return (
-    <Modal
+    <BottomSheet
       visible={visible}
-      transparent
-      animationType={reduced ? 'none' : 'fade'}
+      glass
+      dismissOnBackdrop
       onRequestClose={onKeep}
-      accessibilityViewIsModal
-      statusBarTranslucent
+      accessibilityLabel={question.title}
       testID="confirm-dialog"
     >
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 26 }}>
-        <Pressable
-          accessible={false}
-          importantForAccessibility="no"
-          onPress={onKeep}
-          style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
-        />
+      <View style={{ gap: 10 }}>
         <View
-          accessibilityViewIsModal
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
           style={{
-            width: '100%',
-            maxWidth: 340,
-            borderRadius: 30,
-            padding: 20,
-            paddingTop: 24,
-            gap: 10,
-            backgroundColor: colors.surface,
-            ...elevation.sheet,
+            alignSelf: 'center',
+            width: 56,
+            height: 56,
+            borderRadius: 19,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.dangerSoft,
           }}
         >
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={{
-              alignSelf: 'center',
-              width: 56,
-              height: 56,
-              borderRadius: 19,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: colors.dangerSoft,
-            }}
-          >
-            <Icon name={question.icon ?? 'trash'} size={26} color="danger" />
-          </View>
-          <DayText
-            variant="cardTitle"
-            accessibilityRole="header"
-            numberOfLines={4}
-            style={{ textAlign: 'center' }}
-          >
-            {question.title}
-          </DayText>
-          {question.body ? (
-            <DayText color="textSecondary" style={{ textAlign: 'center', marginBottom: 6 }}>
-              {question.body}
-            </DayText>
-          ) : null}
-          {wrong ? <Banner variant="error" alert message={wrong} /> : null}
-          {button(question.action, true, onYes)}
-          {button(question.keep ?? 'Keep it', false, onKeep)}
+          <Icon name={question.icon ?? 'trash'} size={26} color="danger" />
         </View>
+        <DayText
+          variant="cardTitle"
+          accessibilityRole="header"
+          numberOfLines={4}
+          style={{ textAlign: 'center' }}
+        >
+          {question.title}
+        </DayText>
+        {question.body ? (
+          <DayText color="textSecondary" style={{ textAlign: 'center', marginBottom: 6 }}>
+            {question.body}
+          </DayText>
+        ) : null}
+        {wrong ? <Banner variant="error" alert message={wrong} /> : null}
+        {button(question.action, true, onYes)}
+        {button(question.keep ?? 'Keep it', false, onKeep)}
       </View>
-    </Modal>
+    </BottomSheet>
   );
 }

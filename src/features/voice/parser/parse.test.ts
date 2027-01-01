@@ -11,7 +11,7 @@ const parse = (text: string, overrides: Partial<ParseInput> = {}) =>
 
 describe('parseVoiceInput', () => {
   it('exports a semver grammar version and stamps every result with it', () => {
-    expect(VOICE_GRAMMAR_VERSION).toBe('1.0.0');
+    expect(VOICE_GRAMMAR_VERSION).toBe('1.1.0');
     for (const text of ['call mom', 'mark gym done', '']) {
       expect(parse(text).grammarVersion).toBe(VOICE_GRAMMAR_VERSION);
     }

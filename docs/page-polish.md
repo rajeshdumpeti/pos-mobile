@@ -2,7 +2,7 @@
 
 From the founder's check on his iPhone, 2026-12-29. The approved prototype is "POS page fixes".
 
-- **Every delete asks first**, with one pop-up: `const { ask, dialog } = useConfirm()`
+- **Every delete asks first**, with one sheet from the bottom: `const { ask, dialog } = useConfirm()`
   (`design-system/daylight/components/ConfirmDialog.tsx`). iOS can't open it while a sheet is leaving,
   so close the sheet first (`useAfterSheet`). Where Undo exists it stays. Two exceptions: one set of an
   exercise has only Undo (speed at the gym), and deleting the account has its own two pages and the

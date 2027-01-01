@@ -1,4 +1,4 @@
-export const VOICE_GRAMMAR_VERSION = '1.0.0';
+export const VOICE_GRAMMAR_VERSION = '1.1.0';
 
 export type ParseInput = {
   /** Recognized words from the on-device transcriber. */
