@@ -6,7 +6,14 @@ import { consume, coreAt, readNumberWord, type Scan } from './tokens';
 type Meridiem = 'am' | 'pm';
 
 /** A clock reading as spoken, before any meridiem decision. */
-export type Clock = { hour: number; minute: number; meridiem: Meridiem | null; colon: boolean };
+export type Clock = {
+  hour: number;
+  minute: number;
+  meridiem: Meridiem | null;
+  colon: boolean;
+  /** "o'clock" was said, so the number can only be a time. */
+  oclock?: true;
+};
 
 export type TimeMatch =
   | { kind: 'noon' }
@@ -36,6 +43,7 @@ function readClock(scan: Scan, index: number): { clock: Clock; len: number } | n
   let len = 1;
   let colon = false;
   let meridiem: Meridiem | null = null;
+  let oclock = false;
 
   const withColon = /^(\d{1,2}):(\d{2})(am|pm)?$/.exec(word);
   const glued = /^(\d{1,2})(am|pm)$/.exec(word);
@@ -63,7 +71,10 @@ function readClock(scan: Scan, index: number): { clock: Clock; len: number } | n
 
   if (meridiem === null) {
     const next = coreAt(scan, index + len);
-    if (next === "o'clock" || next === 'oclock') len += 1;
+    if (next === "o'clock" || next === 'oclock') {
+      oclock = true;
+      len += 1;
+    }
     const spokenMeridiem = readMeridiem(scan, index + len);
     if (spokenMeridiem) {
       meridiem = spokenMeridiem.meridiem;
@@ -77,7 +88,7 @@ function readClock(scan: Scan, index: number): { clock: Clock; len: number } | n
   } else if (hour > 23 || (hour === 0 && !colon)) {
     return null;
   }
-  return { clock: { hour, minute, meridiem, colon }, len };
+  return { clock: { hour, minute, meridiem, colon, ...(oclock && { oclock }) }, len };
 }
 
 /** A bare reading ("at 7", "7:30") with no meridiem and a 12-hour value. */
@@ -86,7 +97,7 @@ function isBare(clock: Clock): boolean {
 }
 
 function needsAt(clock: Clock): boolean {
-  return clock.meridiem === null && !clock.colon;
+  return clock.meridiem === null && !clock.colon && !clock.oclock;
 }
 
 type Found = { match: TimeMatch; end: number };
@@ -128,7 +139,8 @@ function readRange(scan: Scan, index: number, prefixed: boolean, between: boolea
   if (!(RANGE_JOINERS.has(joiner) || (between && joiner === 'and'))) return null;
   const second = readClock(scan, index + first.len + 1);
   if (!second) return null;
-  if (!prefixed && first.clock.meridiem === null && second.clock.meridiem === null) return null;
+  const isTime = [first.clock, second.clock].some((one) => one.meridiem !== null || one.oclock);
+  if (!prefixed && !isTime) return null;
   return {
     match: { kind: 'range', start: first.clock, end: second.clock },
     end: index + first.len + 1 + second.len,
