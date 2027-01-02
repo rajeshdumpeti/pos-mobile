@@ -25,6 +25,12 @@ const all: readonly Question[] = [
     needs: 'voice',
   },
   {
+    ask: 'Can my coach speak?',
+    answer:
+      'Yes, on iPhone. Open Profile, then App settings, and switch on “Coach speaks”. You hear it after a workout, focus time and your protein goal, while POS is open. It is quiet on silent mode. Calories and weight are never said.',
+    needs: 'workout',
+  },
+  {
     ask: 'Why do I get no reminders?',
     answer:
       'Open Profile, then Notifications. If your phone blocks POS, there is a button to its settings. If not, check which ones are switched on.',

@@ -56,6 +56,8 @@ End reasons: `stopped`, `cancelled`, `silence`, `max_duration`, `interrupted`, `
 
 Every path stops the engine, removes the tap, releases the analyzer, and deactivates the audio
 session with `.notifyOthersOnDeactivation`. The audio session is `.record` only while listening.
+The module also holds the coach's voice (`PosSpeaker`, see `docs/spoken-coach.md`): it is stopped before
+the microphone opens and never speaks while it listens.
 
 ## Privacy rules
 

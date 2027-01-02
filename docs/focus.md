@@ -64,6 +64,7 @@ also said in words.
 - The bell on the page turns sound and vibration off. Without sound the message comes silently.
 - It needs `EXPO_PUBLIC_REMINDERS_ENABLED`, the permission of the phone, and "Focus timer" in Profile,
   Notifications. The words never say what the focus is about. On silent, an iPhone plays no sound.
+- If the person wants it, the coach also says the minutes out loud: see `docs/spoken-coach.md`.
 
 ## Saving
 

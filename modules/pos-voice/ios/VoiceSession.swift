@@ -111,6 +111,7 @@ final class VoiceSession {
       _ = try await AssetInventory.reserve(locale: locale)
     }
 
+    PosSpeaker.shared.microphone(isOn: true)
     let avSession = AVAudioSession.sharedInstance()
     try avSession.setCategory(.record, mode: .default, options: [])
     try avSession.setActive(true)
@@ -349,6 +350,7 @@ final class VoiceSession {
       try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
       sessionActivated = false
     }
+    PosSpeaker.shared.microphone(isOn: false)
     finalizedText = ""
     volatileText = ""
   }

@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Banner, DayText, GlassCard, SegmentedControl } from '@/design-system/daylight';
 import { isWaterBuildEnabled, isWorkoutBuildEnabled } from '@/config/env';
 import { usePlanning } from '@/features/today/PlanningProvider';
+import { useSpokenCoach } from '@/features/spoken-coach/useSpokenCoach';
+import { HELLO } from '@/features/spoken-coach/words';
 import { useWaterPreferences } from '@/features/water/data/preferences';
 import { RowCard, SectionTitle } from '@/features/workout/components/parts';
 import { defaultWeightUnit, loadLabel } from '@/features/workout/logic/units';
@@ -22,6 +24,7 @@ export function AppSettingsScreen() {
       <SectionTitle title="Look" />
       <LookPicker />
       {isWorkoutBuildEnabled() ? <Weight say={say} /> : null}
+      <CoachVoice />
       {isWaterBuildEnabled() ? <WaterOnToday say={say} /> : null}
     </Page>
   );
@@ -70,6 +73,37 @@ function Weight({ say }: { say: (words: string) => void }) {
           Only the way it is shown. Your records stay the same.
         </DayText>
       </GlassCard>
+    </>
+  );
+}
+
+/** Only on a phone that can speak. Switching it on lets the person hear the voice at once. */
+function CoachVoice() {
+  const { available, ready, on, change, hello } = useSpokenCoach();
+  const wanted = useRef(false);
+  useEffect(() => {
+    if (!on || !wanted.current) return;
+    wanted.current = false;
+    void hello(HELLO);
+  }, [hello, on]);
+  if (!available || !ready) return null;
+  return (
+    <>
+      <SectionTitle title="Coach" />
+      <RowCard>
+        <SwitchLine
+          icon="smile"
+          tone="accent"
+          label="Coach speaks"
+          caption="After a workout, focus time and your protein goal. Quiet on silent"
+          value={on}
+          onChange={(next) => {
+            wanted.current = next;
+            change(next);
+          }}
+          last
+        />
+      </RowCard>
     </>
   );
 }

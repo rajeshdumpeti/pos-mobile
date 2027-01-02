@@ -15,6 +15,7 @@ import { ApiError } from '@/api';
 import { isFocusBuildEnabled, isRemindersBuildEnabled } from '@/config/env';
 import { getAppReminderEngine } from '@/features/reminders/appEngine';
 import { useReminderRevision } from '@/features/reminders/settings';
+import { useSpokenCoach } from '@/features/spoken-coach/useSpokenCoach';
 import { usePlanning } from '@/features/today/PlanningProvider';
 import { localDate, resolveTimeZone } from '@/features/today/time';
 import { activeFocus } from './data/activeFocus';
@@ -22,12 +23,15 @@ import { useFocusChoice } from './data/choice';
 import { focusFailure } from './data/failure';
 import { focusService } from './data/service';
 import { focusKeys } from './data/useFocusView';
+import { focusSpoken } from './logic/spoken';
+import type { FocusView } from './types';
 import { FOCUS_REMINDER_TYPE, focusReminders } from './logic/reminders';
 import { randomId } from '@/lib/ids/randomId';
 import { setForegroundRule } from '@/services/reminders/foregroundHandler';
 import { buzz, hush } from './data/buzz';
 import {
   REMIND_AFTER_MS,
+  SHORTEST_MS,
   breakEndsAt,
   extend,
   finish,
@@ -110,6 +114,8 @@ export function FocusProvider({ children }: { children: ReactNode }) {
 const DAY_MS = 86_400_000;
 const CHECK_MS = 10_000;
 const JUST_NOW_MS = 5_000;
+/** The phone rings first, then the coach speaks. */
+const AFTER_RINGING_MS = 2_000;
 async function setReminders(focus: Focus | null, watching: boolean, sound = true) {
   const now = Date.now();
   await getAppReminderEngine().reconcile(
@@ -225,15 +231,32 @@ function FocusOn({ children }: { children: ReactNode }) {
   const quiet = !since || Boolean(focus?.skipped);
   const feel = useRef(vibration);
   feel.current = vibration;
+  // Without sound in Focus, the coach is quiet here too.
+  const { praise } = useSpokenCoach();
+  const speakUp = useRef(nothing as () => void);
+  speakUp.current = () => {
+    const round = latest.current?.done.at(-1);
+    const zone = resolveTimeZone();
+    if (!sound || !zone || !round || round.focusedMs < SHORTEST_MS) return;
+    const view = client.getQueryData<FocusView>([
+      ...focusKeys.view(account, zone),
+      localDate(new Date(), zone),
+    ]);
+    void praise(focusSpoken(round, view));
+  };
   useEffect(() => {
     if (quiet) return;
     // Someone who comes back much later knows it already.
-    if (Date.now() - since < JUST_NOW_MS) buzz(feel.current);
+    const isNow = Date.now() - since < JUST_NOW_MS;
+    if (isNow) buzz(feel.current);
+    const coach =
+      isNow && phase === 'up' ? setTimeout(() => speakUp.current(), AFTER_RINGING_MS) : undefined;
     const again = since + REMIND_AFTER_MS - Date.now();
     const timer =
       phase === 'up' && again > 0 ? setTimeout(() => buzz(feel.current), again) : undefined;
     return () => {
       clearTimeout(timer);
+      clearTimeout(coach);
       hush();
     };
   }, [phase, quiet, since]);

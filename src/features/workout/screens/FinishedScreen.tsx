@@ -4,20 +4,26 @@ import { View } from 'react-native';
 import { Banner, DayScreen, DayText, GlassCard, daylightHaptics } from '@/design-system/daylight';
 import { sendArrival } from '@/features/today/board/arrival';
 import { SunChart } from '@/features/today/board/components/SunChart';
+import { useSpokenCoach } from '@/features/spoken-coach/useSpokenCoach';
 import { routes } from '@/navigation';
 import { useTraining } from '../TrainingContext';
 import { Appear } from '../components/Appear';
+import { HearCoach } from '../components/HearCoach';
 import { NoteSheet } from '../components/NoteSheet';
 import { Action, BottomBar, Row, RowCard, SectionTitle } from '../components/parts';
 import { useWorkout } from '../data/useWorkout';
 import { nextStep } from '../logic/coach';
 import { praiseWorkout } from '../logic/praise';
 import { doneCount, isDone, plannedAs, workoutMinutes } from '../logic/records';
+import { workoutSpoken } from '../logic/spoken';
 import { asWorkout } from '../logic/training';
 import { defaultWeightUnit } from '../logic/units';
 import { countOf, nextRow } from '../logic/words';
 import { workoutRoutes } from '../routes';
 import type { Workout, WorkoutOverview } from '../types';
+
+/** Somebody who opens this page again later knows it already. */
+const JUST_NOW_MS = 2 * 60_000;
 
 /** After the last set: what was done, and what the coach asks next time. */
 export function FinishedScreen() {
@@ -45,6 +51,17 @@ function Finished({ workout, overview }: { workout: Workout; overview?: WorkoutO
   const unit = overview?.plan?.weight_unit ?? defaultWeightUnit();
   const facts = overview ?? { recent_workouts: [workout], next_targets: [] };
   const entries = workout.entries.filter((entry) => entry.sets.some(isDone));
+  const coach = useSpokenCoach();
+  const [fresh] = useState(() => Date.now() - Date.parse(workout.finished_at) < JUST_NOW_MS);
+  const said = useRef(false);
+  const words = workoutSpoken(workout, unit, overview);
+  const { on, praise } = coach;
+  // Also right after "Yes, let me hear it".
+  useEffect(() => {
+    if (!on || !fresh || said.current) return;
+    said.current = true;
+    void praise(words);
+  }, [fresh, on, praise, words]);
   const home = () =>
     router.canDismiss() ? router.dismissTo(workoutRoutes.home) : router.replace(workoutRoutes.home);
   /** Today, where the light of this workout flies into the sun. */
@@ -101,6 +118,7 @@ function Finished({ workout, overview }: { workout: Workout; overview?: WorkoutO
               message="Saved on this phone. It goes out by itself when the signal is back."
             />
           ) : null}
+          {fresh ? <HearCoach coach={coach} /> : null}
           <Appear order={1} style={{ gap: 14 }}>
             <SectionTitle title="Next time" line="What I will ask, and why" />
             <RowCard>

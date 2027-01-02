@@ -13,7 +13,9 @@ import { ZONE, boardFixture, doneAt, task } from '@/features/today/board/testFix
 import type { PlanItem } from '@/features/today/types';
 import { FocusCard, FocusNowRow } from '../components/FocusRows';
 import { FocusProvider } from '../FocusProvider';
+import { focusChoice } from '../data/choice';
 import { focusFixture } from '../testFixtures';
+import { spokenChoice } from '@/features/spoken-coach/choice';
 import type { SaveRoundBody } from '../types';
 import { FocusScreen } from './FocusScreen';
 
@@ -74,6 +76,12 @@ jest.mock('../data/service', () => ({
 // The picture has its own test. Here it would only make every step slow.
 jest.mock('../components/Orb', () => ({ Orb: () => null }));
 const mockBuzz = jest.fn();
+const mockSpeak = jest.fn(async (_words: string) => undefined);
+jest.mock('@/features/spoken-coach/native', () => ({
+  canSpeak: () => true,
+  speak: (words: string) => mockSpeak(words),
+  stopSpeaking: async () => undefined,
+}));
 jest.mock('../data/buzz', () => ({ buzz: (on: boolean) => on && mockBuzz(), hush: jest.fn() }));
 
 const NOON = Date.parse('2026-12-22T17:00:00Z');
@@ -222,6 +230,25 @@ test('a whole round for a to-do: work, time is up, break, another round, done', 
   expect(screen.getByText('45 minutes of focus are saved for Send the report.')).toBeTruthy();
   await tap('Back to Today');
   expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(app)/(tabs)');
+});
+
+test.each([
+  ['said once when the time is up', true, true, 1],
+  ['quiet when the person never said yes', false, true, 0],
+  ['quiet when Focus has no sound', true, false, 0],
+])('the coach out loud: %s', async (_name, on, sound, times) => {
+  if (on) await spokenChoice.change(mockAccount, true);
+  await focusChoice.change(mockAccount, { sound });
+  await open([task('Send the report')]);
+  await tap('Start');
+  await wait(25 * MINUTE);
+  expect(mockSpeak).not.toHaveBeenCalled();
+  await wait(3_000);
+  expect(mockSpeak).toHaveBeenCalledTimes(times);
+  if (times)
+    expect(mockSpeak.mock.calls[0]![0]).toMatch(/^Well done\. 25 minutes of focus, done\./);
+  await wait(3 * MINUTE);
+  expect(mockSpeak).toHaveBeenCalledTimes(times);
 });
 
 test('five kinds, and any time in between', async () => {
