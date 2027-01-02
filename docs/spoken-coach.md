@@ -23,7 +23,7 @@ Nothing else speaks: no task, no glass of water, no set.
 - **Never out loud:** calories, grams, body weight, how heavy a weight was, or what a focus was about.
 - **Only what is true.** "Faster" needs the same distance. Without an earlier time nothing is
   compared, and something worse is never mentioned.
-- It is never the only way to know something. With VoiceOver on, it is quiet.
+- It is never the only way to know something: the same comparison stands on the page. With VoiceOver on, it is quiet.
 
 ## The voice
 

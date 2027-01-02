@@ -50,14 +50,16 @@ function better(
     : undefined;
 }
 
-function compared(workout: Workout, entries: WorkoutEntry[], unit: WeightUnit, facts: Facts) {
+/** What was better than the time before. Shown on the page and said out loud. */
+export function comparedWithLast(workout: Workout, unit: WeightUnit, facts: Facts): string {
   const earlier = facts.recent_workouts
     .filter(
       (one) =>
         one.id !== workout.id && Date.parse(one.finished_at) < Date.parse(workout.finished_at),
     )
     .sort((a, b) => Date.parse(b.finished_at) - Date.parse(a.finished_at));
-  const lines = entries.flatMap((entry) => {
+  const lines = workout.entries.flatMap((entry) => {
+    if (doneSets(entry).length === 0) return [];
     const last = pastTimes({ ...facts, recent_workouts: earlier }, entry.exercise_key)[0];
     if (!last || last.entry.measure !== entry.measure) return [];
     const isYesterday = daysBetween(last.workout.local_date, workout.local_date) === 1;
@@ -90,5 +92,5 @@ export function workoutSpoken(
   } else
     parts.push(countOf(entries.length, 'exercise'), countOf(workoutMinutes(workout), 'minute'));
   const numbers = `${parts.join('. ')}.`;
-  return facts ? `${numbers} ${compared(workout, entries, unit, facts)}` : numbers;
+  return facts ? `${numbers} ${comparedWithLast(workout, unit, facts)}` : numbers;
 }

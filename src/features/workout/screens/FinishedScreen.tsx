@@ -13,9 +13,8 @@ import { NoteSheet } from '../components/NoteSheet';
 import { Action, BottomBar, Row, RowCard, SectionTitle } from '../components/parts';
 import { useWorkout } from '../data/useWorkout';
 import { nextStep } from '../logic/coach';
-import { praiseWorkout } from '../logic/praise';
 import { doneCount, isDone, plannedAs, workoutMinutes } from '../logic/records';
-import { workoutSpoken } from '../logic/spoken';
+import { comparedWithLast, workoutSpoken } from '../logic/spoken';
 import { asWorkout } from '../logic/training';
 import { defaultWeightUnit } from '../logic/units';
 import { countOf, nextRow } from '../logic/words';
@@ -100,7 +99,9 @@ function Finished({ workout, overview }: { workout: Workout; overview?: WorkoutO
             <DayText variant="title" accessibilityRole="header" style={{ textAlign: 'center' }}>
               {`${workout.name} is done`}
             </DayText>
-            <DayText style={{ textAlign: 'center' }}>{praiseWorkout(workout, facts)}</DayText>
+            <DayText style={{ textAlign: 'center' }}>
+              {comparedWithLast(workout, unit, facts)}
+            </DayText>
             <DayText color="textSecondary" style={{ textAlign: 'center' }}>
               {`${done === all ? countOf(done, 'set') : `${done} of ${countOf(all, 'set')}`}, ${workoutMinutes(workout)} min`}
             </DayText>
